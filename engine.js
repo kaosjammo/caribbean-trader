@@ -1,0 +1,629 @@
+// Pure game rules. Time only passes through advance(), including for captains.
+const Trader = (() => {
+  const goods = [
+    ['Sugar', 18, 'candy'],
+    ['Timber', 24, 'logs'],
+    ['Rum', 36, 'barrel'],
+    ['Coffee', 48, 'coffee'],
+    ['Indigo', 70, 'flower-2'],
+    ['Silk', 105, 'scroll'],
+  ]
+  // Name, region, chart position, local export, local import, danger, artwork
+  const ports = [
+    ['Port Royal', 'Jamaica', 44, 49, 2, 1, 18, 'harbour'],
+    ['Havana', 'Cuba', 15, 29, 0, 2, 20, 'havana'],
+    ['Nassau', 'New Providence', 39, 16, 1, 4, 46, 'nassau'],
+    ['Santo Domingo', 'Hispaniola', 78, 24, 3, 0, 28, 'santo'],
+    ['San Juan', 'Puerto Rico', 84, 58, 4, 5, 40, 'sanjuan'],
+    ['Willemstad', 'Curaçao', 57, 79, 5, 3, 35, 'willemstad'],
+    ['Cartagena', 'New Granada', 24, 68, 1, 5, 32, 'cartagena'],
+  ]
+  const hulls = [
+    { name: 'Sloop', price: 1100, space: 24, power: 4, hands: 6 },
+    { name: 'Brig', price: 3200, space: 60, power: 10, hands: 14 },
+    { name: 'Galleon', price: 8500, space: 150, power: 22, hands: 32 },
+  ]
+  const officers = [
+    ['Amara Reid', 'Navigator', 360, 'Shortens voyages by one day, down to a minimum of one.'],
+    ['Kit Bell', 'Shipwright', 420, 'Halves storm damage and repairs 8 hull on arrival.'],
+    ['Tomás Vale', 'Merchant', 640, 'Improves prices on sales you make at market.'],
+    ['Elias Cole', 'First mate', 550, 'Adds 6 strength in battle and improves your chance of escape.'],
+  ]
+  const weather = [
+    ['Fair winds', 'sun', 0, 0],
+    ['Tailwind', 'wind', -1, 0],
+    ['Headwind', 'cloud-sun', 1, 0],
+    ['Squalls', 'cloud-rain', 1, 9],
+    ['Storm', 'cloud-lightning', 2, 20],
+  ]
+  const story = [
+    [
+      'A cask for Havana',
+      'The governor slides a letter across the desk. “A harbour pilot in Havana has a chart I need. Bring him four casks of rum for his trouble.”',
+      'Deliver 4 rum to Havana',
+      280,
+    ],
+    [
+      'The missing coast',
+      'The chart is torn. Amara recognises the hand that drew it. Her old teacher kept a second copy in the Bahamas.',
+      'Hire Amara at the tavern and visit Nassau',
+      380,
+    ],
+    [
+      'Red pennants',
+      'Someone else is hunting the chart. A corsair called the Shrike waits outside Santo Domingo. Break her blockade to get the missing page.',
+      'Defeat the Shrike en route to Santo Domingo',
+      720,
+    ],
+    [
+      'The pilot lights',
+      'The chart shows a passage through the reefs. San Juan needs timber for a pair of signal towers before the first convoy can cross.',
+      'Deliver 16 timber to San Juan',
+      1100,
+    ],
+    [
+      'Two flags',
+      'The pilots will only trust a company that can sail two routes at once. Give a captain a ship and let them prove their worth.',
+      'Complete a profitable trade under a hired captain',
+      1250,
+    ],
+    [
+      'The seven seals',
+      'Every port gets a vote. Carry the charter to all seven harbours and bring the seals home to Jamaica. Earlier visits count.',
+      'Visit all seven ports and return to Port Royal',
+      2400,
+    ],
+    [
+      'A free sea',
+      'A privateer squadron has seized the last passage. Raise a fleet and meet Admiral Voss off Cartagena.',
+      'Own 5 ships and defeat Voss en route to Cartagena',
+      5000,
+    ],
+  ]
+  const names = [
+    'Sea Wren',
+    'Kestrel',
+    'Wild Rose',
+    'Meridian',
+    'North Star',
+    'Peregrine',
+    'Morning Tide',
+    'Silver Gull',
+    'Dauntless',
+    'Coral Queen',
+    'Highwater',
+    'Firefly',
+    'Tradition',
+    'Blue Orchid',
+    'Starlight',
+    'Fortune',
+  ]
+  const captains = [
+    'Vega',
+    'Reyes',
+    'Da Silva',
+    'James',
+    'Roux',
+    'Cheng',
+    'Baptiste',
+    'Steele',
+    'Moreno',
+    'Bakker',
+    'Singh',
+    'Costa',
+  ]
+  const blank = () => goods.map(() => 0)
+  function start(seed = Date.now() >>> 0) {
+    return {
+      version: 1,
+      seed,
+      day: 1,
+      port: 0,
+      gold: 850,
+      food: 12,
+      hp: 100,
+      heat: 0,
+      cargo: blank(),
+      cost: blank(),
+      stock: ports.map((p) => goods.map((_, i) => (i === p[4] ? 80 : 38))),
+      ships: [{ id: 0, name: names[0], type: 0 }],
+      next: 1,
+      staff: [],
+      visited: [0],
+      stage: 0,
+      job: null,
+      stats: { voyages: 0, victories: 0, raids: 0, contracts: 0, profit: 0, routes: 0 },
+      battle: null,
+      report: null,
+      log: [
+        {
+          day: 1,
+          msg: 'Took command of the Sea Wren in Port Royal. Havana pays well for Jamaican rum.',
+        },
+      ],
+    }
+  }
+  const sum = (list) => list.reduce((a, b) => a + b, 0)
+  const hold = (s) => sum(s.cargo)
+  const convoy = (s) => s.ships.filter((b) => !b.route)
+  const total = (s, key) => sum(convoy(s).map((b) => hulls[b.type][key]))
+  const has = (s, i) => s.staff.includes(i)
+  const free = (s) => total(s, 'space') - hold(s)
+  const leg = (a, b) =>
+    1 + Math.round(Math.hypot(ports[a][2] - ports[b][2], ports[a][3] - ports[b][3]) / 21)
+  const count = (n) => Number.isSafeInteger(n) && n > 0
+  function log(s, msg) {
+    s.log.unshift({ day: s.day, msg })
+    s.log.length = Math.min(100, s.log.length)
+  }
+  function random(s) {
+    s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0
+    return s.seed / 4294967296
+  }
+  function forecast(s, p) {
+    const n = (s.day * 7 + p * 13 + Math.floor(s.day / 3) * 3) % 17
+    return n < 8 ? 0 : n < 11 ? 1 : n < 14 ? 2 : n < 16 ? 3 : 4
+  }
+  // One regional event per six-day market window. It never consumes a
+  // random roll, so opening a forecast cannot change a later encounter.
+  function news(s) {
+    const cycle = Math.floor((s.day - 1) / 6)
+    const p = (cycle * 3 + 1) % ports.length
+    const i = (cycle + Math.floor(cycle / 7) + 2) % goods.length
+    const item = i === ports[p][4] ? ports[p][5] : i
+    const events = [
+      'A confectioners’ fair',
+      'A wharf repair order',
+      'A harbour festival',
+      'A new coffee house',
+      'A dyers’ guild order',
+      'A royal wedding',
+    ]
+    return { p, item, reason: events[item], end: (cycle + 1) * 6 }
+  }
+  function quote(s, i, p = s.port, auto = false) {
+    const cycle = Math.floor((s.day - 1) / 3)
+    const demand = ports[p][5] === i ? 1.46 : ports[p][4] === i ? 0.67 : 1
+    const event = news(s)
+    const surge = event.p === p && event.item === i ? 1.28 : 1
+    const price = goods[i][1] * demand * surge * (1 + 0.12 * Math.sin(cycle * 2.7 + p * 4 + i * 7))
+    return { buy: Math.ceil(price * 1.05), sell: Math.floor(price * (has(s, 2) && !auto ? 1.02 : 0.95)) }
+  }
+  function limit(s, i, buy) {
+    return buy ? Math.min(free(s), s.stock[s.port][i], Math.floor(s.gold / quote(s, i).buy)) : s.cargo[i]
+  }
+  function remove(s, i, n) {
+    s.cost[i] = Math.round((s.cost[i] * (s.cargo[i] - n)) / s.cargo[i])
+    s.cargo[i] -= n
+  }
+  function trade(s, i, n, buy) {
+    if (!goods[i] || !count(n) || n > limit(s, i, buy)) return false
+    const price = quote(s, i)[buy ? 'buy' : 'sell'] * n
+    if (buy) {
+      s.cost[i] += price
+      s.cargo[i] += n
+    } else remove(s, i, n)
+    s.gold += buy ? -price : price
+    s.stock[s.port][i] += buy ? -n : n
+    log(
+      s,
+      (buy ? 'Bought ' : 'Sold ') +
+        n +
+        ' ' +
+        goods[i][0].toLowerCase() +
+        ' for ' +
+        price +
+        ' gold in ' +
+        ports[s.port][0] +
+        '.'
+    )
+    return true
+  }
+  function purchase(s, type) {
+    const h = hulls[type]
+    if (!h || s.gold < h.price || s.ships.length >= 60) return false
+    const id = s.next++
+    const name =
+      names[id % names.length] + (id >= names.length ? ' ' + (1 + Math.floor(id / names.length)) : '')
+    s.gold -= h.price
+    s.ships.push({ type, id, name })
+    log(s, name + ' joined the convoy.')
+    return true
+  }
+  function hire(s, i) {
+    if (!officers[i] || has(s, i) || s.gold < officers[i][2]) return false
+    s.staff.push(i)
+    s.gold -= officers[i][2]
+    log(s, 'Hired ' + officers[i][0] + ' as ' + officers[i][1].toLowerCase() + '.')
+    return true
+  }
+  // Captains trade with independent wholesalers. A bond finances each trip.
+  // All expenses and losses come out of that run, never out of the player's purse.
+  const bond = (b) => hulls[b.type].space * 10
+  function best(s, a, b) {
+    return goods
+      .map((_, i) => ({ i, margin: quote(s, i, b, true).sell - quote(s, i, a, true).buy }))
+      .sort((x, y) => y.margin - x.margin)[0]
+  }
+  function load(s, b) {
+    const r = b.route
+    const { i } = best(s, r.from, r.to)
+    r.good = i
+    r.days = leg(r.from, r.to)
+    r.unit = quote(s, i, r.from, true).buy
+    r.qty = Math.min(hulls[b.type].space, Math.floor(bond(b) / r.unit))
+  }
+  function assign(s, id, to) {
+    const b = s.ships.find((b) => b.id === id)
+    if (
+      !b ||
+      b === s.ships[0] ||
+      b.route ||
+      !ports[to] ||
+      s.port === to ||
+      s.gold < bond(b) + 180 ||
+      free(s) < hulls[b.type].space
+    )
+      return false
+    s.gold -= bond(b) + 180
+    b.route = {
+      from: s.port,
+      to,
+      profit: 0,
+      trips: 0,
+      captain: captains[(id + captains.length - 1) % captains.length],
+    }
+    load(s, b)
+    log(s, 'Captain ' + b.route.captain + ' took command of ' + b.name + '.')
+    return true
+  }
+  function recall(s, id) {
+    const b = s.ships.find((b) => b.id === id)
+    if (!b?.route) return false
+    s.gold += bond(b)
+    delete b.route
+    log(s, b.name + ' rejoined your convoy. The trading bond was returned.')
+    return true
+  }
+  function advance(s, days) {
+    for (let d = 0; d < days; d++) {
+      s.day++
+      if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
+      for (const row of s.stock) row.forEach((q, i) => (row[i] = Math.min(q + 12, 240)))
+      for (const b of s.ships) {
+        const r = b.route
+        if (!r || --r.days > 0) continue
+        const mishap = random(s) < ports[r.to][6] / 250
+        const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty
+        const payout = mishap ? 0 : Math.max(0, Math.floor(gross * 0.65) - 5)
+        s.gold += payout
+        r.profit += payout
+        r.trips++
+        if (payout) s.stats.routes++
+        s.stats.profit += payout
+        log(
+          s,
+          b.name +
+            ' reached ' +
+            ports[r.to][0] +
+            (mishap
+              ? ' after a pirate chase. No profit.'
+              : ' with ' +
+                r.qty +
+                ' ' +
+                goods[r.good][0].toLowerCase() +
+                '. Earned ' +
+                payout +
+                ' gold.')
+        )
+        ;[r.from, r.to] = [r.to, r.from]
+        load(s, b)
+      }
+    }
+  }
+  function work(s) {
+    s.gold += 35
+    s.food += 2
+    s.hp = Math.min(100, s.hp + 6)
+    advance(s, 1)
+    log(s, 'Worked the docks for 35 gold and two provisions.')
+  }
+  function supply(s, kind) {
+    const price = kind === 'food' ? 20 : (100 - s.hp) * 2
+    if (price <= 0 || s.gold < price) return false
+    s.gold -= price
+    if (kind === 'food') s.food += 5
+    else s.hp = 100
+    return true
+  }
+  function contract(s) {
+    const i = ports[s.port][4]
+    const to = (s.port + 1 + (Math.floor((s.day - 1) / 4) % 6)) % 7
+    const qty = 5 + (Math.floor(s.day / 4) % 6)
+    return { i, to, qty, end: s.day + 8, reward: goods[i][1] * qty + 160 }
+  }
+  function claim(s) {
+    const j = s.job
+    if (!j || s.port !== j.to || s.day > j.end || s.cargo[j.i] < j.qty) return false
+    remove(s, j.i, j.qty)
+    s.gold += j.reward
+    s.stats.contracts++
+    s.job = null
+    log(s, 'Fulfilled a contract for ' + j.reward + ' gold.')
+    return true
+  }
+  function ready(s) {
+    const done = [
+      s.port === 1 && s.cargo[2] >= 4,
+      s.port === 2 && has(s, 0),
+      false,
+      s.port === 4 && s.cargo[1] >= 16,
+      s.stats.routes > 0,
+      s.port === 0 && s.visited.length === 7,
+      false,
+    ]
+    return Boolean(done[s.stage] || s.bossWin)
+  }
+  function complete(s) {
+    if (!ready(s)) return false
+    if (s.stage === 0) remove(s, 2, 4)
+    if (s.stage === 3) remove(s, 1, 16)
+    const [title, , , reward] = story[s.stage++]
+    s.bossWin = false
+    s.gold += reward
+    log(s, 'Completed “' + title + '” for ' + reward + ' gold.')
+    return true
+  }
+  function plan(s, to, mode = 'trade') {
+    const w = forecast(s, to)
+    const days = Math.max(
+      1,
+      leg(s.port, to) + weather[w][2] - (has(s, 0) ? 1 : 0) + (mode === 'safe' ? 2 : 0)
+    )
+    const food = days * Math.ceil(total(s, 'hands') / 8)
+    const bill = Math.max(0, food - s.food) * 4
+    const boss =
+      !s.bossWin && ((s.stage === 2 && to === 3) || (s.stage === 6 && to === 6 && s.ships.length >= 5))
+    const risk =
+      boss || mode === 'raid'
+        ? 100
+        : Math.min(90, Math.max(0, ports[to][6] + s.heat * 6 - (mode === 'safe' ? 35 : 0)))
+    const damage = Math.ceil(weather[w][3] * (has(s, 1) ? 0.5 : 1) * (mode === 'safe' ? 0.4 : 1))
+    return { to, w, days, food, bill, boss, risk, damage, mode }
+  }
+  function arrive(s, trip, title, detail) {
+    s.port = trip.to
+    if (!s.visited.includes(s.port)) s.visited.push(s.port)
+    if (has(s, 1)) s.hp = Math.min(100, s.hp + 8)
+    s.battle = null
+    s.report = { title, detail, trip }
+    log(s, title + '. ' + detail + ' Docked in ' + ports[s.port][0] + '.')
+  }
+  function sail(s, to, mode) {
+    if (s.battle || !ports[to] || to === s.port || !['trade', 'safe', 'raid'].includes(mode))
+      return false
+    const t = plan(s, to, mode)
+    if (s.gold < t.bill || s.hp <= t.damage + 10) return false
+    s.report = null
+    s.gold -= t.bill
+    s.food = Math.max(0, s.food - t.food)
+    s.hp -= t.damage
+    const before = s.stats.profit
+    advance(s, t.days)
+    t.earnings = s.stats.profit - before
+    s.stats.voyages++
+    if (random(s) * 100 >= t.risk) {
+      arrive(s, t, 'Safe passage', 'Your cargo is intact.')
+      return true
+    }
+    const raid = !t.boss && mode === 'raid'
+    const patrol = !t.boss && !raid && s.heat >= 3
+    if (raid) {
+      s.heat = Math.min(10, s.heat + 4)
+      s.stats.raids++
+    }
+    const name = t.boss
+      ? s.stage === 2
+        ? 'The Shrike'
+        : 'Admiral Voss'
+      : raid
+        ? 'Merchant escort'
+        : patrol
+          ? 'Crown patrol'
+          : 'Black Reef pirates'
+    const max = t.boss ? (s.stage === 2 ? 88 : 195) : raid ? 65 : patrol ? 86 : 48 + 3 * to
+    s.battle = {
+      trip: t,
+      name,
+      raid,
+      patrol,
+      max,
+      hp: max,
+      round: 1,
+      focus: 0,
+      record: 'The crews look to you for orders.',
+    }
+    log(s, 'Encountered ' + name + ' off ' + ports[to][0] + '.')
+    return true
+  }
+  function intent(b) {
+    return (b.round - 1) % 3
+  }
+  function escapeChance(s) {
+    return Math.min(95, 55 + (has(s, 3) ? 20 : 0) + s.battle.round * 5)
+  }
+  function turn(s, order) {
+    const b = s.battle
+    if (!b || !['press', 'brace', 'flee', 'yield'].includes(order)) return false
+    if (order === 'flee' && random(s) * 100 < escapeChance(s)) {
+      arrive(s, b.trip, 'Broke away', 'You slipped clear with your cargo.')
+      return true
+    }
+    if (order !== 'yield') {
+      const power = 12 + total(s, 'power') + (has(s, 3) ? 6 : 0)
+      const dealt = order === 'press' ? power + b.focus + Math.floor(random(s) * 6) : 0
+      b.hp -= dealt
+      if (b.hp <= 0) {
+        const prize = b.trip.boss
+          ? 360
+          : b.raid
+            ? 290 + 30 * b.trip.to
+            : b.patrol
+              ? 130
+              : 115 + b.trip.to * 12
+        s.gold += prize
+        s.stats.victories++
+        if (b.trip.boss) s.bossWin = true
+        if (b.patrol) s.heat = Math.min(10, s.heat + 2)
+        arrive(s, b.trip, 'Victory', 'You overcame ' + b.name + ' and gained ' + prize + ' gold.')
+        return true
+      }
+      const hit = [12, 29, 5][intent(b)] + (b.trip.boss ? 6 : 0) + Math.floor(random(s) * 4)
+      const taken = order === 'brace' ? Math.ceil(hit * 0.15) : hit
+      if (order === 'brace') b.focus = Math.min(28, b.focus + 14)
+      if (order === 'press') b.focus = 0
+      s.hp -= taken
+      b.record =
+        (order === 'flee'
+          ? 'They cut you off. '
+          : dealt
+            ? 'Dealt ' + dealt + ' damage. '
+            : 'Braced for impact. ') +
+        'Lost ' +
+        taken +
+        ' hull.'
+      b.round++
+      if (s.hp > 0) return true
+    }
+    const loss = Math.min(s.gold, order === 'yield' ? 90 : 200)
+    s.gold -= loss
+    const lost = hold(s)
+    s.cargo.forEach((n, i) => {
+      if (n) remove(s, i, Math.ceil(n / (order === 'yield' ? 4 : 2)))
+    })
+    s.hp = Math.max(15, s.hp)
+    if (b.patrol) s.heat = 0
+    arrive(
+      s,
+      b.trip,
+      order === 'yield' ? 'Terms accepted' : 'Towed to shore',
+      'Lost ' + loss + ' gold and ' + (lost - hold(s)) + ' cargo. Your ships survived.'
+    )
+    return true
+  }
+  // Check the full structure before replacing a save or displaying its text.
+  function restore(raw) {
+    const s = JSON.parse(raw)
+    function check(ok) {
+      if (!ok) throw Error('Invalid Caribbean Trader save')
+    }
+    const int = (n, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+      Number.isSafeInteger(n) && n >= min && n <= max
+    const str = (x) => typeof x === 'string' && x.length <= 500 && !/[<>&]/.test(x)
+    const place = (n) => int(n, 0, ports.length - 1)
+    const list = (arr, fn, len) =>
+      Array.isArray(arr) && (len === undefined || arr.length === len) && arr.every(fn)
+    const counts = (row) => list(row, (n) => int(n), goods.length)
+    const fields = (obj, keys) => keys.every((k) => int(obj[k]))
+    function trip(t) {
+      return (
+        place(t.to) &&
+        int(t.w, 0, 4) &&
+        fields(t, ['days', 'food', 'bill', 'risk', 'damage', 'earnings']) &&
+        typeof t.boss === 'boolean' &&
+        ['trade', 'safe', 'raid'].includes(t.mode)
+      )
+    }
+    check(s.version === 1 && int(s.seed, 0, 4294967295) && int(s.day, 1, 10000000) && place(s.port))
+    check(
+      fields(s, ['gold', 'food']) &&
+        int(s.hp, 1, 100) &&
+        int(s.heat, 0, 10) &&
+        int(s.stage, 0, story.length)
+    )
+    check(!s.bossWin || (s.bossWin === true && [2, 6].includes(s.stage)))
+    check(counts(s.cargo) && counts(s.cost) && list(s.stock, counts, ports.length))
+    check(list(s.staff, (i) => int(i, 0, 3)) && list(s.visited, place) && s.visited.includes(s.port))
+    check(fields(s.stats, Object.keys(start().stats)))
+    check(list(s.log, (x) => int(x.day) && str(x.msg)) && s.log.length <= 100)
+    check(
+      int(s.next, 1, 60) &&
+        list(
+          s.ships,
+          (b) => {
+            if (!int(b.id, 0, s.next - 1) || !str(b.name) || !int(b.type, 0, 2)) return false
+            const r = b.route
+            return (
+              !r ||
+              (str(r.captain) &&
+                place(r.from) &&
+                place(r.to) &&
+                r.to !== r.from &&
+                fields(r, ['qty', 'unit', 'profit', 'trips']) &&
+                int(r.good, 0, goods.length - 1) &&
+                int(r.days, 1))
+            )
+          },
+          s.next
+        ) &&
+        new Set(s.ships.map((b) => b.id)).size === s.next
+    )
+    check(!s.ships[0].route && free(s) >= 0)
+    const j = s.job
+    check(!j || (place(j.to) && int(j.i, 0, goods.length - 1) && fields(j, ['qty', 'end', 'reward'])))
+    const b = s.battle
+    check(
+      !b ||
+        (!s.report &&
+          trip(b.trip) &&
+          str(b.name) &&
+          str(b.record) &&
+          int(b.max, 1) &&
+          int(b.hp, 1, b.max) &&
+          int(b.round, 1) &&
+          int(b.focus, 0, 28))
+    )
+    check(!s.report || (str(s.report.title) && str(s.report.detail) && trip(s.report.trip)))
+    return s
+  }
+  return {
+    goods,
+    ports,
+    hulls,
+    officers,
+    weather,
+    story,
+    start,
+    restore,
+    hold,
+    free,
+    total,
+    convoy,
+    has,
+    forecast,
+    quote,
+    news,
+    ready,
+    limit,
+    trade,
+    purchase,
+    hire,
+    bond,
+    best,
+    assign,
+    recall,
+    advance,
+    work,
+    supply,
+    contract,
+    claim,
+    complete,
+    plan,
+    sail,
+    turn,
+    intent,
+    escapeChance,
+    leg,
+  }
+})()
+if (typeof module !== 'undefined') module.exports = Trader
