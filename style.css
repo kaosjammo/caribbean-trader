@@ -1075,3 +1075,210 @@ h3 {
     }
   }
 }
+
+/* Amara's instructions stay in view while the market or chart scrolls. */
+.welcome,
+.coach {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  line-height: 1.32;
+  background: linear-gradient(115deg, #173d49, #0a202c);
+  border-bottom: 1px solid #987440;
+  font-size: 16px;
+}
+.scene .welcome,
+.scene .coach {
+  position: absolute;
+  bottom: 5%;
+  right: var(--edge);
+  max-width: min(445px, 93%);
+  border: 1px solid #ecbf79;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px #412b13,
+    0 6px 20px #0008;
+}
+.welcome {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.welcome > div {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+.welcome > div + div {
+  gap: 14px;
+  justify-content: space-around;
+}
+.welcome strong,
+.coach strong {
+  display: block;
+  color: var(--gold);
+  font-size: 18px;
+}
+.welcome .face,
+.coach .face {
+  width: 54px;
+}
+.coach small {
+  font-size: 14px;
+  margin: 0;
+  color: #c2dedc;
+}
+.coach > div {
+  flex: 1;
+}
+.lesson-start {
+  background: linear-gradient(#ffe2a1, #e6a64b);
+  border: 1px solid #ffe2a1;
+  border-radius: 4px;
+  padding: 8px 17px;
+  color: #2b1704;
+  font-weight: 700;
+}
+.welcome .lesson-start {
+  flex: 1;
+}
+.welcome [data-do='dismiss'],
+.lesson-end {
+  padding: 9px 5px;
+  color: var(--ivory);
+  font-weight: 600;
+}
+.guided:enabled {
+  outline: 3px solid #ffe587;
+  outline-offset: 3px;
+  box-shadow: 0 0 22px 7px #f5ad365e;
+  border-radius: 5px;
+}
+#game:has(.coach) button:disabled,
+.frame:has(.coach) button:disabled {
+  opacity: 0.7;
+}
+.frame:has(.coach) .body {
+  padding-block: 14px;
+}
+.title .tool {
+  flex-shrink: 0;
+}
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.audio-controls input {
+  flex: 1;
+  min-width: 72px;
+  accent-color: var(--gold);
+}
+.audio-controls output {
+  min-width: 42px;
+  text-align: right;
+  color: var(--gold);
+}
+@media (max-width: 850px), (max-height: 710px) {
+  .welcome,
+  .coach {
+    padding: 9px 12px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .scene .welcome,
+  .scene .coach {
+    bottom: 3%;
+  }
+  .welcome .face,
+  .coach .face {
+    width: 42px;
+  }
+}
+@media (max-width: 680px) {
+  .scene .welcome,
+  .scene .coach {
+    font-size: 14px;
+    bottom: 5px;
+    right: 50%;
+    translate: 50% 0;
+    width: 94%;
+    padding: 7px 11px;
+  }
+  .welcome > div {
+    justify-content: center;
+  }
+  .scene:has(.welcome) .market,
+  .scene:has(.coach) .market {
+    top: 59%;
+    left: 49%;
+  }
+  .scene:has(.welcome) .yard,
+  .scene:has(.coach) .yard {
+    top: 42%;
+  }
+  .scene:has(.welcome) .tavern,
+  .scene:has(.coach) .tavern {
+    top: 42%;
+  }
+  .scene:has(.welcome) .governor,
+  .scene:has(.coach) .governor {
+    top: 22%;
+  }
+  .coach .face {
+    display: none;
+  }
+  .coach strong,
+  .welcome strong {
+    font-size: 16px;
+  }
+  .lesson-end,
+  .coach .lesson-start {
+    font-size: 14px;
+    max-width: 78px;
+    padding: 7px;
+  }
+  .audio-controls {
+    gap: 7px;
+  }
+  .audio-controls input {
+    width: 100px;
+  }
+  .title {
+    gap: 5px;
+  }
+  .title h2 {
+    font-size: 18px;
+  }
+}
+@media (max-height: 600px) {
+  .scene .welcome,
+  .scene .coach {
+    left: 12px;
+    right: auto;
+    max-width: min(50%, 430px);
+  }
+  .scene .coach .face {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (max-width: 680px) {
+  .scene .welcome,
+  .scene .coach {
+    left: auto;
+    right: 50%;
+    max-width: 94%;
+  }
+}
+#game:has(.coach) button:disabled:has(.art) {
+  opacity: 1;
+  color: var(--dim);
+}
+#game:has(.coach) button:disabled .art {
+  opacity: 0.65;
+}
+.audio-controls {
+  margin-top: 10px;
+}

@@ -51,8 +51,9 @@ try {
 }
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify(s))
+    if (!tutorial.practising) localStorage.setItem(key, JSON.stringify(s))
     localStorage.setItem('caribbean-sound', sound ? 'on' : 'off')
+    music.save()
     saved = true
   } catch {
     saved = false
@@ -71,7 +72,7 @@ function note(text) {
   timer = setTimeout(() => (el.hidden = true), 2500)
 }
 function chime(type) {
-  if (!sound || !window.AudioContext) return
+  if (!sound || !music.effects || !window.AudioContext) return
   try {
     ctx ??= new AudioContext()
     const notes =
@@ -104,6 +105,9 @@ function campaignReady() {
 function jobReady() {
   return s.job && s.day <= s.job.end && s.port === s.job.to && s.cargo[s.job.i] >= s.job.qty
 }
+function speaker() {
+  return tool('audio', sound ? 'Mute all audio' : 'Enable audio', sound ? 'volume-2' : 'volume-x')
+}
 function harbour() {
   const p = ports[s.port],
     w = G.forecast(s, s.port),
@@ -121,13 +125,14 @@ function harbour() {
       ${stat(2, number(s.food), 'Provisions', 'supply')}
       ${stat(3, 'Day ' + s.day, date(), 'log')}
     </div>
-    <div class="tools">${tool('audio', sound ? 'Mute sound' : 'Enable sound', sound ? 'volume-2' : 'volume-x')}${tool('settings', 'Game menu', 'settings')}</div>
+    <div class="tools">${speaker()}${tool('settings', 'Game menu', 'settings')}</div>
   </header>
   <section class="scene ${p[7]}" aria-label="Harbour">
     <div class="location"><div class="island">${icon('anchor', 16)}${p[1]}</div><h1>${p[0]}</h1>
       <div class="weather">${icon(weather[w][1], 22)}${weather[w][0]}${s.heat ? ' · Wanted ' + s.heat + '/10' : ''}</div>
     </div>
     ${pin('yard', 'Shipyard', 8)}${pin('governor', 'Governor', 11)}${pin('market', 'Market', 9)}${pin('tavern', 'Tavern', 10)}
+    ${tutorial.offer()}
     ${saved ? '' : '<div class="warning">Autosave unavailable. Export your save from the game menu.</div>'}
   </section>
   <footer>
@@ -144,7 +149,7 @@ function harbour() {
 }
 function frame(title, body, cls = '', back = '') {
   return `<div class="frame ${cls}"><div class="title">${back ? tool(back, 'Back', 'arrow-left') : ''}<h2 id="panel-title">${title}</h2>
-  ${s.battle ? '' : tool('close', 'Close', 'x')}</div><div class="body">${body}</div></div>`
+  ${cls === 'passage' ? '' : speaker()}${s.battle ? '' : tool('close', 'Close', 'x')}</div><div class="body">${body}</div></div>`
 }
 function market() {
   const price = G.quote(s, item),
@@ -371,7 +376,16 @@ function settings() {
     'Game menu',
     `<h3>${s.ships[0].name} · Day ${s.day}</h3><p>${saved ? 'Progress saves automatically in this browser.' : 'Local saves are unavailable.'} Export a copy before moving the game or clearing browser data.</p>
     <div class="actions">${button('export', icon('download') + ' Export save')}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}</div>
+    <h3>Audio</h3>
+    <small>The Sea Wren · Harbour theme &nbsp; / &nbsp; Black Reef · Battle theme</small>
+    <div class="audio-controls">
+      <label for="volume">Music</label><input id="volume" type="range" min="0" max="100" value="${music.volume}"><output for="volume">${music.volume}%</output>
+      ${button('effects', 'Effects ' + (music.effects ? 'on' : 'off'))}
+    </div>
+    ${sound ? '' : '<small>All audio is muted. Use the speaker above to turn it back on.</small>'}
     <h3>Captain’s guide</h3>
+    ${button('tutorial', icon('book-open') + (tutorial.fresh() ? ' Start tutorial' : ' Practise your first voyage'), 'gold')}
+    ${tutorial.fresh() ? '' : '<small>Practice keeps your current game safe. Return to it at any time.</small>'}
     <p>Buy rum at the market in Port Royal. Choose Set Sail, select Havana on the chart, then depart. Keep four casks for the governor’s quest and sell the rest. Open Quests to collect your reward.</p>
     <p>Each port sells a local export cheaply. Prices change every three days. Check the forecast and stock up before you leave. If you run short, work a day at the tavern.</p>
     <p>Buy ships at the shipyard. Ships in convoy add cargo space and battle strength, and share a hull gauge. In Fleet, assign spare ships to trade routes. Captains trade while you travel, work or wait.</p>
@@ -423,6 +437,7 @@ function draw(next = '', message = '') {
     body.scrollTop = old === screen ? scroll : 0
   } else {
     panel.close()
+    panel.replaceChildren()
     const restore = lastFocus || focus
     if (restore)
       [...game.querySelectorAll('button')]
@@ -430,7 +445,8 @@ function draw(next = '', message = '') {
         ?.focus({ preventScroll: true })
     lastFocus = null
   }
-  note(message)
+  tutorial.show()
+  note(tutorial.step() ? '' : message)
 }
 function bulletin() {
   const news = G.news(s)
@@ -449,7 +465,8 @@ function passage(from, next) {
   panel.innerHTML = frame(
     'Bound for ' + b[0],
     route +
-      `<div class="summary">${weather[trip.w][0]} · ${plural(trip.days, 'day')} at sea ${button('skip', 'Skip')}</div>`
+      `<div class="summary">${weather[trip.w][0]} · ${plural(trip.days, 'day')} at sea ${button('skip', 'Skip')}</div>`,
+    'passage'
   )
   const token = document.createElement('span')
   token.className = 'token'
@@ -477,8 +494,11 @@ function action(command) {
     i = Number(arg)
   let next = screen,
     msg = ''
-  if (s.battle && act !== 'turn') return
-  chime(['buy', 'sell', 'hire', 'ship', 'complete', 'claim'].includes(act) ? 'trade' : act)
+  if (s.battle && !['turn', 'audio'].includes(act)) return
+  const lesson = tutorial.step()
+  if (lesson && !s.battle && !['audio', 'endlesson'].includes(act) && lesson[1] !== command) return
+  if (!['audio', 'effects'].includes(act))
+    chime(['buy', 'sell', 'hire', 'ship', 'complete', 'claim'].includes(act) ? 'trade' : act)
   if (act in views) {
     next = act
     if (act === 'market') {
@@ -500,6 +520,20 @@ function action(command) {
       case 'audio':
         sound = !sound
         if (sound) chime('on')
+        break
+      case 'effects':
+        music.toggleEffects()
+        chime('on')
+        break
+      case 'dismiss':
+        s.dismissedLesson = true
+        break
+      case 'tutorial':
+        next = tutorial.begin()
+        break
+      case 'endlesson':
+      case 'finish':
+        next = tutorial.end()
         break
       case 'item':
         item = i
@@ -606,12 +640,17 @@ function action(command) {
         s = pending || G.start()
         pending = null
         target = 1
-        next = s.battle ? 'battle' : s.report ? 'arrival' : ''
+        next = initialScreen()
         break
       default:
         return
     }
+  if (lesson && lesson[1] === command && act !== 'finish') {
+    s.lesson++
+    next = tutorial.restore()
+  }
   if (next !== 'arrival') s.report = null
+  music.sync(Boolean(s.battle), sound)
   save()
   if (act === 'sail' && next !== 'chart' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     passage(from, next)
@@ -626,9 +665,15 @@ document.addEventListener('click', (e) => {
 })
 panel.addEventListener('cancel', (e) => {
   e.preventDefault()
-  if (crossing || !s.battle) action('close')
+  if (crossing || !s.battle) action(tutorial.step() ? 'endlesson' : 'close')
 })
 panel.addEventListener('input', (e) => {
+  if (e.target.id === 'volume') {
+    music.setVolume(e.target.valueAsNumber)
+    panel.querySelector('output').textContent = music.volume + '%'
+    save()
+    return
+  }
   if (e.target.type !== 'number') return
   const value = e.target.valueAsNumber
   qty = Number.isInteger(value) && value >= 1 && value <= 9999 ? value : 0
@@ -645,4 +690,9 @@ file.addEventListener('change', async () => {
   }
   file.value = ''
 })
-draw(s.battle ? 'battle' : s.report ? 'arrival' : '')
+function initialScreen() {
+  if (s.battle) return 'battle'
+  if (tutorial.step()) return tutorial.restore()
+  return s.report ? 'arrival' : ''
+}
+draw(initialScreen())
