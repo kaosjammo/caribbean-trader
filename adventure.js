@@ -649,7 +649,7 @@ const Adventure = (() => {
     return frame(
       'Ship’s papers',
       status() +
-        `<div class="person">${face(b.type)}<div><h3>${pennant(b)} ${b.name}</h3>${W.capacity(b)} cargo · ${b.miles || 0} crossings · ${b.miles >= 10 ? 'Veteran · +3 convoy strength' : 'Veteran at 10 crossings'}</div></div>
+        `<div class="person">${Sea.sprite(b.type)}<div><h3>${pennant(b)} ${b.name}</h3>${W.capacity(b)} cargo · ${b.miles || 0} crossings · ${b.miles >= 10 ? 'Veteran · +3 convoy strength' : 'Veteran at 10 crossings'}</div></div>
       ${Sea.forge(b)}<div class="identity"><label>Ship name<input id="ship-name" maxlength="24" value="${b.name.replaceAll('"', '&quot;')}"></label><label>Sails and flag<select id="colour">${items(W.paints, (name, i) => `<option value="${i}" ${(b.colour || 0) === i ? 'selected' : ''}>${name}</option>`)}</select></label>${button('rename ' + b.id, 'Apply')}</div>
       ${b.route ? '<p>Recall this ship to refit it.</p>' : ''}
       ${items(W.fittings, ([name, cost, desc], i) => row('<b>' + name + '</b><br>' + desc, W.gear(b, i) ? 'Fitted' : button('fit ' + i, money(cost), '', !!b.route || s.gold < cost)))}

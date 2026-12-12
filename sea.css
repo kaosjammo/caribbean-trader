@@ -785,3 +785,208 @@
     padding-inline: 6px;
   }
 }
+
+/* Fleet yard and battle orders */
+.sail-art.flotilla {
+  background-image: url(assets/flotilla.webp);
+}
+.flagship .face.flagship-art {
+  background: linear-gradient(#296275, #082336);
+  padding: 3px;
+}
+.honours {
+  display: block;
+  font-weight: 700;
+  color: #78400c;
+}
+.body .honours svg {
+  stroke: currentColor;
+  margin-right: 4px;
+}
+[data-view='yard'] .person small {
+  display: block;
+  max-width: 42ch;
+}
+.tactics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.43fr;
+  gap: 4px;
+  flex: 0 0 min(42vw, 520px);
+  padding: 2px;
+  border-radius: 7px;
+  background: #061821;
+  border: 1px solid #476773;
+}
+.tactics button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  min-height: 42px;
+  font-size: 16px;
+  font-weight: 650;
+  color: #ffedcd;
+  line-height: 1.1;
+  padding: 2px;
+}
+.tactics button[aria-pressed='true'] {
+  background: linear-gradient(#ffdf8a, #db9e4c);
+  color: #2b1c0b;
+  box-shadow: inset 0 0 0 1px #ffeaac;
+}
+.tactics button:last-child {
+  border: 1px solid #547681;
+}
+.tactics button.ready {
+  background: #186754;
+  border-color: #ace9bd;
+  color: #f1ffdf;
+}
+.tactics button:disabled {
+  opacity: 0.72;
+}
+.pellet {
+  display: inline-block;
+  background: currentColor;
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+.pellet.grape {
+  height: 5px;
+  width: 5px;
+  box-shadow:
+    -3px 5px,
+    3px 5px;
+  transform: translateY(-3px);
+  margin-inline: 4px;
+}
+.pellet.chain {
+  width: 14px;
+  height: 7px;
+  background: none;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  transform: rotate(-35deg);
+}
+.order-strip:has(.tactics) {
+  padding-block: 6px;
+}
+.order-strip:has(.tactics) .round-result {
+  max-width: 27%;
+}
+@media (max-width: 1050px) {
+  .tactics button {
+    font-size: 14px;
+  }
+  .tactics {
+    gap: 2px;
+    flex-basis: 46%;
+  }
+  .pellet {
+    display: none;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .order-strip:has(.tactics) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .order-strip:has(.tactics) .round-result {
+    max-width: none;
+  }
+  .tactics {
+    grid-row: 3;
+    width: 100%;
+  }
+  .tactics button {
+    min-height: 40px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .order-strip:has(.tactics) .round-result {
+    display: none;
+  }
+  .tactics {
+    flex-basis: 52%;
+  }
+  .tactics button {
+    font-size: 13px;
+    min-height: 38px;
+  }
+  .order-strip:has(.tactics) {
+    padding-block: 2px;
+  }
+}
+@media (max-height: 590px) and (orientation: portrait) {
+  .order-strip:has(.tactics) .round-result {
+    display: none;
+  }
+  .tactics {
+    grid-row: 2;
+  }
+  .order-strip:has(.tactics) {
+    gap: 2px;
+    padding-block: 3px;
+  }
+}
+
+.frame[data-view='prize'] .body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.prize-scene {
+  min-height: 140px;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-bottom: 3px solid #ab7534;
+  background-size: cover;
+}
+.prize-scene .afloat {
+  width: min(78cqh, 78cqw);
+  --delay: 0s;
+  filter: drop-shadow(0 6px 6px #03141c80);
+}
+.prize-text {
+  padding: 18px 22px 10px;
+  text-align: center;
+}
+.body .prize-text h3 {
+  margin: 0;
+  font-size: clamp(22px, 6vw, 31px);
+}
+.body .prize-text small {
+  display: block;
+  margin-bottom: 12px;
+}
+@media (min-width: 761px) and (min-height: 551px) {
+  .frame[data-view='prize'] .prize-scene {
+    min-height: min(270px, 33dvh);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .frame[data-view='prize'] .body {
+    display: grid;
+    grid-template-columns: 36% 64%;
+  }
+  .prize-scene {
+    height: 100%;
+    border-bottom: 0;
+  }
+  .prize-text {
+    padding: 8px 16px;
+  }
+  .body .prize-text h3 {
+    font-size: 19px;
+  }
+  .body .prize-text p {
+    margin: 6px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prize-scene * {
+    animation: none !important;
+  }
+}

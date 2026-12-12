@@ -22,6 +22,35 @@ const Trader = (() => {
     { name: 'Sloop', price: 1100, space: 24, power: 4, hands: 6 },
     { name: 'Brig', price: 3200, space: 60, power: 10, hands: 14 },
     { name: 'Galleon', price: 8500, space: 150, power: 22, hands: 32 },
+    {
+      name: 'Schooner',
+      price: 4200,
+      space: 48,
+      power: 9,
+      hands: 10,
+      days: -1,
+      armour: 1,
+      role: 'Blockade runner · Saves a day. Bypasses blockades and embargoes as flagship or on its own route.',
+    },
+    {
+      name: 'Frigate',
+      price: 10600,
+      space: 64,
+      power: 34,
+      hands: 36,
+      armour: 8,
+      role: 'Warship · Absorbs 8 damage per hit in the line.',
+    },
+    {
+      name: 'East Indiaman',
+      price: 13900,
+      space: 280,
+      power: 16,
+      hands: 40,
+      days: 1,
+      armour: 3,
+      role: 'Heavy freighter · One extra day as flagship or on its own route.',
+    },
   ]
   const officers = [
     ['Amara Reid', 'Navigator', 360, 'Shortens voyages by one day, down to a minimum of one.'],
@@ -148,7 +177,7 @@ const Trader = (() => {
   }
   const sum = (list) => list.reduce((a, b) => a + b, 0)
   const hold = (s) => sum(s.cargo)
-  const convoy = (s) => s.ships.filter((b) => !b.route)
+  const convoy = (s) => s.ships.filter((b) => !b.route && b.laidUp === undefined)
   const total = (s, key) =>
     sum(convoy(s).map((b) => (key === 'space' ? W.capacity(b) : hulls[b.type][key])))
   const has = (s, i) => s.staff.includes(i)
@@ -205,7 +234,7 @@ const Trader = (() => {
     }
   }
   function limit(s, i, buy) {
-    if (W.embargo(s, s.port, i)) return 0
+    if (W.embargo(s, s.port, i, s.ships[0])) return 0
     return buy ? Math.min(free(s), s.stock[s.port][i], Math.floor(s.gold / quote(s, i).buy)) : s.cargo[i]
   }
   function remove(s, i, n) {
@@ -237,13 +266,71 @@ const Trader = (() => {
   }
   function purchase(s, type) {
     const h = hulls[type]
-    if (!h || s.gold < h.price || s.ships.length >= 60) return false
+    if (s.battle || s.prize || !h || s.gold < h.price || s.ships.length >= 60) return false
     const id = s.next++
     const name =
       names[id % names.length] + (id >= names.length ? ' ' + (1 + Math.floor(id / names.length)) : '')
     s.gold -= h.price
     s.ships.push({ type, id, name })
     log(s, name + ' joined the convoy.')
+    return true
+  }
+  // IDs are permanent. Selling a ship leaves a gap, never a dangling reference to a new owner.
+  function yard(s, id) {
+    const v = s.ships.find((v) => v.id === id)
+    if (!v || s.battle || s.prize) return null
+    const stored = v.laidUp !== undefined
+    const upgrades =
+      (v.gear || []).reduce((n, i) => n + W.fittings[i][1], 0) +
+      F.cannons.slice(0, (v.cannons || 0) + 1).reduce((n, c) => n + c[1], 0)
+    const price = Math.floor((hulls[v.type].price + upgrades) * 0.6)
+    const reason = v.route
+      ? 'Recall the trading captain first.'
+      : stored
+        ? v.laidUp !== s.port
+          ? 'Visit ' + ports[v.laidUp][0] + ' to manage this ship.'
+          : ''
+        : convoy(s).length <= 1
+          ? 'Keep at least one ship sailing.'
+          : free(s) < W.capacity(v)
+            ? 'Unload ' + (W.capacity(v) - free(s)) + ' cargo first.'
+            : ''
+    return { v, stored, price, reason }
+  }
+  function manage(s, id, order) {
+    const options = yard(s, id)
+    if (!options || options.reason) return false
+    const { v, stored, price } = options
+    if (order === 'launch' && stored) {
+      delete v.laidUp
+      log(s, v.name + ' returned to the convoy.')
+      return true
+    }
+    if (order !== 'sell' && (order !== 'layup' || stored)) return false
+    if (v === s.ships[0]) F.lead(s, convoy(s)[1].id)
+    if (order === 'sell') {
+      s.ships.splice(s.ships.indexOf(v), 1)
+      s.gold += price
+      log(s, 'Sold ' + v.name + ' for ' + price + ' gold.')
+    } else {
+      v.laidUp = s.port
+      log(s, v.name + ' laid up in ' + ports[s.port][0] + '.')
+    }
+    return true
+  }
+  function settle(s, choice) {
+    if (!s.prize || !['capture', 'ransom'].includes(choice)) return false
+    const { type, name } = s.prize
+    delete s.prize
+    if (choice === 'capture' && s.ships.length < 60) {
+      s.ships.push({ id: s.next++, type, name, prize: true, hull: s.battle ? 0 : 15 })
+      log(s, name + ' taken as a prize. Repair at the shipyard.')
+    } else {
+      const gold = F.ransom(type)
+      s.gold += gold
+      s.admiralty.salvage += 2
+      log(s, 'Ransomed ' + name + ' for ' + gold + ' gold and 2 salvage.')
+    }
     return true
   }
   function hire(s, i) {
@@ -261,14 +348,19 @@ const Trader = (() => {
       .map((_, i) => ({ i, margin: quote(s, i, b, true).sell - quote(s, i, a, true).buy }))
       .sort((x, y) => y.margin - x.margin)[0]
   }
+  const routeDays = (b, from, to, style) =>
+    Math.max(
+      1,
+      leg(from, to) + (hulls[b.type].days || 0) - (style === 1 ? 1 : 0) - (W.gear(b, 2) ? 1 : 0)
+    )
   function load(s, b) {
     const r = b.route
     r.good = r.order >= 0 ? r.order : best(s, r.from, r.to).i
     C.dispatch(s, b)
     const i = r.good
-    r.days = Math.max(1, leg(r.from, r.to) - (r.style === 1 ? 1 : 0) - (W.gear(b, 2) ? 1 : 0))
+    r.days = routeDays(b, r.from, r.to, r.style)
     r.unit = quote(s, i, r.from, true).buy
-    r.qty = W.embargo(s, r.from, i) ? 0 : Math.min(W.capacity(b), Math.floor(bond(b) / r.unit))
+    r.qty = W.embargo(s, r.from, i, b) ? 0 : Math.min(W.capacity(b), Math.floor(bond(b) / r.unit))
   }
   function assign(s, id, to, style = 0, order = -1) {
     if (!W.captains[style] || !Number.isInteger(order) || order < -1 || order >= goods.length)
@@ -276,6 +368,9 @@ const Trader = (() => {
     const b = s.ships.find((b) => b.id === id)
     if (
       !b ||
+      s.battle ||
+      s.prize ||
+      b.laidUp !== undefined ||
       b === s.ships[0] ||
       b.route ||
       !ports[to] ||
@@ -300,7 +395,7 @@ const Trader = (() => {
   }
   function recall(s, id) {
     const b = s.ships.find((b) => b.id === id)
-    if (!b?.route) return false
+    if (s.battle || s.prize || !b?.route) return false
     s.gold += bond(b)
     delete b.route
     log(s, b.name + ' rejoined your convoy. The trading bond was returned.')
@@ -318,7 +413,7 @@ const Trader = (() => {
         if (!r || --r.days > 0) continue
         b.miles = (b.miles || 0) + 1
         const mishap =
-          random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) || W.embargo(s, r.to, r.good)
+          random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) || W.embargo(s, r.to, r.good, b)
         const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty
         const payout = mishap
           ? 0
@@ -414,18 +509,24 @@ const Trader = (() => {
   function plan(s, to, mode = 'trade') {
     const w = forecast(s, to)
     const region = W.state(s.day),
-      blockade = region.war && region.blocked === to
+      blockade = region.war && region.blocked === to && s.ships[0].type !== 3
     const swift = W.gear(s.ships[0], 2) ? 1 : 0
     const days = Math.max(
       1,
-      leg(s.port, to) - swift + weather[w][2] - (has(s, 0) ? 1 : 0) + (mode === 'safe' ? 2 : 0)
+      leg(s.port, to) +
+        (hulls[s.ships[0].type].days || 0) -
+        swift +
+        weather[w][2] -
+        (has(s, 0) ? 1 : 0) +
+        (mode === 'safe' ? 2 : 0)
     )
     const food = days * Math.ceil(total(s, 'hands') / 8)
     const bill = Math.max(0, food - s.food) * 4
     const boss =
       s.world.mode !== 'free' &&
       !s.bossWin &&
-      ((s.stage === 2 && to === 3) || (s.stage === 6 && to === 6 && s.ships.length >= 5))
+      ((s.stage === 2 && to === 3) ||
+        (s.stage === 6 && to === 6 && s.ships.filter((v) => v.laidUp === undefined).length >= 5))
     const hunt = !boss && mode !== 'raid' && s.admiralty.to === to
     const deep = !hunt && !boss && mode === 'trade' && F.deep(s)
     const bait = deep && s.admiralty.lure && s.admiralty.salvage >= 5
@@ -486,6 +587,7 @@ const Trader = (() => {
     if (
       s.world.event !== null ||
       s.battle ||
+      s.prize ||
       !ports[to] ||
       to === s.port ||
       !['trade', 'safe', 'raid'].includes(mode)
@@ -552,7 +654,10 @@ const Trader = (() => {
   }
 
   function escapeChance(s) {
-    return Math.min(95, 55 + (has(s, 3) ? 20 : 0) + s.battle.round * 5)
+    return Math.min(
+      95,
+      55 + (has(s, 3) ? 20 : 0) + s.battle.round * 5 + (F.live(s.battle).some((v) => v.chain) ? 20 : 0)
+    )
   }
   function turn(s, order) {
     const b = s.battle
@@ -563,6 +668,11 @@ const Trader = (() => {
     }
     if (order !== 'yield') {
       F.round(s, order)
+      if (s.prize && s.ships.length >= 60) {
+        settle(s, 'ransom')
+        b.record = 'Fleet full. ' + s.log[0].msg
+        b.trip.conversion = b.record
+      }
       if (b.hp <= 0) {
         const prize = b.trip.kraken
           ? 6000
@@ -596,7 +706,8 @@ const Trader = (() => {
             (prize + bonus) +
             ' gold and ' +
             salvage +
-            ' salvage. Spend salvage on cannon upgrades at the shipyard.'
+            ' salvage. ' +
+            (b.trip.conversion || 'Spend salvage on cannon upgrades at the shipyard.')
         )
         return true
       }
@@ -655,11 +766,17 @@ const Trader = (() => {
     check(fields(s.stats, Object.keys(start().stats)))
     check(list(s.log, (x) => int(x.day) && str(x.msg)) && s.log.length <= 100)
     check(
-      int(s.next, 1, 60) &&
+      int(s.next, 1) &&
+        Array.isArray(s.ships) &&
+        int(s.ships.length, 1, 60) &&
         list(
           s.ships,
           (b) => {
-            if (!int(b.id, 0, s.next - 1) || !str(b.name) || !int(b.type, 0, 2)) return false
+            if (!int(b.id, 0, s.next - 1) || !str(b.name) || !int(b.type, 0, hulls.length - 1))
+              return false
+            if (b.laidUp !== undefined && (!place(b.laidUp) || b.route || b === s.ships[0])) return false
+            if ([b.prize, b.krakenBane].some((k) => k !== undefined && typeof k !== 'boolean'))
+              return false
             const r = b.route
             return (
               !r ||
@@ -672,9 +789,9 @@ const Trader = (() => {
                 int(r.days, 1))
             )
           },
-          s.next
+          s.ships.length
         ) &&
-        new Set(s.ships.map((b) => b.id)).size === s.next
+        new Set(s.ships.map((b) => b.id)).size === s.ships.length
     )
     check(!s.ships[0].route && free(s) >= 0)
     const j = s.job
@@ -692,6 +809,14 @@ const Trader = (() => {
           int(b.focus, 0, 28))
     )
     check(!s.report || (str(s.report.title) && str(s.report.detail) && trip(s.report.trip)))
+    if (s.prize !== undefined)
+      check(
+        s.prize &&
+          int(s.prize.type, 0, hulls.length - 1) &&
+          str(s.prize.name) &&
+          s.prize.name.length <= 24 &&
+          ((b && !b.trip.kraken) || (s.report?.title === 'Victory' && !s.report.trip.kraken))
+      )
     W.validate(s, check, int, list, place, str)
     F.validate(s, check, int, str)
     C.validate(s, check, int, place)
@@ -717,7 +842,7 @@ const Trader = (() => {
   const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
   const F = naval({ W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
-  const C = company({ W, F, ports, goods, log, quote, trade, total, leg, bond })
+  const C = company({ W, F, ports, goods, log, quote, trade, total, routeDays, bond })
   return {
     W,
     F,
@@ -743,6 +868,10 @@ const Trader = (() => {
     limit,
     trade,
     purchase,
+    manage,
+    yard,
+    settle,
+    routeDays,
     hire,
     bond,
     best,

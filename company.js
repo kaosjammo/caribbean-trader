@@ -1,6 +1,6 @@
 // A specialist is paid once. Each duty can be suspended independently.
 // Automatic sales of personal cargo require a second, explicit instruction.
-function createCompany({ W, F, ports, goods, log, quote, trade, total, leg, bond }) {
+function createCompany({ W, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
   const staff = [
     [
       'stores',
@@ -128,7 +128,7 @@ function createCompany({ W, F, ports, goods, log, quote, trade, total, leg, bond
       income += rent(s, p, rate)
       if (b.assets.includes(2)) {
         const i = ports[p][4]
-        if (active(s, 'estate') && !W.embargo(s, p, i)) income += quote(s, i, p, true).sell * 2
+        if (active(s, 'estate') && !W.embargo(s, p, i, null)) income += quote(s, i, p, true).sell * 2
         else b.store[i] += Math.max(0, Math.min(2, 120 - b.store.reduce((a, n) => a + n, 0)))
       }
     }
@@ -144,10 +144,10 @@ function createCompany({ W, F, ports, goods, log, quote, trade, total, leg, bond
     let score = 0
     for (let p = 0; p < ports.length; p++) {
       if (p === r.from) continue
-      const days = Math.max(1, leg(r.from, p) - (r.style === 1 ? 1 : 0) - (W.gear(b, 2) ? 1 : 0))
+      const days = routeDays(b, r.from, p, r.style)
       const arrival = { ...s, day: s.day + days }
       for (let i = 0; i < goods.length; i++) {
-        if (W.embargo(s, r.from, i) || W.embargo(arrival, p, i)) continue
+        if (W.embargo(s, r.from, i, b) || W.embargo(arrival, p, i, b)) continue
         const unit = quote(s, i, r.from, true).buy
         const qty = Math.min(W.capacity(b), Math.floor(bond(b) / unit))
         const daily = ((quote(arrival, i, p, true).sell - unit) * qty) / days

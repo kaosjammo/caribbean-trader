@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "world": {
+    "mode": "classic",
+    "service": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "mentor": false,
+    "training": 0,
+    "career": -1,
+    "decisions": [],
+    "morale": 67,
+    "standing": [
+      0,
+      0,
+      -2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "branches": [
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "rumours": [],
+    "round": -1,
+    "heard": 0,
+    "fragments": 0,
+    "found": [],
+    "expeditions": 0,
+    "job": null,
+    "event": null,
+    "lastEvent": -1,
+    "officeGold": 25,
+    "rivalGold": 180,
+    "delivered": 0,
+    "covert": 0,
+    "won": 0,
+    "improved": 1,
+    "planned": 0
+  },
+  "admiralty": {
+    "cleared": 0,
+    "salvage": 0,
+    "to": null,
+    "krakens": 0,
+    "lure": false
+  },
+  "company": {
+    "name": "Grey Tern",
+    "home": 0,
+    "founded": 1,
+    "duties": {
+      "command": true
+    },
+    "survey": 0,
+    "sales": 0,
+    "interest": 0
+  },
+  "seed": 4199135821,
+  "day": 6,
+  "port": 0,
+  "gold": 5356,
+  "food": 45,
+  "hp": 76,
+  "heat": 4,
+  "cargo": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cost": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "stock": [
+    [
+      98,
+      98,
+      140,
+      98,
+      98,
+      98
+    ],
+    [
+      140,
+      98,
+      98,
+      98,
+      98,
+      98
+    ],
+    [
+      98,
+      113,
+      98,
+      98,
+      98,
+      98
+    ],
+    [
+      98,
+      98,
+      98,
+      122,
+      98,
+      98
+    ],
+    [
+      98,
+      98,
+      98,
+      98,
+      140,
+      98
+    ],
+    [
+      98,
+      98,
+      98,
+      98,
+      98,
+      140
+    ],
+    [
+      98,
+      140,
+      98,
+      98,
+      98,
+      98
+    ]
+  ],
+  "ships": [
+    {
+      "id": 0,
+      "name": "Sea Wren",
+      "type": 0,
+      "cannons": 1
+    },
+    {
+      "type": 1,
+      "id": 1,
+      "name": "Kestrel"
+    },
+    {
+      "type": 2,
+      "id": 2,
+      "name": "Wild Rose"
+    },
+    {
+      "type": 1,
+      "id": 3,
+      "name": "Meridian",
+      "route": {
+        "from": 1,
+        "style": 0,
+        "order": -1,
+        "to": 0,
+        "profit": 541,
+        "trips": 1,
+        "captain": "Da Silva",
+        "good": 1,
+        "days": 1,
+        "unit": 28,
+        "qty": 21
+      },
+      "miles": 1
+    }
+  ],
+  "next": 4,
+  "staff": [],
+  "visited": [
+    0
+  ],
+  "stage": 0,
+  "job": null,
+  "stats": {
+    "voyages": 1,
+    "victories": 0,
+    "raids": 1,
+    "contracts": 0,
+    "profit": 541,
+    "routes": 1
+  },
+  "battle": {
+    "trip": {
+      "to": 2,
+      "w": 4,
+      "days": 5,
+      "food": 35,
+      "bill": 0,
+      "boss": false,
+      "hunt": false,
+      "deep": false,
+      "bait": false,
+      "risk": 100,
+      "damage": 20,
+      "mode": "raid",
+      "blockade": false,
+      "convoy": false,
+      "earnings": 541,
+      "propertyIncome": 25,
+      "kraken": false
+    },
+    "name": "Merchant escort",
+    "raid": true,
+    "patrol": false,
+    "max": 135,
+    "hp": 135,
+    "round": 2,
+    "focus": 14,
+    "record": "Braced. Fleet surge ready. Sea Wren −4 hull.",
+    "foes": [
+      {
+        "name": "Merchant escort",
+        "type": 1,
+        "hp": 65,
+        "max": 65,
+        "role": "Leader"
+      },
+      {
+        "name": "Iron Wake",
+        "type": 0,
+        "hp": 32,
+        "max": 32,
+        "role": "Guard"
+      },
+      {
+        "name": "Scourge",
+        "type": 1,
+        "hp": 38,
+        "max": 38,
+        "role": "Cutter"
+      }
+    ],
+    "kits": 1,
+    "mark": 2,
+    "cover": 2
+  },
+  "report": null,
+  "log": [
+    {
+      "day": 6,
+      "msg": "Encountered Merchant escort off Nassau."
+    },
+    {
+      "day": 4,
+      "msg": "Meridian reached Havana with 20 rum. Earned 541 gold."
+    },
+    {
+      "day": 1,
+      "msg": "Sea Wren acquired Bronze cannons."
+    },
+    {
+      "day": 1,
+      "msg": "Ana Cruz hired as commodore."
+    },
+    {
+      "day": 1,
+      "msg": "Grey Tern registered in Port Royal."
+    },
+    {
+      "day": 1,
+      "msg": "Captain Da Silva took command of Meridian."
+    },
+    {
+      "day": 1,
+      "msg": "Meridian joined the convoy."
+    },
+    {
+      "day": 1,
+      "msg": "Wild Rose joined the convoy."
+    },
+    {
+      "day": 1,
+      "msg": "Kestrel joined the convoy."
+    },
+    {
+      "day": 1,
+      "msg": "Took command of the Sea Wren in Port Royal. Havana pays well for Jamaican rum."
+    }
+  ]
+}

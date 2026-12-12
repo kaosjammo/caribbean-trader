@@ -199,7 +199,8 @@ function createWorld({
   }
   const gear = (b, i) => b.gear?.includes(i) || false
   const capacity = (b) => hulls[b.type].space + (gear(b, 0) ? 12 : 0)
-  const armour = (s) => Math.min(9, 3 * s.ships.filter((b) => !b.route && gear(b, 1)).length)
+  const armour = (s) =>
+    Math.min(9, 3 * s.ships.filter((b) => !b.route && b.laidUp === undefined && gear(b, 1)).length)
   const crewBonus = (s) =>
     (s.world.service[3] >= 5 ? 2 : 0) + (s.world.morale >= 85 ? 4 : s.world.morale < 35 ? -3 : 0)
   const owned = (s, i, p = s.port) => s.world.branches[p].assets.includes(i)
@@ -230,14 +231,23 @@ function createWorld({
       if (s.stage === 5) s.heat = 0
       if (s.stage === 6) {
         s.hp = 100
-        for (const v of s.ships.slice(1)) if (!v.route) v.hull = 100
+        for (const v of s.ships.slice(1)) if (!v.route && v.laidUp === undefined) v.hull = 100
       }
     }
     return true
   }
   function refit(s, id, i) {
     const b = s.ships.find((v) => v.id === id)
-    if (s.battle || !b || b.route || !fittings[i] || gear(b, i) || s.gold < fittings[i][1]) return false
+    if (
+      s.battle ||
+      !b ||
+      b.route ||
+      b.laidUp !== undefined ||
+      !fittings[i] ||
+      gear(b, i) ||
+      s.gold < fittings[i][1]
+    )
+      return false
     s.gold -= fittings[i][1]
     ;(b.gear ??= []).push(i)
     s.world.improved++
@@ -308,7 +318,8 @@ function createWorld({
     if (a.war && p === a.blocked && i === ports[p][5]) amount *= 1.22
     return amount
   }
-  const embargo = (s, p, i) => {
+  const embargo = (s, p, i, ship = s.ships[0]) => {
+    if (ship?.type === 3) return false
     const a = state(s.day)
     return a.war && a.blocked === p && a.ban === i
   }
@@ -535,11 +546,11 @@ function createWorld({
   function land(s, t, title) {
     const w = s.world
     for (const i of s.staff) w.service[i] = Math.min(5, w.service[i] + 1)
-    for (const b of s.ships) if (!b.route) b.miles = (b.miles || 0) + 1
+    for (const b of s.ships) if (!b.route && b.laidUp === undefined) b.miles = (b.miles || 0) + 1
     loyalty(
       s,
       (title === 'Victory' ? 5 : title === 'Towed to shore' ? -15 : 0) +
-        (s.ships.some((b) => !b.route && gear(b, 3)) ? 2 : 0)
+        (s.ships.some((b) => !b.route && b.laidUp === undefined && gear(b, 3)) ? 2 : 0)
     )
     if (title === 'Victory') {
       w.won++

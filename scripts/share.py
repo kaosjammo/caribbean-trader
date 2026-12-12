@@ -60,6 +60,18 @@ in fights and on expeditions. Quests opens the Bounty board.
 After 20 voyages or six bounties, take three ships on a direct crossing
 for a chance of meeting the Kraken. Cautious crossings avoid it.
 
+Pirate Fantasy Pack
+-------------------
+Round is the default Volley. Chain disrupts enemy orders and helps
+you escape. Grape weakens an enemy and improves the chance to board.
+Board at 30% hull or less, or 55% while Grape is active. Choose to
+capture or ransom the prize. At 60 ships you get the ransom automatically.
+Auto leaves boarding to you. The Kraken cannot be boarded.
+
+Visit the Shipyard for the fast Schooner, sturdy Frigate and large
+East Indiaman. Choose Fleet, then Lay up or sell. Return to the same
+port to launch a stored ship. Leave a ship and room for your cargo.
+
 Sound
 -----
 Open Tavern, then Sea songs. Choose Drunken Sailor, Wellerman or

@@ -37,13 +37,11 @@ const { chromium } = require('playwright'),
     for (const key of ['foes', 'mark', 'kits']) delete legacy.battle[key]
     for (const key of ['deep', 'bait', 'hunt', 'kraken', 'propertyIncome'])
       delete legacy.battle.trip[key]
-    await p
-      .locator('#import')
-      .setInputFiles({
-        name: 'old.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(JSON.stringify(legacy)),
-      })
+    await p.locator('#import').setInputFiles({
+      name: 'old.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(legacy)),
+    })
     await tap('replace')
     let s = await read()
     assert.equal(s.battle.foes[0].hp, legacy.battle.hp)
@@ -54,6 +52,22 @@ const { chromium } = require('playwright'),
     assert.equal((await read()).battle.round, 4)
     await p.locator('.theatre.resolving').waitFor({ state: 'detached' })
     console.log('2.1 import, mid-fight state and animation OK')
+    await tap('turn yield')
+    await tap('close')
+    await p.locator('#import').setInputFiles('tests/fixtures/battle-2.2.json')
+    await tap('replace')
+    assert.deepEqual(await read(), require('./fixtures/battle-2.2.json'))
+    await tap('ammo grape')
+    await tap('turn press')
+    await tap('turn board')
+    await p.locator('.theatre.resolving').waitFor()
+    assert.equal((await read()).prize.type, 1)
+    await p.reload()
+    await tap('settle capture')
+    assert.equal((await read()).ships.at(-1).prize, true)
+    await tap('turn yield')
+    assert.equal((await read()).ships.at(-1).hull, 15)
+    console.log('2.2 import, boarding, prize reload and capture OK')
     s = G.start(8)
     s.gold = 100000
     s.stats.voyages = 20

@@ -156,7 +156,9 @@ function harbour() {
   <footer>
     ${button(
       'fleet',
-      face(flagship.type) +
+      (flagship.type < 3
+        ? face(flagship.type)
+        : '<i class="face flagship-art">' + Sea.sprite(flagship.type) + '</i>') +
         `<span><b>${flagship.colour != null ? Adventure.pennant(flagship) : ''}${flagship.name}</b><small>${hulls[flagship.type].name} · ${G.total(s, 'hands')} crew</small>
         <span class="hull">Hull ${bar(s.hp, s.hp < 30)} ${s.hp}%</span></span>`,
       'flagship'
@@ -203,7 +205,7 @@ function frame(title, body, cls = '', back = '', foot = '') {
   const badge = pageArt[screen]
   return `<div class="frame ${cls}" data-view="${screen}"><div class="title">
   ${parent && !tutorial.step() && cls !== 'passage' ? tool(parent, 'Back', 'arrow-left') : badge == null ? '' : art(badge)}<h2 id="panel-title">${title}</h2>
-  ${cls === 'passage' ? '' : speaker()}${s.battle || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
+  ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
 }
 function market() {
   const held = s.cargo[item]
@@ -287,7 +289,7 @@ function yard() {
   return frame(
     'Shipyard',
     `<div class="summary">${plural(s.ships.length, 'ship')} · ${G.free(s)} free spaces ${gold()}</div>
-    ${repair()}<div class="actions">${button('outfit', 'Refit flagship', 'gold')}${button('fleet', 'Refit another ship')}${button('hunts', 'Bounty board')}</div><small>${s.admiralty.salvage} salvage · Upgrade cannons and fit specialist equipment in Ship’s papers.</small>${hulls.map((h, i) => `<div class="person">${Sea.sprite(i)}<div><h3>${h.name}</h3>${h.space} cargo · ${h.hands} crew · +${h.power} strength</div>${button('ship ' + i, 'Buy · ' + money(h.price), 'gold', s.gold < h.price || s.ships.length >= 60)}</div>`).join('')}
+    ${repair()}<div class="actions">${button('outfit', 'Refit flagship', 'gold')}${button('fleet', 'Refit another ship')}${button('hunts', 'Bounty board')}</div><small>${s.admiralty.salvage} salvage · Upgrade cannons and fit specialist equipment in Ship’s papers.</small>${hulls.map((h, i) => `<div class="person">${Sea.sprite(i)}<div><h3>${h.name}</h3>${h.space} cargo · ${h.hands} crew · +${h.power} strength${h.role ? '<small>' + h.role + '</small>' : ''}</div>${button('ship ' + i, 'Buy · ' + money(h.price), 'gold', s.gold < h.price || s.ships.length >= 60)}</div>`).join('')}
     <p>Ships join your convoy immediately. Hire a captain in Fleet to send a spare ship out trading. Your charter covers up to 60 ships.</p>
     <div class="actions end">${button('supply', 'Supplies')}${button('fleet', 'Manage fleet')}</div>`
   )
@@ -303,10 +305,25 @@ function crew() {
     ${bulletin()}${dockWork()}<div class="actions end">${button('fleet', 'Trading captains')}</div>`
   )
 }
+function mooring() {
+  const { v, stored, price, reason } = G.yard(s, selected)
+  return frame(
+    'Manage ship',
+    `<div class="wanted">${Sea.sprite(v.type)}<div><h3>${v.name}</h3>${hulls[v.type].name} · ${F.hp(s, v)}% hull<br>${stored ? 'Laid up in ' + port(v.laidUp) : port(s.port)}</div></div>
+    ${reason ? '<p class="danger">' + reason + '</p>' : ''}
+    ${v === s.ships[0] && !reason ? '<p>' + G.convoy(s)[1].name + ' will become your flagship.</p>' : ''}
+    <p>Ships laid up here keep their fittings. They use no provisions and carry no cargo. Return to this port to launch them for free.</p>
+    <div class="actions">${button((stored ? 'launch ' : 'layup ') + v.id, stored ? 'Launch ship' : 'Lay up ship', 'gold', !!reason)}</div>
+    <h3>Sell ship</h3><p>The yard pays 60% of the hull, fittings and cannon costs. A sale is permanent.</p>
+    <div class="actions">${button('sellship ' + v.id, 'Sell ship · ' + money(price), '', !!reason)}${button('fleet', 'Keep ship')}</div>`,
+    '',
+    'fleet'
+  )
+}
 function fleet() {
   return frame(
     'Your fleet',
-    `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.length - G.convoy(s).length} trading ${gold()}</div>
+    `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.filter((b) => b.route).length} trading · ${s.ships.filter((b) => b.laidUp !== undefined).length} laid up ${gold()}</div>
     <p>${G.free(s)} free cargo spaces · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
     <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}</div>
     <small>Three ships fight at once. Reserve ships add ${F.support(s)} power and fill gaps. Trading captains stay on their own routes.</small>${F.repairBill(s) ? repair() : ''}
@@ -314,13 +331,19 @@ function fleet() {
       .map((b, i) => {
         const r = b.route,
           h = hulls[b.type]
-        return `<div class="person">${Sea.sprite(b.type)}<div><h3>${Adventure.pennant(b)} ${b.name}</h3>${h.name} · ${W.capacity(b)} cargo${r ? '' : i === 0 ? ' · Flagship' : F.line(s).includes(b) ? ' · Escort' : ' · Reserve'}<br>${F.hp(s, b)}% hull · ${F.strength(b)} power · ${F.cannons[b.cannons || 0][0]}
+        const stored = b.laidUp !== undefined
+        const honours = [
+          b.miles >= 10 ? 'Veteran' : '',
+          b.prize ? 'Prize' : '',
+          b.krakenBane ? 'Kraken-Bane' : '',
+        ].filter(Boolean)
+        return `<div class="person">${Sea.sprite(b.type)}<div><h3>${Adventure.pennant(b)} ${b.name}</h3>${honours.length ? '<small class="honours">' + icon('trophy', 15) + ' ' + honours.join(' · ') + '</small>' : ''}${h.name} · ${W.capacity(b)} cargo${stored ? ' · Laid up in ' + port(b.laidUp) : r ? '' : i === 0 ? ' · Flagship' : F.line(s).includes(b) ? ' · Escort' : ' · Reserve'}<br>${F.hp(s, b)}% hull · ${F.strength(b)} power · ${F.cannons[b.cannons || 0][0]}
       ${r ? `<br>Capt. ${r.captain} · ${port(r.from)} → ${port(r.to)}<br>${r.qty} ${good(r.good)} · ${plural(r.days, 'day')} left · ${money(r.profit)} earned` : ''}</div>
-      <div class="stack">${button('outfit ' + b.id, 'Refit & rename', 'link')}${r ? button('recall ' + b.id, 'Recall') : i ? button('route ' + b.id, 'Trade route') + button('lead ' + b.id, 'Make flagship', 'link') + (!F.line(s).includes(b) ? button('escort ' + b.id, 'Make escort') : '') : button('yard', 'Shipyard')}</div></div>`
+      <div class="stack">${stored ? '' : button('outfit ' + b.id, 'Refit & rename', 'link')}${r ? button('recall ' + b.id, 'Recall') : stored ? (b.laidUp === s.port ? '' : button('dest ' + b.laidUp, 'Plot course')) : i ? button('route ' + b.id, 'Trade route') + button('lead ' + b.id, 'Make flagship', 'link') + (!F.line(s).includes(b) ? button('escort ' + b.id, 'Make escort') : '') : button('yard', 'Shipyard')}${!r ? button('mooring ' + b.id, stored ? 'Launch or sell' : 'Lay up or sell', 'link') : ''}</div></div>`
       })
       .join('')}
     ${s.ships.length === 1 ? '<p>Buy a second ship to hire a captain and run a trade route.</p>' : ''}
-    <div class="actions end">${button('yard', 'Buy ships')}${button('wait', 'Wait 3 days', 'gold', s.ships.length === G.convoy(s).length)}</div>`
+    <div class="actions end">${button('yard', 'Buy ships')}${button('wait', 'Wait 3 days', 'gold', !s.ships.some((b) => b.route))}</div>`
   )
 }
 function route() {
@@ -331,7 +354,7 @@ function route() {
     `<div class="summary">${b.name} · ${port(s.port)} ${gold()}</div>
     ${Adventure.orders()}${C.active(s, 'routes') && Adventure.order < 0 ? '<p>Isaac picks a new destination after the first delivery. Choose fixed cargo to keep this route.</p>' : ''}<p>Hire a captain for 180 gold and set aside a refundable ${money(bond)} for cargo. Your share is ${(Adventure.style === 2 ? 75 : 65) + (W.gear(b, 5) ? 8 : 0) + (s.world.service[2] >= 5 ? 5 : 0)}% of the margin less 5 gold. Pirates or embargoes can wipe out a run’s profits.</p>
     ${G.free(s) < W.capacity(b) ? '<p class="danger">Sell cargo to free ' + (W.capacity(b) - G.free(s)) + ' more spaces first.</p>' : ''}
-    ${ports.map((p, i) => (i === s.port ? '' : row(`<b>${p[0]}</b> · ${good(Adventure.order < 0 ? G.best(s, s.port, i).i : Adventure.order)} · ${plural(Math.max(1, G.leg(s.port, i) - (W.gear(b, 2) ? 1 : 0) - (Adventure.style === 1 ? 1 : 0)), 'day')} each way`, button('assign ' + i, 'Hire · ' + money(bond + 180), '', s.gold < bond + 180 || G.free(s) < W.capacity(b))))).join('')}
+    ${ports.map((p, i) => (i === s.port ? '' : row(`<b>${p[0]}</b> · ${good(Adventure.order < 0 ? G.best(s, s.port, i).i : Adventure.order)} · ${plural(G.routeDays(b, s.port, i, Adventure.style), 'day')} each way`, button('assign ' + i, 'Hire · ' + money(bond + 180), '', s.gold < bond + 180 || G.free(s) < W.capacity(b))))).join('')}
     <p>Recall returns your bond and cancels the current run.</p>`,
     '',
     'fleet'
@@ -349,7 +372,7 @@ function quests() {
     s.cargo[1] + ' of 16 timber aboard',
     plural(s.stats.routes, 'profitable run'),
     s.visited.length + ' of 7 visited',
-    s.ships.length + ' of 5 ships',
+    s.ships.filter((v) => v.laidUp === undefined).length + ' of 5 ships in service',
   ]
   return frame(
     screen === 'quests' ? 'Quests' : 'Governor’s office',
@@ -485,6 +508,8 @@ const views = {
   log: journal,
   chart,
   battle: Sea.view,
+  prize: Sea.prize,
+  mooring,
   hunts: Sea.board,
   arrival,
   settings,
@@ -495,10 +520,10 @@ function draw(next = '', message = '') {
   const choosingOrder = panel.querySelector('[data-view=route] details')?.open
   const focus = document.activeElement?.dataset.do
   const scroll = panel.querySelector('.body')?.scrollTop || 0
-  screen = s.battle ? 'battle' : s.world.event !== null ? 'incident' : next
+  screen = s.prize ? 'prize' : s.battle ? 'battle' : s.world.event !== null ? 'incident' : next
 
   let returning
-  if (!screen || tutorial.step() || ['arrival', 'battle', 'incident', 'reset'].includes(screen))
+  if (!screen || tutorial.step() || ['arrival', 'battle', 'prize', 'incident', 'reset'].includes(screen))
     trail.length = 0
   else if (old !== screen) {
     const found = trail.findIndex((v) => v.page === screen)
@@ -622,11 +647,12 @@ function action(command, automatic = false) {
   let next = screen,
     msg = ''
   let prev
+  if (s.prize && act !== 'settle') return
   if (s.battle && act === 'brief') {
     Sea.guide()
     return
   }
-  if (s.battle && !['turn', 'mark', 'cover', 'audio'].includes(act)) return
+  if (s.battle && !['turn', 'ammo', 'settle', 'mark', 'cover', 'audio'].includes(act)) return
   if (s.world.event !== null && !['audio', 'resolve'].includes(act)) return
   const lesson = tutorial.step()
   if (lesson && !s.battle && !['audio', 'endlesson'].includes(act) && lesson[1] !== command) return
@@ -645,7 +671,7 @@ function action(command, automatic = false) {
       if (!['planner', 'market'].includes(screen) || mode === 'raid') mode = 'trade'
     }
     if (act === 'reset') pending = null
-    if (act === 'route') selected = i
+    if (act === 'route' || act === 'mooring') selected = i
   } else
     switch (act) {
       case 'fullscreen':
@@ -783,6 +809,22 @@ function action(command, automatic = false) {
         if (G.sail(s, target, mode))
           next = s.battle ? 'battle' : s.world.event !== null ? 'incident' : 'arrival'
         break
+      case 'layup':
+      case 'launch':
+      case 'sellship':
+        if (G.manage(s, i, act === 'sellship' ? 'sell' : act)) {
+          msg = s.log[0].msg
+          next = 'fleet'
+        }
+        break
+      case 'settle':
+        if (!G.settle(s, arg)) return
+        msg = s.log[0].msg
+        next = s.battle ? 'battle' : 'arrival'
+        break
+      case 'ammo':
+        F.ammo(s, arg)
+        break
       case 'mark':
         F.select(s, i)
         break
@@ -823,7 +865,7 @@ function action(command, automatic = false) {
     s.lesson++
     next = tutorial.restore()
   }
-  if (next !== 'arrival' && next !== 'incident') s.report = null
+  if (!s.prize && next !== 'arrival' && next !== 'incident') s.report = null
   Adventure.learn()
   music.sync(Boolean(s.battle), sound)
   save()

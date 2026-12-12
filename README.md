@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.2.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.3.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Version 2.0 and 2.1 saves retain their mode and any unfinished battle and version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 2.2 retain their mode and any unfinished battle. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -81,6 +81,30 @@ Your flagship and first two escorts form the battle line. Reserves add a quarter
 - **Raid** challenges a merchant escort. At wanted level three, Crown patrols may intercept you. A pardon clears your record. Losing costs cargo and gold, and your ships survive.
 - **Quests → Bounty board** opens the Black Ledger. Track six named captains, earn gold and salvage and return for stronger opponents next season. Campaign battles take priority.
 - **The Kraken** can appear after 20 voyages or six bounties with at least three ships in your convoy. Each ordinary Direct crossing has a 2% chance. Cautious crossings avoid it. Prepare a lure on the Bounty board to guarantee the encounter for 5 salvage on your next eligible Direct crossing. The head becomes enraged at half health. Victory earns 6,000 gold and 12 salvage.
+
+## Pirate Fantasy Pack · 2.3
+
+![Specialist hulls in battle, a boarding opportunity and the captured prize](docs/prize-ships.jpg)
+
+### Choose your flagship
+
+| Ship | Cargo | Power | Speciality |
+| --- | ---: | ---: | --- |
+| Schooner | 48 | 9 | Saves a day and bypasses blockades and embargoes as flagship or on its own trade route |
+| Frigate | 64 | 34 | Absorbs eight damage per hit in the battle line |
+| East Indiaman | 280 | 16 | Largest hold, with an extra day per leg as flagship or on its own trade route |
+
+Choose **Fleet → Lay up or sell**. Storage is free. Return to that port and choose **Launch or sell** to bring the ship back. A laid-up ship keeps its fittings and condition. It contributes no cargo space or battle strength and uses no provisions. The shipyard pays 60% of hull and upgrade costs on sale. Recall trading captains first, keep one ship sailing and make sure your cargo fits.
+
+Look for **Veteran** after ten crossings, **Prize** on captured vessels and **Kraken-Bane** on ships in the winning line when the Kraken falls.
+
+### Take a prize
+
+**Round** is the default Volley. Choose **Chain** for reduced damage, weaker enemy heavy orders and an escape bonus, or **Grape** to weaken the selected enemy and leave at least one hull. Both effects apply immediately and last through the next two orders. The Kraken is exempt.
+
+**Board** shows the success chance once the target reaches 30% hull, or 55% with Grape active. The odds depend on frontline strength, morale and the target’s remaining hull. A failed attempt costs four morale and the enemy can respond. Auto and Surge use full damage. Boarding is always your decision.
+
+**Capture** keeps the prize’s class and gives it a new name. It sits out the rest of the battle and comes ashore with 15 hull before repairs. **Ransom** gives you 24% of the hull price and two salvage. At the 60-ship limit the ransom is automatic. The game saves a pending prize choice even if you close it during the animation.
 
 ## Music and artwork
 
