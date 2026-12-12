@@ -106,7 +106,8 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
   }
   const active = (s) => convoy(s).filter((v) => hp(s, v) > 0)
   const line = (s) => active(s).slice(0, 3)
-  const strength = (v) => hulls[v.type].power + cannons[v.cannons || 0][3] + (v.miles >= 10 ? 3 : 0)
+  const strength = (v) =>
+    hulls[v.type].power + (v.master ? 8 : 0) + cannons[v.cannons || 0][3] + (v.miles >= 10 ? 3 : 0)
   const support = (s) =>
     Math.floor(
       active(s)

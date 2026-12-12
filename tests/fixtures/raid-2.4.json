@@ -1,0 +1,444 @@
+{
+  "version": 1,
+  "difficulty": "captain",
+  "world": {
+    "mode": "classic",
+    "service": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "mentor": false,
+    "training": 0,
+    "career": -1,
+    "decisions": [],
+    "morale": 67,
+    "standing": [
+      0,
+      -2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "branches": [
+      {
+        "assets": [
+          0
+        ],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "assets": [],
+        "store": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "rumours": [],
+    "round": -1,
+    "heard": 0,
+    "fragments": 0,
+    "found": [],
+    "expeditions": 0,
+    "job": null,
+    "event": null,
+    "lastEvent": -1,
+    "officeGold": 0,
+    "rivalGold": 132,
+    "delivered": 0,
+    "covert": 0,
+    "won": 0,
+    "improved": 0,
+    "planned": 0
+  },
+  "admiralty": {
+    "cleared": 0,
+    "salvage": 0,
+    "to": null,
+    "krakens": 0,
+    "lure": false
+  },
+  "company": {
+    "name": "",
+    "home": null,
+    "founded": null,
+    "duties": {},
+    "survey": 0,
+    "sales": 0,
+    "interest": 0
+  },
+  "seed": 1793256121,
+  "day": 4,
+  "port": 0,
+  "gold": 4307,
+  "food": 3,
+  "hp": 84,
+  "heat": 4,
+  "cargo": [
+    0,
+    0,
+    36,
+    0,
+    0,
+    0
+  ],
+  "cost": [
+    0,
+    0,
+    1080,
+    0,
+    0,
+    0
+  ],
+  "stock": [
+    [
+      74,
+      74,
+      80,
+      74,
+      74,
+      74
+    ],
+    [
+      116,
+      74,
+      74,
+      74,
+      74,
+      74
+    ],
+    [
+      74,
+      83,
+      74,
+      74,
+      74,
+      74
+    ],
+    [
+      74,
+      74,
+      74,
+      116,
+      74,
+      74
+    ],
+    [
+      74,
+      74,
+      74,
+      74,
+      116,
+      74
+    ],
+    [
+      74,
+      74,
+      74,
+      74,
+      74,
+      116
+    ],
+    [
+      74,
+      116,
+      74,
+      74,
+      74,
+      74
+    ]
+  ],
+  "ships": [
+    {
+      "id": 0,
+      "name": "Sea Wren",
+      "type": 0
+    },
+    {
+      "type": 1,
+      "id": 1,
+      "name": "Kestrel"
+    }
+  ],
+  "next": 2,
+  "staff": [],
+  "visited": [
+    0
+  ],
+  "stage": 0,
+  "job": null,
+  "stats": {
+    "voyages": 1,
+    "victories": 0,
+    "raids": 1,
+    "contracts": 0,
+    "profit": 0,
+    "routes": 0
+  },
+  "battle": {
+    "trip": {
+      "to": 1,
+      "w": 0,
+      "days": 3,
+      "food": 9,
+      "bill": 33,
+      "wages": 33,
+      "provisions": 0,
+      "cargo": 1296,
+      "bonus": 0,
+      "level": 0,
+      "stormRisk": 0,
+      "boss": false,
+      "hunt": false,
+      "deep": false,
+      "bait": false,
+      "risk": 100,
+      "damage": 0,
+      "mode": "raid",
+      "blockade": false,
+      "convoy": false,
+      "earnings": 0,
+      "propertyIncome": 0,
+      "kraken": false
+    },
+    "name": "Merchant escort",
+    "raid": true,
+    "patrol": false,
+    "max": 97,
+    "hp": 84,
+    "round": 2,
+    "focus": 0,
+    "record": "Volley · 13 damage. Sea Wren −16 hull.",
+    "foes": [
+      {
+        "name": "Merchant escort",
+        "type": 1,
+        "hp": 52,
+        "max": 65,
+        "role": "Leader",
+        "chain": 2
+      },
+      {
+        "name": "Iron Wake",
+        "type": 0,
+        "hp": 32,
+        "max": 32,
+        "role": "Guard"
+      }
+    ],
+    "kits": 1,
+    "mark": 0,
+    "shot": "chain"
+  },
+  "report": null,
+  "log": [
+    {
+      "day": 4,
+      "msg": "Encountered Merchant escort off Havana."
+    },
+    {
+      "day": 1,
+      "msg": "Bought 36 rum for 1080 gold in Port Royal."
+    },
+    {
+      "day": 1,
+      "msg": "Warehouse established in Port Royal."
+    },
+    {
+      "day": 1,
+      "msg": "Kestrel joined the convoy."
+    },
+    {
+      "day": 1,
+      "msg": "Took command of the Sea Wren in Port Royal. Havana pays well for Jamaican rum."
+    }
+  ],
+  "marketDepth": {
+    "bought": [
+      [
+        0,
+        0,
+        15,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "sold": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  }
+}

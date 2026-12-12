@@ -1,5 +1,6 @@
 // Systems shared by the campaign and open sea. Reading a forecast never rolls dice.
 function createWorld({
+  D,
   E,
   ports,
   goods,
@@ -167,7 +168,8 @@ function createWorld({
         int(w.lastEvent, -1) &&
         list(
           w.branches,
-          (b) => unique(b.assets, offices.length - 1) && list(b.store, (n) => int(n, 0, 120), 6),
+          (b) =>
+            unique(b.assets, offices.length - 1) && list(b.store, (n) => int(n, 0, 120), s.cargo.length),
           7
         )
     )
@@ -274,7 +276,7 @@ function createWorld({
   }
   const room = (b) => 120 - b.store.reduce((a, n) => a + n, 0)
   function transfer(s, i, deposit) {
-    if (!owned(s, 0) || !goods[i]) return false
+    if (!owned(s, 0) || !D.valid(s, i)) return false
     const b = s.world.branches[s.port]
     const n = deposit ? Math.min(room(b), s.cargo[i]) : Math.min(free(s), b.store[i])
     if (n <= 0) return false
@@ -286,7 +288,7 @@ function createWorld({
       (deposit ? 'Stored ' : 'Loaded ') +
         n +
         ' ' +
-        goods[i][0].toLowerCase() +
+        D.catalogue[i][0].toLowerCase() +
         ' in ' +
         ports[s.port][0] +
         '.'
@@ -314,7 +316,8 @@ function createWorld({
   function factors(s, p, i) {
     const a = state(s.day)
     let amount = 1
-    if (s.day > 6 && p === a.rival && i === ports[p][5]) amount *= E.hard(s) ? 0.89 : 0.96
+    if (s.day > 6 && p === a.rival && !D.blocked(s, p) && i === ports[p][5])
+      amount *= E.hard(s) ? 0.89 : 0.96
     if (s.day > 6 && p === a.harvest && i === ports[p][4]) amount *= 0.8
     if (a.war && p === a.blocked && i === ports[p][5]) amount *= 1.22
     return amount
@@ -328,7 +331,7 @@ function createWorld({
     const w = s.world,
       a = state(s.day)
     const i = ports[a.rival][4]
-    const taken = Math.min(s.stock[a.rival][i], E.rules(s).rival)
+    const taken = D.blocked(s, a.rival) ? 0 : Math.min(s.stock[a.rival][i], E.rules(s).rival)
     s.stock[a.rival][i] -= taken
     w.rivalGold += taken * 4
     if (s.day % 3 === 1 && w.branches.some((b) => b.assets.includes(3))) listen(s, false, true)
@@ -342,7 +345,7 @@ function createWorld({
   }
   function compare(s, p, mode = 'trade') {
     const t = plan(s, p, mode)
-    const rows = goods.map((_, i) => E.estimate(s, p, i, t, limit))
+    const rows = D.indices(s).map((i) => E.estimate(s, p, i, t, limit))
     return { t, rows: rows.sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity)) }
   }
   function listen(s, drink = false, reportsOnly = false) {
@@ -523,6 +526,7 @@ function createWorld({
     if (p === 2) s.heat = Math.min(10, s.heat + 2)
     const recovered = gear(s.ships[0], 7) ? 2 : 1
     s.admiralty.salvage += recovered
+    D.reward(s, 'relics')
     w.expeditions++
     log(
       s,

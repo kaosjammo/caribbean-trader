@@ -1,6 +1,19 @@
 // Price each unit at the depth it actually reaches. Quotes and forecasts are
 // read-only, so splitting an order or reopening the planner gives no advantage.
-function createEconomy({ base, goods, ports, hulls, convoy, total, has, news, world, remove, random }) {
+function createEconomy({
+  D,
+  base,
+  goods,
+  ports,
+  hulls,
+  convoy,
+  total,
+  has,
+  news,
+  world,
+  remove,
+  random,
+}) {
   const modes = {
     relaxed: {
       name: 'Relaxed',
@@ -45,7 +58,7 @@ function createEconomy({ base, goods, ports, hulls, convoy, total, has, news, wo
     s.difficulty = name
     return true
   }
-  const blank = () => ports.map(() => goods.map(() => 0))
+  const blank = (s) => ports.map(() => s.cargo.map(() => 0))
   function validate(s, check, int, list) {
     check(
       s.difficulty === undefined ||
@@ -54,12 +67,12 @@ function createEconomy({ base, goods, ports, hulls, convoy, total, has, news, wo
     if (s.marketDepth === undefined) return
     check(s.marketDepth && typeof s.marketDepth === 'object' && !Array.isArray(s.marketDepth))
     for (const k of ['bought', 'sold']) {
-      check(list(s.marketDepth[k], (r) => list(r, (n) => int(n), goods.length), ports.length))
+      check(list(s.marketDepth[k], (r) => list(r, (n) => int(n), s.cargo.length), ports.length))
     }
   }
   function record(s, i, n, buy) {
     if (!rules(s).depth) return
-    s.marketDepth ??= { bought: blank(), sold: blank() }
+    s.marketDepth ??= { bought: blank(s), sold: blank(s) }
     s.marketDepth[buy ? 'bought' : 'sold'][s.port][i] += n
   }
   function recover(s) {
@@ -67,29 +80,42 @@ function createEconomy({ base, goods, ports, hulls, convoy, total, has, news, wo
     const rate = rules(s).recovery
     for (const key of ['bought', 'sold'])
       for (const row of s.marketDepth[key]) {
-        for (let i = 0; i < row.length; i++) row[i] = Math.max(0, row[i] - rate)
+        for (let i = 0; i < row.length; i++)
+          row[i] = Math.max(0, row[i] - (i >= 14 ? 1 : i >= 6 ? 2 : rate))
       }
   }
   function tariff(s, p = s.port) {
     const standing = s.world.standing[p]
-    if (starter(s) || standing >= 8 || world().owned(s, 1, p)) return 0
+    if (D.concession(s, p)?.charter || starter(s) || standing >= 8 || world().owned(s, 1, p)) return 0
     const rate = rules(s).duty
     return rate ? Math.max(0, rate + (standing <= -4 ? 2 : standing >= 5 ? -3 : 0)) : 0
   }
   function book(s, i, p = s.port, days = 0) {
     const at = days ? { ...s, day: s.day + days } : s
     const q = base(at, i, p)
-    const { depth, recovery } = rules(s)
+    const { depth, recovery: baseRecovery } = rules(s)
+    const recovery = i >= 14 ? 1 : i >= 6 ? 2 : baseRecovery
     const commission = tariff(at, p)
     const event = news(at)
-    const boom = event.item === i && event.p === p
-    const capacity = starter(at) ? 24 : Math.ceil([30, 28, 24, 21, 18, 15][i] / (depth || 1))
+    const boom = D.festival(at, p, i) || (event.item === i && event.p === p)
+    const capacity =
+      i >= 14
+        ? hard(s)
+          ? 1
+          : 2
+        : i >= 6
+          ? hard(s)
+            ? 3
+            : 5
+          : starter(at)
+            ? 24
+            : Math.ceil([30, 28, 24, 21, 18, 15][i] / (depth || 1))
     const sold = Math.max(0, (s.marketDepth?.sold[p][i] || 0) - days * recovery)
     const bought = Math.max(0, (s.marketDepth?.bought[p][i] || 0) - days * recovery)
     const stock = s.stock[p][i]
     function ask(index) {
       if (!depth) return q.buy
-      const scarcity = Math.max(0, 12 - stock + index) / 38
+      const scarcity = Math.max(0, (i >= 6 ? 2 : 12) - stock + index) / 38
       const volume = Math.max(0, bought + index + 1 - capacity) / capacity
       return Math.ceil(q.buy * (1 + Math.min(2, volume * 0.32 + scarcity)))
     }
@@ -107,7 +133,7 @@ function createEconomy({ base, goods, ports, hulls, convoy, total, has, news, wo
       commission,
       demand: depth ? Math.max(0, capacity - sold) : null,
       flooded: !!depth && sold >= capacity,
-      thin: !!depth && (bought >= capacity || stock < 12),
+      thin: !!depth && (bought >= capacity || stock < (i >= 6 ? 2 : 12)),
     }
   }
   function quote(s, i, p = s.port, auto = false) {

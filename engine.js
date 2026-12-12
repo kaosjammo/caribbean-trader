@@ -217,11 +217,20 @@ const Trader = (() => {
   }
   function base(s, i, p = s.port, auto = false) {
     const cycle = Math.floor((s.day - 1) / 3)
-    const demand = ports[p][5] === i ? 1.46 : ports[p][4] === i ? 0.67 : 1
+    const demand =
+      i >= 6
+        ? D.recipes[i - 6][2] === p
+          ? 1.42
+          : 0.94
+        : ports[p][5] === i
+          ? 1.46
+          : ports[p][4] === i
+            ? 0.67
+            : 1
     const event = news(s)
-    const surge = event.p === p && event.item === i ? 1.28 : 1
+    const surge = (event.p === p && event.item === i) || D.festival(s, p, i) ? 1.28 : 1
     const price =
-      goods[i][1] *
+      catalogue[i][1] *
       demand *
       surge *
       W.factors(s, p, i) *
@@ -235,7 +244,7 @@ const Trader = (() => {
     }
   }
   function limit(s, i, buy, budget = s.gold) {
-    if (W.embargo(s, s.port, i)) return 0
+    if (!D.valid(s, i) || W.embargo(s, s.port, i)) return 0
     return buy ? E.affordable(s, i, Math.min(free(s), s.stock[s.port][i]), budget) : s.cargo[i]
   }
   function remove(s, i, n) {
@@ -243,7 +252,7 @@ const Trader = (() => {
     s.cargo[i] -= n
   }
   function trade(s, i, n, buy) {
-    if (!goods[i] || !count(n) || n > limit(s, i, buy)) return false
+    if (!D.valid(s, i) || !count(n) || n > limit(s, i, buy)) return false
     const { value: price, fees } = E.lot(s, i, n, buy)
     E.record(s, i, n, buy)
     if (buy) {
@@ -257,7 +266,7 @@ const Trader = (() => {
       (buy ? 'Bought ' : 'Sold ') +
         n +
         ' ' +
-        goods[i][0].toLowerCase() +
+        catalogue[i][0].toLowerCase() +
         ' for ' +
         price +
         ' gold in ' +
@@ -410,8 +419,12 @@ const Trader = (() => {
       E.recover(s)
       W.daily(s)
       C.daily(s)
+      D.daily(s)
       if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
-      for (const row of s.stock) row.forEach((q, i) => (row[i] = Math.min(q + 12, 240)))
+      for (const row of s.stock)
+        row.forEach((q, i) => {
+          if (i < 6) row[i] = Math.min(q + 12, 240)
+        })
       for (const b of s.ships) {
         const r = b.route
         if (!r || --r.days > 0) continue
@@ -713,6 +726,7 @@ const Trader = (() => {
           : !b.trip.kraken && !b.patrol && !b.trip.hunt && s.world.career === 1
             ? 140
             : 0
+        if (b.trip.kraken || b.trip.boss || b.trip.hunt) D.reward(s, b.trip.kraken ? 'essence' : 'seals')
         const salvage = F.prize(s)
         s.gold += prize + bonus
         log(s, b.name + ' defeated · ' + (prize + bonus) + ' gold and ' + salvage + ' salvage.')
@@ -764,7 +778,7 @@ const Trader = (() => {
     const place = (n) => int(n, 0, ports.length - 1)
     const list = (arr, fn, len) =>
       Array.isArray(arr) && (len === undefined || arr.length === len) && arr.every(fn)
-    const counts = (row) => list(row, (n) => int(n), goods.length)
+    const counts = (row) => list(row, (n) => int(n), s.industry ? catalogue.length : goods.length)
     const fields = (obj, keys) => keys.every((k) => int(obj[k]))
     function trip(t) {
       return (
@@ -775,7 +789,8 @@ const Trader = (() => {
           (k) => t[k] === undefined || int(t[k])
         ) &&
         (t.level === undefined || int(t.level, 0, 6)) &&
-        (t.spoiled === undefined || (int(t.spoiled.i, 0, goods.length - 1) && int(t.spoiled.n, 1))) &&
+        (t.spoiled === undefined ||
+          (int(t.spoiled.i, 0, catalogue.length - 1) && int(t.spoiled.n, 1))) &&
         fields(t, ['days', 'food', 'bill', 'risk', 'damage', 'earnings']) &&
         typeof t.boss === 'boolean' &&
         ['trade', 'safe', 'raid'].includes(t.mode)
@@ -803,7 +818,7 @@ const Trader = (() => {
             if (!int(b.id, 0, s.next - 1) || !str(b.name) || !int(b.type, 0, hulls.length - 1))
               return false
             if (b.laidUp !== undefined && (!place(b.laidUp) || b.route || b === s.ships[0])) return false
-            if ([b.prize, b.krakenBane].some((k) => k !== undefined && typeof k !== 'boolean'))
+            if ([b.prize, b.krakenBane, b.master].some((k) => k !== undefined && typeof k !== 'boolean'))
               return false
             const r = b.route
             return (
@@ -849,12 +864,17 @@ const Trader = (() => {
     W.validate(s, check, int, list, place, str)
     F.validate(s, check, int, str)
     C.validate(s, check, int, place)
+    D.validate(s, check, int, list)
     return s
   }
+  const createIndustry = typeof module !== 'undefined' ? require('./craft') : createCraft
+  const D = createIndustry({ goods, ports, log, free, remove, world: () => W, company: () => C })
+  const catalogue = D.catalogue
   const economy = typeof module !== 'undefined' ? require('./economy') : createEconomy
   const E = economy({
+    D,
     base,
-    goods,
+    goods: catalogue,
     ports,
     hulls,
     convoy,
@@ -868,6 +888,7 @@ const Trader = (() => {
   const { quote } = E
   const create = typeof module !== 'undefined' ? require('./world') : createWorld
   const W = create({
+    D,
     E,
     ports,
     goods,
@@ -889,6 +910,8 @@ const Trader = (() => {
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
   const C = company({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond })
   return {
+    D,
+    catalogue,
     E,
     W,
     F,

@@ -4,7 +4,7 @@ const W = G.W
 const F = G.F
 const C = G.C
 const E = G.E
-const { ports, goods, weather, hulls, story } = G
+const { ports, catalogue: goods, weather, hulls, story } = G
 const game = document.querySelector('#game')
 const panel = document.querySelector('#panel')
 const file = document.querySelector('#import')
@@ -225,13 +225,14 @@ function market() {
     'Market',
     `<div class="summary"><span>${port(s.port)} · ${G.free(s)} free spaces</span>${gold()}</div>
     ${delivery ? button('quests', icon('scroll-text', 20) + 'Deliver ' + (s.stage === 0 ? 4 : 16) + ' ' + good(item) + ' for ' + money(story[s.stage][3]) + ' before selling', 'delivery') : ''}
-    <div class="tradegrid"><div class="stock">
-      ${goods
-        .map(([name], i) => {
+    ${Guild.tabs()}<div class="tradegrid"><div class="stock">
+      ${Guild.list()
+        .map((i) => {
+          const name = goods[i][0]
           const q = G.quote(s, i)
           const banned = W.embargo(s, s.port, i)
           return `<button data-do="item ${i}" class="commodity ${i === item ? 'active' : ''}" aria-pressed="${i === item}">
-          <i class="goods-art" style="background-position:${(i % 3) * 50}% ${i > 2 ? 100 : 0}%"></i>
+          ${Guild.image(i)}
           <b>${name}</b>${s.cargo[i] ? `<em>${s.cargo[i]}<span class="sr"> aboard</span></em>` : ''}
           <small>${banned ? 'Embargo' : `Buy ${q.buy} · Sell ${q.sell}`}</small></button>`
         })
@@ -245,7 +246,7 @@ function market() {
       ${stepper('more', 'Increase quantity', 'plus', qty >= available)}</div>
       <div class="limits">${button('maxbuy', 'Max buy · ' + max, 'link', !max)}${button('maxsell', 'Max sell · ' + G.limit(s, item, false), 'link', !G.limit(s, item, false))}</div>
       <div id="prices">${tradeButtons()}</div>
-      <p class="hint">${banned ? 'Local embargo. ' : ''}${proceeds.flooded ? 'Flooded · Let demand recover. ' : held && proceeds.demand !== null && !banned ? 'Full bid for the first ' + proceeds.demand + ' units. ' : proceeds.thin ? 'Thin supply · Larger loads cost more. ' : ''}${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>Best single bid today · ${port(top[0])} pays ${top[1]}.</p>
+      <p class="hint">${item >= 6 ? 'Collectors · ' + port(G.D.recipes[item - 6][2]) + '. ' : ''}${G.D.festival(s, s.port, item) ? 'Festival · ' : ''}${banned ? 'Local embargo. ' : ''}${proceeds.flooded ? 'Flooded · Let demand recover. ' : held && proceeds.demand !== null && !banned ? 'Full bid for the first ' + proceeds.demand + ' units. ' : proceeds.thin ? 'Thin supply · Larger loads cost more. ' : ''}${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>Best single bid today · ${port(top[0])} pays ${top[1]}.</p>
     </div></div>${bulletin()}`,
     'wide exchange',
     '',
@@ -328,6 +329,7 @@ function fleet() {
     `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.filter((b) => b.route).length} trading · ${s.ships.filter((b) => b.laidUp !== undefined).length} laid up ${gold()}</div>
     <p>${G.free(s)} free cargo spaces · ${money(E.wages(s))}/day wages · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
     <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}</div>
+    ${s.industry?.known.includes(19) ? row('Masterwork flagship · +8 power', s.ships[0].master ? 'Fitted' : button('masterfit', '1 astrolabe + 2 brass', '', !s.cargo[19] || s.cargo[11] < 2)) : ''}
     <small>Three ships fight at once. Reserve ships add ${F.support(s)} power and fill gaps. Trading captains stay on their own routes.</small>${F.repairBill(s) ? repair() : ''}
     ${s.ships
       .map((b, i) => {
@@ -529,6 +531,7 @@ const views = {
   yard,
   crew,
   ...Adventure.views,
+  ...Guild.views,
   quests,
   governor: quests,
   fleet,
@@ -549,6 +552,7 @@ function draw(next = '', message = '') {
   const choosingOrder = panel.querySelector('[data-view=route] details')?.open
   const focus = document.activeElement?.dataset.do
   const scroll = panel.querySelector('.body')?.scrollTop || 0
+  if (!G.D.valid(s, item)) item = ports[s.port][4]
   screen = s.prize ? 'prize' : s.battle ? 'battle' : s.world.event !== null ? 'incident' : next
 
   let returning
@@ -891,7 +895,7 @@ function action(command, automatic = false) {
         next = initialScreen()
         break
       default: {
-        const result = Adventure.act(act, arg, i)
+        const result = Guild.act(act, arg, i) || Adventure.act(act, arg, i)
         if (!result) return
         ;({ next, msg } = result)
       }
@@ -900,6 +904,7 @@ function action(command, automatic = false) {
     s.lesson++
     next = tutorial.restore()
   }
+  if (next === 'workshops' && G.D.warehouse(s, s.home?.away ? 7 : s.port)) G.D.unlock(s)
   if (!s.prize && next !== 'arrival' && next !== 'incident') s.report = null
   Adventure.learn()
   music.sync(Boolean(s.battle), sound)

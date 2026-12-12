@@ -486,11 +486,12 @@ const Adventure = (() => {
     )
   }
   function planner() {
-    const { t, rows } = W.compare(s, target, mode)
+    const { t, rows: all } = W.compare(s, target, mode)
+    const rows = all.filter((r) => Guild.list().includes(r.i))
     const ev = G.news(s)
     const best = rows.find((r) => r.net > 0 && r.qty)
     const uncertainty = Math.round(100 * Math.max(...rows.map((r) => r.spread)))
-    const resale = rows.filter((r) => s.cargo[r.i])
+    const resale = all.filter((r) => s.cargo[r.i])
     return frame(
       'Trade planner',
       `${status()}
@@ -499,12 +500,12 @@ const Adventure = (() => {
       <div class="modes">${button('method trade', 'Direct', mode === 'trade' ? 'active' : '')}${button('method safe', 'Cautious', mode === 'safe' ? 'active' : '')}</div></div>
       <p>${weather[t.w][0]} · ${plural(t.days, 'day')} · ${t.risk}% current risk · ${t.food} provisions<br>Restock ${money(t.provisions)} · Wages ${money(t.wages)} · ${rows[0].rate}% arrival customs</p>
       ${ev.p === target && s.day + t.days > ev.end ? '<p class="negative">The current price surge ends before you arrive.</p>' : ''}
-      <div class="price-table"><div><span>Goods</span><span>Avg buy</span><span>Avg bid</span><span>Gain/unit</span><span>Load</span></div>
+      ${Guild.tabs()}<div class="price-table"><div><span>Goods</span><span>Avg buy</span><span>Avg bid</span><span>Gain/unit</span><span>Load</span></div>
       ${items(
         rows,
         (
           r
-        ) => `<div><b>${goods[r.i][0]}</b><span>${W.embargo(s, s.port, r.i) ? 'Banned' : r.buy}</span><span>${r.bid === null ? 'Banned' : (r.exact ? '' : '≈') + r.bid}${r.source ? '<small class="bid-source">' + r.source + '</small>' : ''}</span>
+        ) => `<div><b>${goods[r.i][0]}${r.i >= 6 && G.D.recipes[r.i - 6][2] === target ? ' ★' : ''}</b><span>${W.embargo(s, s.port, r.i) ? 'Banned' : r.buy}</span><span>${r.bid === null ? 'Banned' : (r.exact ? '' : '≈') + r.bid}${r.source ? '<small class="bid-source">' + r.source + '</small>' : ''}</span>
       <span class="${r.margin > 0 ? 'positive' : 'negative'}">${r.margin == null ? '—' : signed(r.margin)}</span>${button('cargo ' + r.i, r.qty ? 'Buy ' + r.qty : 'View', 'link')}</div>`
       )}</div>
       ${best ? `<p class="positive">A load of ${best.qty} ${good(best.i)} could earn ${money(best.net)} after costs.</p>` : !resale.length && rows.some((r) => r.qty) ? '<p class="negative">No single load covers this crossing. Mix goods or try another port.</p>' : ''}
@@ -559,13 +560,13 @@ const Adventure = (() => {
     <div class="actions">${button('charter', s.company.name ? 'Charter' : 'Found a company', 'gold')}${button('branch', 'Port business')}${button('specialists', 'Specialists')}</div>
     <div class="person">${face(6)}<div><small>${W.guild[W.flag[s.port]]} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
     ${actions(['storage', 'Warehouse'], ['survey', 'Expeditions'], ['jobs', 'Side jobs'])}
-    <h3>Trading report</h3>
+    ${actions(['workshops', 'Workshops'], ['rivalry', 'Harbour charters'])}<h3>Trading report</h3>
     ${row('Fixed daily income', money(ports.reduce((n, _, p) => n + C.rent(s, p), 0)))}
     ${row('Island earnings to date', money(w.officeGold))}
     ${row('Trading captains', money(s.stats.profit))}
     ${row('Purser sales', money(s.company.sales))}
     ${row('Bank interest', money(s.company.interest))}
-    <p>The Marlin Line has made ${money(w.rivalGold)} and is buying up ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>
+    <p>The Marlin Line has made ${money(w.rivalGold)}. ${G.D.blocked(s, a.rival) ? 'You control the market for' : 'Marlin is buying up'} ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>
     <h3>Flags and favours</h3>
     <p>${a.war ? 'The Crown and Spanish Council are at war. A blockade at ' + port(a.blocked) + ' adds 30% risk and bans ' + good(a.ban) + ' through day ' + a.end + '.' : 'The Crown and Spanish Council are at peace. The Free Ports remain neutral.'}</p>
     ${items(W.guild, (g, i) => row(g, signed(W.influence(s, i))))}
@@ -600,7 +601,10 @@ const Adventure = (() => {
               : button('build ' + i, money(cost), '', s.gold < cost || (i === 2 && !W.owned(s, 0)))
           )
         ) +
-        '<h3>Across the islands</h3>' +
+        '<div class="actions">' +
+        button('workshops', 'Workshops') +
+        button('rivalry', 'Marlin Line') +
+        '</div><h3>Across the islands</h3>' +
         items(s.world.branches, (b, p) =>
           row(
             port(p) +
@@ -617,25 +621,12 @@ const Adventure = (() => {
       'company'
     )
   }
-  function storage() {
-    const b = s.world.branches[s.port]
-    return frame(
-      'Warehouse',
-      status() +
-        (W.owned(s, 0)
-          ? `<p>Transfer a stack between your hold and the warehouse. ${b.store.reduce((a, x) => a + x, 0)} / 120 stored. Loaded stock is valued at zero cost aboard.</p>
-      ${items(goods, ([name], i) => row(name, `<span class="transfer">${button('deposit ' + i, 'Store ' + s.cargo[i], '', !s.cargo[i])}${button('withdraw ' + i, 'Load ' + b.store[i], '', !b.store[i] || !G.free(s))}</span>`))}`
-          : '<p>Open a warehouse at this port to store goods.</p>' + button('branch', 'Port business')),
-      '',
-      'company'
-    )
-  }
   function survey() {
     const w = s.world
     return frame(
       'Expeditions',
       status() +
-        `<p>${w.fragments} chart fragments · ${w.expeditions} expeditions</p><p>Find fragments at sea or ferry a chartmaker from the tavern. Each pair reveals another destination. Expeditions take three days, four provisions and 70 gold. Each recovers salvage for ship upgrades.</p>
+        `<p>${w.fragments} chart fragments · ${w.expeditions} expeditions</p><p>Find fragments at sea or ferry a chartmaker from the tavern. Each pair reveals another destination. Expeditions take three days, four provisions and 70 gold. Each recovers salvage and an expedition relic for the master atelier.</p>
     ${items(W.places, (name, i) => (w.found.includes(i) ? row('<b>' + name + '</b><br>' + ['Dive for pearls · 230 gold', 'Search the lost temple · 400 gold and 10 morale', 'Visit a pirate settlement · 660 gold and 2 wanted levels'][i], button('explore ' + i, 'Explore', '', s.food < 4 || s.gold < 70)) : row('Uncharted island ' + (i + 1), 2 * i + 2 + ' fragments')))}
     ${actions(['supply', 'Supplies'], ['tavern', 'Find the chartmaker'])}`,
       '',
@@ -663,7 +654,7 @@ const Adventure = (() => {
     return `<details><summary>Captain and cargo · ${W.captains[style][0]} · ${order < 0 ? 'Automatic' : goods[order][0]}</summary>
     <p>${W.captains[style][1]}</p><div class="actions">${items(W.captains, ([name], i) => button('style ' + i, name, i === style ? 'active' : ''))}</div>
     <small>Automatic chooses cargo on each leg. Fixed orders load the same good in both directions.</small>
-    <div class="actions">${button('order -1', 'Automatic', order === -1 ? 'active' : '')}${items(goods, ([name], i) => button('order ' + i, name, i === order ? 'active' : ''))}</div></details>`
+    <div class="actions">${button('order -1', 'Automatic', order === -1 ? 'active' : '')}${items(G.goods, ([name], i) => button('order ' + i, name, i === order ? 'active' : ''))}</div></details>`
   }
   function incident() {
     const i = s.world.event,
@@ -691,7 +682,6 @@ const Adventure = (() => {
     charter,
     specialists,
     careers,
-    storage,
     branch,
     survey,
     tavern,

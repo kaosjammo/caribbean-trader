@@ -1,0 +1,55 @@
+.goods-art.fine {
+  background-image: url(assets/artisan.webp);
+  background-size: 400% 400%;
+  mix-blend-mode: normal;
+}
+.body .shelf {
+  display: flex;
+  margin: 10px 0;
+  gap: 6px;
+}
+.body .shelf button {
+  flex: 1;
+  padding-inline: 3px;
+}
+.recipe {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  margin-block: 8px;
+}
+.recipe .goods-art {
+  width: 100%;
+}
+.recipe small {
+  display: block;
+  margin: 4px 0;
+  line-height: 1.28;
+}
+.recipe button,
+.body .inset .summary button {
+  padding-inline: 7px;
+}
+.body .inset {
+  margin-block: 10px;
+}
+.body .price-table b,
+.body .commodity b {
+  overflow-wrap: anywhere;
+}
+.body select {
+  max-width: 100%;
+}
+@media (max-width: 420px) {
+  .recipe {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .stock .commodity b {
+    font-size: 14px;
+  }
+  .recipe small {
+    font-size: 14px;
+  }
+}
