@@ -1,6 +1,8 @@
 'use strict'
 const G = Trader
 const W = G.W
+const F = G.F
+const C = G.C
 const { ports, goods, weather, hulls, story } = G
 const game = document.querySelector('#game')
 const panel = document.querySelector('#panel')
@@ -122,7 +124,10 @@ function harbour() {
     button(action, `<span>${art(i)}</span><b>${label}</b>`, 'pin ' + action)
   const nav = (act, label, i, badge = '') =>
     button(act, art(i) + label + (badge ? `<b class="badge">${badge}</b>` : ''), 'nav')
-  const quests = Number(s.stage < story.length && s.world.mode !== 'free') + Number(!!s.job)
+  const quests =
+    Number(s.stage < story.length && s.world.mode !== 'free') +
+    Number(!!s.job) +
+    Number(s.admiralty.to !== null)
   const intro = tutorial.offer()
   if (intro) {
     game.innerHTML = intro
@@ -269,9 +274,9 @@ function supply() {
   )
 }
 function repair() {
-  const cost = (100 - s.hp) * 2
+  const cost = F.repairBill(s)
   return row(
-    'Hull · ' + s.hp + '%',
+    G.convoy(s).length > 1 ? 'Convoy · ' + cost / 2 + ' hull lost' : 'Flagship · ' + s.hp + '%',
     button('repair', cost ? 'Repair · ' + money(cost) : 'Fully repaired', '', !cost || s.gold < cost)
   )
 }
@@ -282,7 +287,7 @@ function yard() {
   return frame(
     'Shipyard',
     `<div class="summary">${plural(s.ships.length, 'ship')} · ${G.free(s)} free spaces ${gold()}</div>
-    ${repair()}${button('outfit', 'Refit flagship')}${hulls.map((h, i) => `<div class="person">${face(i)}<div><h3>${h.name}</h3>${h.space} cargo · ${h.hands} crew · +${h.power} strength</div>${button('ship ' + i, 'Buy · ' + money(h.price), 'gold', s.gold < h.price || s.ships.length >= 60)}</div>`).join('')}
+    ${repair()}<div class="actions">${button('outfit', 'Refit flagship', 'gold')}${button('fleet', 'Refit another ship')}${button('hunts', 'Bounty board')}</div><small>${s.admiralty.salvage} salvage · Upgrade cannons and fit specialist equipment in Ship’s papers.</small>${hulls.map((h, i) => `<div class="person">${Sea.sprite(i)}<div><h3>${h.name}</h3>${h.space} cargo · ${h.hands} crew · +${h.power} strength</div>${button('ship ' + i, 'Buy · ' + money(h.price), 'gold', s.gold < h.price || s.ships.length >= 60)}</div>`).join('')}
     <p>Ships join your convoy immediately. Hire a captain in Fleet to send a spare ship out trading. Your charter covers up to 60 ships.</p>
     <div class="actions end">${button('supply', 'Supplies')}${button('fleet', 'Manage fleet')}</div>`
   )
@@ -293,6 +298,7 @@ function crew() {
     `<div class="summary">${G.total(s, 'hands')} sailors · ${s.staff.length} officers ${gold()}</div>
     ${row('Morale · ' + s.world.morale + '/100', button('feast', 'Crew feast · 60 gold', '', s.gold < 60 || s.world.morale >= 100))}
     <small>A feast adds 15 morale. At 85 or more, gain 4 strength. Below 35, lose 3.</small>
+    <div class="actions">${button('specialists', 'Hire specialists', 'gold')}${button('company', 'Company')}</div>
     ${Adventure.crewNotes()}${G.officers.map(([name, role, cost, desc], i) => `<div class="person">${face(i + 3)}<div><h3>${name}</h3><b>${role}</b> · ${desc}</div>${G.has(s, i) ? '<strong>Aboard</strong>' : button('hire ' + i, 'Hire · ' + money(cost), 'gold', s.gold < cost)}</div>`).join('')}
     ${bulletin()}${dockWork()}<div class="actions end">${button('fleet', 'Trading captains')}</div>`
   )
@@ -301,15 +307,16 @@ function fleet() {
   return frame(
     'Your fleet',
     `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.length - G.convoy(s).length} trading ${gold()}</div>
-    <p>${G.free(s)} free cargo spaces · ${G.total(s, 'power') + W.power(s) + 12 + (G.has(s, 3) ? 6 : 0)} battle strength · ${money(s.stats.profit)} earned by captains</p>
-    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}</div>
+    <p>${G.free(s)} free cargo spaces · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
+    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}</div>
+    <small>Three ships fight at once. Reserve ships add ${F.support(s)} power and fill gaps. Trading captains stay on their own routes.</small>${F.repairBill(s) ? repair() : ''}
     ${s.ships
       .map((b, i) => {
         const r = b.route,
           h = hulls[b.type]
-        return `<div class="person">${face(b.type)}<div><h3>${Adventure.pennant(b)} ${b.name}</h3>${h.name} · ${W.capacity(b)} cargo${i ? '' : ' · Flagship'}
+        return `<div class="person">${Sea.sprite(b.type)}<div><h3>${Adventure.pennant(b)} ${b.name}</h3>${h.name} · ${W.capacity(b)} cargo${r ? '' : i === 0 ? ' · Flagship' : F.line(s).includes(b) ? ' · Escort' : ' · Reserve'}<br>${F.hp(s, b)}% hull · ${F.strength(b)} power · ${F.cannons[b.cannons || 0][0]}
       ${r ? `<br>Capt. ${r.captain} · ${port(r.from)} → ${port(r.to)}<br>${r.qty} ${good(r.good)} · ${plural(r.days, 'day')} left · ${money(r.profit)} earned` : ''}</div>
-      <div class="stack">${button('outfit ' + b.id, 'Ship’s papers', 'link')}${r ? button('recall ' + b.id, 'Recall') : i ? button('route ' + b.id, 'Trade route') + button('lead ' + b.id, 'Make flagship', 'link') : button('yard', 'Shipyard')}</div></div>`
+      <div class="stack">${button('outfit ' + b.id, 'Refit & rename', 'link')}${r ? button('recall ' + b.id, 'Recall') : i ? button('route ' + b.id, 'Trade route') + button('lead ' + b.id, 'Make flagship', 'link') + (!F.line(s).includes(b) ? button('escort ' + b.id, 'Make escort') : '') : button('yard', 'Shipyard')}</div></div>`
       })
       .join('')}
     ${s.ships.length === 1 ? '<p>Buy a second ship to hire a captain and run a trade route.</p>' : ''}
@@ -322,7 +329,7 @@ function route() {
   return frame(
     'Trade route',
     `<div class="summary">${b.name} · ${port(s.port)} ${gold()}</div>
-    ${Adventure.orders()}<p>Hire a captain for 180 gold and set aside a refundable ${money(bond)} for cargo. Your share is ${(Adventure.style === 2 ? 75 : 65) + (s.world.service[2] >= 5 ? 5 : 0)}% of the margin less 5 gold. Pirates or embargoes can wipe out a run’s profits.</p>
+    ${Adventure.orders()}${C.active(s, 'routes') && Adventure.order < 0 ? '<p>Isaac picks a new destination after the first delivery. Choose fixed cargo to keep this route.</p>' : ''}<p>Hire a captain for 180 gold and set aside a refundable ${money(bond)} for cargo. Your share is ${(Adventure.style === 2 ? 75 : 65) + (W.gear(b, 5) ? 8 : 0) + (s.world.service[2] >= 5 ? 5 : 0)}% of the margin less 5 gold. Pirates or embargoes can wipe out a run’s profits.</p>
     ${G.free(s) < W.capacity(b) ? '<p class="danger">Sell cargo to free ' + (W.capacity(b) - G.free(s)) + ' more spaces first.</p>' : ''}
     ${ports.map((p, i) => (i === s.port ? '' : row(`<b>${p[0]}</b> · ${good(Adventure.order < 0 ? G.best(s, s.port, i).i : Adventure.order)} · ${plural(Math.max(1, G.leg(s.port, i) - (W.gear(b, 2) ? 1 : 0) - (Adventure.style === 1 ? 1 : 0)), 'day')} each way`, button('assign ' + i, 'Hire · ' + money(bond + 180), '', s.gold < bond + 180 || G.free(s) < W.capacity(b))))).join('')}
     <p>Recall returns your bond and cancels the current run.</p>`,
@@ -358,7 +365,7 @@ function quests() {
             ? button('tale', 'Read your ending', 'gold')
             : `<h3>${icon('trophy')} The Free Sea</h3><p>The charter bears all seven seals. Pilots keep the beacons lit from Cartagena to Nassau. Your company sails on under its own flag.</p>`
     }
-    <div class="actions">${button('jobs', 'Side jobs')}${button('company', 'Company & standing')}</div>
+    <div class="actions">${button('jobs', 'Side jobs')}${button('hunts', s.admiralty.to === null ? 'Bounty board' : 'Tracked bounty')}${button('company', 'Company & standing')}</div>
     <h3>${s.job ? (expired ? 'Expired contract' : 'Active contract') : 'Contract board'}</h3>
     <p>Deliver ${j.qty} ${good(j.i)} to ${port(j.to)} by day ${j.end} for ${money(j.reward)}. Claim payment in Quests at the destination.</p>
     <div class="actions end">${s.job ? button('canceljob', expired ? 'Clear contract' : 'Abandon') + (jobReady() ? button('claim', 'Deliver goods', 'gold') : !expired && s.port !== j.to ? button('dest ' + j.to, 'Plot course') : '') : button('accept', 'Accept contract', 'gold')}</div>
@@ -407,30 +414,12 @@ function chart() {
       ${row('Provisions · ' + s.food + ' aboard', t.food + ' needed')}
       ${row('Encounter risk', t.risk + '%')}
       ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.convoy && mode === 'raid' ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
-      <p>${t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
+      <p>${t.bait ? 'Kraken hunt · uses 5 salvage.' : t.deep ? 'Includes a 2% chance of the Kraken. Choose Cautious to avoid it.' : t.hunt ? 'Bounty · ' + F.hunt(s).name + ' awaits. Reward ' + money(F.hunt(s).price) + '.' : t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
       <div class="chart-tools">${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day')}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
     </div></div>`,
     'chart',
     '',
     `<span>${stop || (t.bill ? 'Restock for ' + money(t.bill) : 'Fully provisioned')}</span>${button('sail', icon('ship-wheel', 23) + ' Depart for ' + port(target), 'gold depart', !!stop)}`
-  )
-}
-function battle() {
-  const b = s.battle
-  const damage = 12 + W.power(s) + G.total(s, 'power') + (G.has(s, 3) ? 6 : 0) + b.focus
-  return frame(
-    b.name,
-    `<div class="encounter"><div><b>${s.ships[0].name} · ${s.hp}%</b>${bar(s.hp)}</div><div><b>${b.name} · ${b.hp}</b>${bar((b.hp / b.max) * 100, true)}</div></div>
-    <div class="summary">Round ${b.round} · ${port(b.trip.to)} <strong>${['Steady advance', 'Heavy assault', 'Regrouping'][G.intent(b)]}</strong></div>
-    ${s.world.mentor ? '<div class="inset">Amara · ' + (s.hp < 22 ? 'We’re badly damaged. Consider escaping.' : G.intent(b) === 1 ? 'They’re preparing a heavy assault. Brace now.' : 'Press the attack while they’re exposed.') + '</div>' : ''}
-    <p aria-live="polite">${b.record}</p>
-    <small>Bracing builds up to 28 bonus damage. Surrender costs up to 90 gold and a quarter of each good, rounded up. Defeat costs up to 200 gold and half of each good.</small>`,
-    'battle',
-    '',
-    button('turn press', `Press attack<small>${damage}–${damage + 5} damage</small>`, 'gold') +
-      button('turn brace', `Brace<small>85% less damage</small>`) +
-      button('turn flee', 'Escape · ' + G.escapeChance(s) + '%') +
-      button('turn yield', 'Surrender')
   )
 }
 function arrival() {
@@ -440,7 +429,9 @@ function arrival() {
     `<div class="landfall ${ports[s.port][7]}"><h3>${port(s.port)} · Day ${s.day}</h3></div>
     <p>${detail}</p>
     ${row(weather[t.w][0] + ' · ' + plural(t.days, 'day'), t.food + ' provisions used')}
-    ${row('Hull remaining', s.hp + '%')}
+    ${t.propertyIncome ? row('Island income', money(t.propertyIncome)) : ''}
+    ${F.repairBill(s) ? repair() : row('Flagship hull', s.hp + '%')}
+    ${t.hunt ? button('hunts', title === 'Victory' ? 'Next bounty' : 'Bounty board') : ''}
     ${t.earnings ? row('Captain earnings', money(t.earnings)) : ''}
     `,
     '',
@@ -470,7 +461,7 @@ function settings() {
     ${tutorial.fresh() && s.world.mode === 'classic' ? '' : '<small>Practice keeps your current game safe. Return to it at any time.</small>'}
     <p>Buy rum at the market in Port Royal. Choose Set Sail, select Havana on the chart, then depart. Keep four casks for the governor’s quest and sell the rest. Open Quests to collect your reward.</p>
     <p>Each port sells a local export cheaply. Prices change every three days. Check the forecast and stock up before you leave. If you run short, work a day at the tavern.</p>
-    <p>Buy ships at the shipyard. Ships in convoy add cargo space and battle strength, and share a hull gauge. In Fleet, assign spare ships to trade routes. Captains trade while you travel, work or wait.</p>
+    <p>Buy ships at the shipyard. The flagship and first two escorts fight with their own hulls. Further ships contribute reserve power. Choose Refit & rename for cannons and specialist equipment. Find bounties in Quests. In Fleet, assign spare ships to trade routes. Captains trade while you travel, work or wait.</p>
     <p>Raid to take on merchant escorts. At wanted level 3, Crown patrols will pursue you. Pay for a pardon at the governor’s office or let your notoriety fade by one every five days.</p>`
   )
 }
@@ -493,7 +484,8 @@ const views = {
   route,
   log: journal,
   chart,
-  battle,
+  battle: Sea.view,
+  hunts: Sea.board,
   arrival,
   settings,
   reset: confirmChange,
@@ -520,14 +512,16 @@ function draw(next = '', message = '') {
   if (screen) {
     panel.innerHTML = views[screen]()
     if (!panel.open) panel.showModal()
-    const body = panel.querySelector('.body')
+    const body = panel.querySelector('.body, .ocean')
     const prior =
       (old === screen || returning) &&
       (returning?.focus || focus) &&
       [...panel.querySelectorAll('button')].find(
         (b) => b.dataset.do === (returning?.focus || focus) && !b.disabled
       )
-    ;(prior || panel.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true })
+    ;(prior || panel.querySelector('.captain-bar h2,button:not(:disabled)'))?.focus({
+      preventScroll: true,
+    })
     if (
       screen === 'route' &&
       old === screen &&
@@ -584,7 +578,40 @@ function passage(from, next) {
   }
   panel.querySelector('[data-do=skip]').focus({ preventScroll: true })
 }
-function action(command) {
+// Automatic orders use the same turn, save and replay path as manual orders.
+// Auto never resumes from a save or carries over to another encounter.
+let delegating = false,
+  orderTimer
+function stopOrders() {
+  clearTimeout(orderTimer)
+  delegating = false
+  const toggle = panel.querySelector('.command')
+  if (toggle) toggle.textContent = 'Auto'
+}
+function nextOrder() {
+  if (!delegating || !s.battle) return stopOrders()
+  orderTimer = setTimeout(() => {
+    if (!s.battle || !delegating) return stopOrders()
+    const order = F.auto(s)
+    if (!order) {
+      stopOrders()
+      note('Ana needs your orders. All ships in the line are below 32 hull.')
+      return
+    }
+    draw('battle')
+    action('turn ' + order, true)
+  }, 450)
+}
+function action(command, automatic = false) {
+  if (command === 'auto' && delegating) return stopOrders()
+  if (Sea.playing) return
+  if (!automatic) stopOrders()
+  if (command === 'auto' && s.battle && C.active(s, 'command')) {
+    delegating = true
+    panel.querySelector('.command').textContent = 'Stop'
+    nextOrder()
+    return
+  }
   if (crossing) {
     crossing()
     return
@@ -594,7 +621,12 @@ function action(command) {
     i = Number(arg)
   let next = screen,
     msg = ''
-  if (s.battle && !['turn', 'audio'].includes(act)) return
+  let prev
+  if (s.battle && act === 'brief') {
+    Sea.guide()
+    return
+  }
+  if (s.battle && !['turn', 'mark', 'cover', 'audio'].includes(act)) return
   if (s.world.event !== null && !['audio', 'resolve'].includes(act)) return
   const lesson = tutorial.step()
   if (lesson && !s.battle && !['audio', 'endlesson'].includes(act) && lesson[1] !== command) return
@@ -681,11 +713,20 @@ function action(command) {
       case 'ship':
         if (G.purchase(s, i)) msg = s.log[0].msg
         break
-      case 'lead': {
-        const k = s.ships.findIndex((b) => b.id === i && !b.route)
-        if (k > 0) s.ships.unshift(...s.ships.splice(k, 1))
+      case 'lead':
+      case 'escort':
+        if (F.lead(s, i, act === 'escort')) msg = 'Sailing order updated.'
         break
-      }
+      case 'lure':
+        if (F.lure(s)) msg = s.log[0].msg
+        break
+      case 'track':
+        F.track(s)
+        msg = s.log[0].msg
+        break
+      case 'cannons':
+        if (F.upgrade(s, i)) msg = s.log[0].msg
+        break
       case 'assign':
         if (G.assign(s, selected, i, Adventure.style, Adventure.order)) {
           next = 'fleet'
@@ -742,7 +783,15 @@ function action(command) {
         if (G.sail(s, target, mode))
           next = s.battle ? 'battle' : s.world.event !== null ? 'incident' : 'arrival'
         break
+      case 'mark':
+        F.select(s, i)
+        break
+      case 'cover':
+        if (F.line(s).some((v) => v.id === i)) s.battle.cover = i
+        break
       case 'turn':
+        if (!F.allowed(s, arg)) return
+        prev = Sea.snapshot()
         G.turn(s, arg)
         next = s.battle ? 'battle' : 'arrival'
         break
@@ -782,20 +831,12 @@ function action(command) {
     passage(from, next)
     return
   }
-  draw(next, msg)
-  if (act === 'turn' && s.battle && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const scene = panel.querySelector('.encounter')
-    scene.animate(
-      arg === 'brace'
-        ? [{ filter: 'brightness(1.4)' }, { filter: 'brightness(1)' }]
-        : [
-            { transform: 'translateX(-3px)', filter: 'brightness(1.6)' },
-            { transform: 'translateX(2px)' },
-            { transform: 'none', filter: 'brightness(1)' },
-          ],
-      { duration: 300 }
-    )
-  }
+  if (prev)
+    Sea.play(prev, arg, () => {
+      draw(next, msg)
+      if (delegating) nextOrder()
+    })
+  else draw(next, msg)
 }
 document.addEventListener('fullscreenchange', () => {
   const toggle = panel.querySelector('[data-do=fullscreen]')
@@ -808,6 +849,10 @@ document.addEventListener('click', (e) => {
 })
 panel.addEventListener('cancel', (e) => {
   e.preventDefault()
+  if (panel.querySelector('.sea-guide')) {
+    Sea.guide()
+    return
+  }
   if (crossing || !s.battle) action(tutorial.step() ? 'endlesson' : 'close')
 })
 panel.addEventListener('input', (e) => {

@@ -2,7 +2,7 @@
 const fs = require('node:fs')
 const nodes = require('lucide-static/icon-nodes.json')
 const names =
-  'x volume-2 volume-x settings book-open check chevron-right arrow-right arrow-left minus plus download upload rotate-ccw info coins package barrel candy logs coffee flower-2 scroll anchor sun cloud-sun cloud-rain cloud-lightning wind map compass skull shield flag route ship-wheel ship users wrench beer store crown scroll-text clock sailboat calendar-days star trophy'.split(
+  'zap target crosshair x volume-2 volume-x settings book-open check chevron-right arrow-right arrow-left minus plus download upload rotate-ccw info coins package barrel candy logs coffee flower-2 scroll anchor sun cloud-sun cloud-rain cloud-lightning wind map compass skull shield flag route ship-wheel ship users wrench beer store crown scroll-text clock sailboat calendar-days star trophy'.split(
     ' '
   )
 const icons = Object.fromEntries(

@@ -117,6 +117,8 @@ const Trader = (() => {
     return {
       version: 1,
       world: W.init(),
+      admiralty: F.init(),
+      company: C.init(),
       seed,
       day: 1,
       port: 0,
@@ -261,8 +263,9 @@ const Trader = (() => {
   }
   function load(s, b) {
     const r = b.route
-    const i = r.order >= 0 ? r.order : best(s, r.from, r.to).i
-    r.good = i
+    r.good = r.order >= 0 ? r.order : best(s, r.from, r.to).i
+    C.dispatch(s, b)
+    const i = r.good
     r.days = Math.max(1, leg(r.from, r.to) - (r.style === 1 ? 1 : 0) - (W.gear(b, 2) ? 1 : 0))
     r.unit = quote(s, i, r.from, true).buy
     r.qty = W.embargo(s, r.from, i) ? 0 : Math.min(W.capacity(b), Math.floor(bond(b) / r.unit))
@@ -307,6 +310,7 @@ const Trader = (() => {
     for (let d = 0; d < days; d++) {
       s.day++
       W.daily(s)
+      C.daily(s)
       if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
       for (const row of s.stock) row.forEach((q, i) => (row[i] = Math.min(q + 12, 240)))
       for (const b of s.ships) {
@@ -321,7 +325,10 @@ const Trader = (() => {
           : Math.max(
               0,
               Math.floor(
-                gross * ((r.style === 2 ? 0.75 : 0.65) + (s.world.service[2] >= 5 ? 0.05 : 0))
+                gross *
+                  ((r.style === 2 ? 0.75 : 0.65) +
+                    (W.gear(b, 5) ? 0.08 : 0) +
+                    (s.world.service[2] >= 5 ? 0.05 : 0))
               ) - 5
             )
         s.gold += payout
@@ -352,16 +359,16 @@ const Trader = (() => {
   function work(s) {
     s.gold += 35
     s.food += 2
-    s.hp = Math.min(100, s.hp + 6)
+    F.restoreHull(s, 6)
     advance(s, 1)
     log(s, 'Worked the docks for 35 gold and two provisions.')
   }
   function supply(s, kind) {
-    const price = kind === 'food' ? 20 : (100 - s.hp) * 2
+    const price = kind === 'food' ? 20 : F.repairBill(s)
     if (price <= 0 || s.gold < price) return false
     s.gold -= price
     if (kind === 'food') s.food += 5
-    else s.hp = 100
+    else F.restoreHull(s, 100)
     return true
   }
   function contract(s) {
@@ -419,15 +426,19 @@ const Trader = (() => {
       s.world.mode !== 'free' &&
       !s.bossWin &&
       ((s.stage === 2 && to === 3) || (s.stage === 6 && to === 6 && s.ships.length >= 5))
+    const hunt = !boss && mode !== 'raid' && s.admiralty.to === to
+    const deep = !hunt && !boss && mode === 'trade' && F.deep(s)
+    const bait = deep && s.admiralty.lure && s.admiralty.salvage >= 5
     const risk =
-      boss || mode === 'raid'
+      bait || hunt || boss || mode === 'raid'
         ? 100
         : Math.min(
             90,
             Math.max(
-              0,
+              deep ? 2 : 0,
               ports[to][6] +
-                s.heat * 6 +
+                s.heat * 6 -
+                (W.gear(s.ships[0], 6) ? 10 : 0) +
                 (blockade ? 30 : 0) +
                 (W.influence(s, W.flag[to]) <= -4 ? 12 : 0) -
                 (mode === 'safe' ? 35 : 0)
@@ -437,7 +448,22 @@ const Trader = (() => {
       0,
       Math.ceil(weather[w][3] * (has(s, 1) ? 0.5 : 1) * (mode === 'safe' ? 0.4 : 1)) - W.armour(s)
     )
-    return { to, w, days, food, bill, boss, risk, damage, mode, blockade, convoy: region.convoy === to }
+    return {
+      to,
+      w,
+      days,
+      food,
+      bill,
+      boss,
+      hunt,
+      deep,
+      bait,
+      risk,
+      damage,
+      mode,
+      blockade,
+      convoy: region.convoy === to,
+    }
   }
   function arrive(s, trip, title, detail) {
     s.port = trip.to
@@ -448,11 +474,13 @@ const Trader = (() => {
         detail += ' Survey fee of 120 gold.'
       }
     }
-    if (has(s, 1)) s.hp = Math.min(100, s.hp + (s.world.service[1] >= 5 ? 12 : 8))
+    F.land(s)
+    if (has(s, 1)) F.restoreHull(s, s.world.service[1] >= 5 ? 12 : 8)
     s.battle = null
     s.report = { title, detail, trip }
     log(s, title + '. ' + detail + ' Docked in ' + ports[s.port][0] + '.')
     W.land(s, trip, title)
+    C.arrive(s)
   }
   function sail(s, to, mode) {
     if (
@@ -469,31 +497,43 @@ const Trader = (() => {
     s.gold -= t.bill
     s.food = Math.max(0, s.food - t.food)
     s.hp -= t.damage
+    const landIncome = s.world.officeGold + s.company.interest
     const before = s.stats.profit
     advance(s, t.days)
     t.earnings = s.stats.profit - before
+    t.propertyIncome = s.world.officeGold + s.company.interest - landIncome
     s.stats.voyages++
     if (t.mode === 'raid') W.loyalty(s, -3)
-    if (random(s) * 100 >= t.risk) {
+    const roll = random(s) * 100
+    t.kraken = t.deep && (t.bait || roll < 2)
+    if (t.bait) {
+      s.admiralty.salvage -= 5
+      s.admiralty.lure = false
+    }
+    if (roll >= t.risk) {
       arrive(s, t, 'Safe passage', 'Your cargo is intact.')
       return true
     }
     const raid = !t.boss && mode === 'raid'
-    const patrol = !t.boss && !raid && s.heat >= 3
+    const patrol = !t.kraken && !t.boss && !t.hunt && !raid && s.heat >= 3
     if (raid) {
       s.heat = Math.min(10, s.heat + 4)
       s.stats.raids++
       W.rep(s, -2, to)
     }
-    const name = t.boss
-      ? s.stage === 2
-        ? 'The Shrike'
-        : 'Admiral Voss'
-      : raid
-        ? 'Merchant escort'
-        : patrol
-          ? 'Crown patrol'
-          : 'Black Reef pirates'
+    const name = t.kraken
+      ? 'The Kraken'
+      : t.hunt
+        ? F.hunt(s).name
+        : t.boss
+          ? s.stage === 2
+            ? 'The Shrike'
+            : 'Admiral Voss'
+          : raid
+            ? 'Merchant escort'
+            : patrol
+              ? 'Crown patrol'
+              : 'Black Reef pirates'
     const max = t.boss ? (s.stage === 2 ? 88 : 195) : raid ? 65 : patrol ? 86 : 48 + 3 * to
     s.battle = {
       trip: t,
@@ -506,40 +546,43 @@ const Trader = (() => {
       focus: 0,
       record: 'The crews look to you for orders.',
     }
+    F.begin(s)
     log(s, 'Encountered ' + name + ' off ' + ports[to][0] + '.')
     return true
   }
-  function intent(b) {
-    return (b.round - 1) % 3
-  }
+
   function escapeChance(s) {
     return Math.min(95, 55 + (has(s, 3) ? 20 : 0) + s.battle.round * 5)
   }
   function turn(s, order) {
     const b = s.battle
-    if (!b || !['press', 'brace', 'flee', 'yield'].includes(order)) return false
+    if (!F.allowed(s, order)) return false
     if (order === 'flee' && random(s) * 100 < escapeChance(s)) {
       arrive(s, b.trip, 'Broke away', 'You slipped clear with your cargo.')
       return true
     }
     if (order !== 'yield') {
-      const power = 12 + W.power(s) + total(s, 'power') + (has(s, 3) ? 6 : 0)
-      const dealt = order === 'press' ? power + b.focus + Math.floor(random(s) * 6) : 0
-      b.hp -= dealt
+      F.round(s, order)
       if (b.hp <= 0) {
-        const prize = b.trip.boss
-          ? 360
-          : b.raid
-            ? 290 + 30 * b.trip.to
-            : b.patrol
-              ? 130
-              : 115 + b.trip.to * 12
+        const prize = b.trip.kraken
+          ? 6000
+          : b.trip.hunt
+            ? F.hunt(s).price
+            : b.trip.boss
+              ? 360
+              : b.raid
+                ? 290 + 30 * b.trip.to
+                : b.patrol
+                  ? 130
+                  : 115 + b.trip.to * 12
         const bonus = b.raid
           ? (b.trip.convoy ? 220 : 0) + (s.world.career === 2 ? 160 : 0)
-          : !b.patrol && s.world.career === 1
+          : !b.trip.kraken && !b.patrol && !b.trip.hunt && s.world.career === 1
             ? 140
             : 0
+        const salvage = F.prize(s)
         s.gold += prize + bonus
+        log(s, b.name + ' defeated · ' + (prize + bonus) + ' gold and ' + salvage + ' salvage.')
         s.stats.victories++
         if (b.trip.boss) s.bossWin = true
         if (b.patrol) s.heat = Math.min(10, s.heat + 2)
@@ -547,26 +590,17 @@ const Trader = (() => {
           s,
           b.trip,
           'Victory',
-          'You overcame ' + b.name + ' and gained ' + (prize + bonus) + ' gold.'
+          'You overcame ' +
+            (b.trip.kraken ? 'the Kraken' : b.name) +
+            ' and gained ' +
+            (prize + bonus) +
+            ' gold and ' +
+            salvage +
+            ' salvage. Spend salvage on cannon upgrades at the shipyard.'
         )
         return true
       }
-      const hit = [12, 29, 5][intent(b)] + (b.trip.boss ? 6 : 0) + Math.floor(random(s) * 4)
-      const taken = Math.max(1, (order === 'brace' ? Math.ceil(hit * 0.15) : hit) - W.armour(s))
-      if (order === 'brace') b.focus = Math.min(28, b.focus + 14)
-      if (order === 'press') b.focus = 0
-      s.hp -= taken
-      b.record =
-        (order === 'flee'
-          ? 'They cut you off. '
-          : dealt
-            ? 'Dealt ' + dealt + ' damage. '
-            : 'Braced for impact. ') +
-        'Lost ' +
-        taken +
-        ' hull.'
-      b.round++
-      if (s.hp > 0) return true
+      if (F.line(s).length) return true
     }
     const loss = Math.min(s.gold, order === 'yield' ? 90 : 200)
     s.gold -= loss
@@ -602,6 +636,7 @@ const Trader = (() => {
       return (
         place(t.to) &&
         int(t.w, 0, 4) &&
+        (t.propertyIncome === undefined || int(t.propertyIncome)) &&
         fields(t, ['days', 'food', 'bill', 'risk', 'damage', 'earnings']) &&
         typeof t.boss === 'boolean' &&
         ['trade', 'safe', 'raid'].includes(t.mode)
@@ -610,7 +645,7 @@ const Trader = (() => {
     check(s.version === 1 && int(s.seed, 0, 4294967295) && int(s.day, 1, 10000000) && place(s.port))
     check(
       fields(s, ['gold', 'food']) &&
-        int(s.hp, 1, 100) &&
+        int(s.hp, s.battle ? 0 : 1, 100) &&
         int(s.heat, 0, 10) &&
         int(s.stage, 0, story.length)
     )
@@ -657,7 +692,10 @@ const Trader = (() => {
           int(b.focus, 0, 28))
     )
     check(!s.report || (str(s.report.title) && str(s.report.detail) && trip(s.report.trip)))
-    return W.validate(s, check, int, list, place, str)
+    W.validate(s, check, int, list, place, str)
+    F.validate(s, check, int, str)
+    C.validate(s, check, int, place)
+    return s
   }
   const create = typeof module !== 'undefined' ? require('./world') : createWorld
   const W = create({
@@ -676,8 +714,14 @@ const Trader = (() => {
     limit,
     advance,
   })
+  const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
+  const F = naval({ W, ports, hulls, convoy, has, log, random })
+  const company = typeof module !== 'undefined' ? require('./company') : createCompany
+  const C = company({ W, F, ports, goods, log, quote, trade, total, leg, bond })
   return {
     W,
+    F,
+    C,
     log,
     goods,
     ports,
@@ -713,7 +757,7 @@ const Trader = (() => {
     plan,
     sail,
     turn,
-    intent,
+    intent: F.intent,
     escapeChance,
     leg,
   }

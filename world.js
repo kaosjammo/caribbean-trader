@@ -27,15 +27,23 @@ function createWorld({
   ]
   const fittings = [
     ['Cargo racks', 240, 'Carry 12 more units.'],
-    ['Oak sheathing', 360, 'Reduce incoming battle and storm damage by 3 per fitted ship, up to 9.'],
+    ['Oak sheathing', 360, 'Absorb 3 damage on this ship. Storm protection stacks up to 9.'],
     ['Fast canvas', 480, 'Cut a day from passages led by this ship.'],
     ['Crew cabins', 220, 'Improve morale by 2 per voyage.'],
+    ['Rescue launch', 440, 'One extra fleet repair per battle, up to three in total.'],
+    ['Cargo crane', 600, 'Keep an extra 8% of the margin on captain runs.'],
+    ['Lookout platform', 540, 'As flagship, reduce normal encounter risk by 10 percentage points.'],
+    ['Diving bell', 780, 'As flagship, recover 2 salvage per expedition instead of 1.'],
   ]
   const offices = [
     ['Warehouse', 380, 'Store 120 goods in this port.'],
     ['Trading house', 1100, 'Earn 14 gold per day.'],
     ['Plantation', 860, 'Send two local exports to your warehouse daily.'],
     ['Informant', 320, 'Get reliable estimates for this port, plus new leads in your logbook.'],
+    ['Tavern', 760, 'Earn 10 gold daily and restore 6 morale when you dock here.'],
+    ['Brothel', 1650, 'Earn 22 gold daily from the waterfront pleasure house.'],
+    ['Seafront villas', 2450, 'Earn 32 gold daily in rent.'],
+    ['Dry dock', 1850, 'Repair 30 hull on every convoy ship on arrival here.'],
   ]
   const paints = ['Crimson', 'Azure', 'Emerald', 'Amber']
   const captains = [
@@ -156,7 +164,11 @@ function createWorld({
     check(
       int(w.round, -1) &&
         int(w.lastEvent, -1) &&
-        list(w.branches, (b) => unique(b.assets, 3) && list(b.store, (n) => int(n, 0, 120), 6), 7)
+        list(
+          w.branches,
+          (b) => unique(b.assets, offices.length - 1) && list(b.store, (n) => int(n, 0, 120), 6),
+          7
+        )
     )
     check(
       list(
@@ -175,7 +187,7 @@ function createWorld({
           int(w.job.i, 0, 5))
     )
     for (const b of s.ships) {
-      check(b.gear === undefined || unique(b.gear, 3))
+      check(b.gear === undefined || unique(b.gear, fittings.length - 1))
       check(b.colour === undefined || int(b.colour, 0, 3))
       check(b.miles === undefined || int(b.miles))
       if (b.route) {
@@ -188,10 +200,8 @@ function createWorld({
   const gear = (b, i) => b.gear?.includes(i) || false
   const capacity = (b) => hulls[b.type].space + (gear(b, 0) ? 12 : 0)
   const armour = (s) => Math.min(9, 3 * s.ships.filter((b) => !b.route && gear(b, 1)).length)
-  const power = (s) =>
-    (s.world.service[3] >= 5 ? 2 : 0) +
-    s.ships.filter((b) => !b.route && b.miles >= 10).length * 3 +
-    (s.world.morale >= 85 ? 4 : s.world.morale < 35 ? -3 : 0)
+  const crewBonus = (s) =>
+    (s.world.service[3] >= 5 ? 2 : 0) + (s.world.morale >= 85 ? 4 : s.world.morale < 35 ? -3 : 0)
   const owned = (s, i, p = s.port) => s.world.branches[p].assets.includes(i)
   const loyalty = (s, n) => (s.world.morale = Math.max(0, Math.min(100, s.world.morale + n)))
   function rep(s, n, p = s.port) {
@@ -218,13 +228,16 @@ function createWorld({
       if (s.stage === 3) rep(s, 5, 4)
       if (s.stage === 4) for (let p = 0; p < ports.length; p++) rep(s, 1, p)
       if (s.stage === 5) s.heat = 0
-      if (s.stage === 6) s.hp = 100
+      if (s.stage === 6) {
+        s.hp = 100
+        for (const v of s.ships.slice(1)) if (!v.route) v.hull = 100
+      }
     }
     return true
   }
   function refit(s, id, i) {
     const b = s.ships.find((v) => v.id === id)
-    if (!b || b.route || !fittings[i] || gear(b, i) || s.gold < fittings[i][1]) return false
+    if (s.battle || !b || b.route || !fittings[i] || gear(b, i) || s.gold < fittings[i][1]) return false
     s.gold -= fittings[i][1]
     ;(b.gear ??= []).push(i)
     s.world.improved++
@@ -302,14 +315,6 @@ function createWorld({
   function daily(s) {
     const w = s.world,
       a = state(s.day)
-    for (const [p, b] of w.branches.entries()) {
-      if (b.assets.includes(1)) {
-        const amount = w.career === 5 ? 28 : 14
-        s.gold += amount
-        w.officeGold += amount
-      }
-      if (b.assets.includes(2)) b.store[ports[p][4]] += Math.min(2, room(b))
-    }
     const i = ports[a.rival][4]
     const taken = Math.min(s.stock[a.rival][i], 9)
     s.stock[a.rival][i] -= taken
@@ -518,8 +523,13 @@ function createWorld({
     s.gold += reward
     if (p === 1) loyalty(s, 10)
     if (p === 2) s.heat = Math.min(10, s.heat + 2)
+    const recovered = gear(s.ships[0], 7) ? 2 : 1
+    s.admiralty.salvage += recovered
     w.expeditions++
-    log(s, 'Expedition to ' + places[p] + ' recovered ' + reward + ' gold.')
+    log(
+      s,
+      'Expedition to ' + places[p] + ' recovered ' + reward + ' gold and ' + recovered + ' salvage.'
+    )
     return true
   }
   function land(s, t, title) {
@@ -644,7 +654,7 @@ function createWorld({
     gear,
     capacity,
     armour,
-    power,
+    crewBonus,
     owned,
     rep,
     influence,

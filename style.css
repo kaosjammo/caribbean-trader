@@ -367,8 +367,7 @@ dialog::backdrop {
     0 0 0 4px #d9a359,
     0 24px 100px #000b;
 }
-.wide,
-.battle {
+.wide {
   width: min(790px, 94vw);
 }
 .chart {
@@ -594,25 +593,6 @@ h3 {
   width: 100%;
   margin-top: 14px;
 }
-.encounter {
-  background:
-    linear-gradient(transparent 48%, #000e),
-    center/cover url(assets/encounter.webp);
-  aspect-ratio: 2.5;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 15px 22px;
-  border-radius: 5px;
-  margin-bottom: 14px;
-}
-.encounter .bar {
-  margin-top: 6px;
-}
-.encounter > div {
-  width: 40%;
-  text-shadow: 1px 2px 3px #000;
-}
 #toast {
   position: fixed;
   z-index: 10;
@@ -676,11 +656,6 @@ h3 {
   .row {
     gap: 6px;
   }
-  .encounter {
-    aspect-ratio: 1.8;
-    padding: 10px;
-    font-size: 14px;
-  }
   #toast {
     width: 90%;
   }
@@ -711,17 +686,6 @@ h3 {
 .body .bulletin svg {
   margin-right: 5px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .encounter .bar i {
-    animation: rise 0.3s ease-out;
-  }
-  @keyframes rise {
-    from {
-      filter: brightness(1.8);
-    }
-  }
-}
-
 /* Amara's instructions stay in view while the market or chart scrolls. */
 .coach {
   display: flex;
@@ -2211,12 +2175,8 @@ summary {
   font-weight: 700;
 }
 .body .decisions small,
-.body button svg,
-.body .encounter {
+.body button svg {
   color: #fff3da;
-}
-.body .encounter {
-  overflow-wrap: anywhere;
 }
 .body .colours svg {
   stroke: var(--pen);
@@ -2592,7 +2552,6 @@ summary {
   .frame,
   .frame.wide,
   .frame.chart,
-  .frame.battle,
   .frame.exchange {
     width: 100%;
     height: 100%;
@@ -2825,32 +2784,8 @@ summary {
   font-size: clamp(20px, 3vw, 29px);
   text-shadow: 0 2px 4px #000;
 }
-.battle .controls {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
 .controls button {
   border-radius: 5px;
-}
-.battle .controls button {
-  display: block;
-  font-size: 17px;
-  height: 100%;
-  min-height: 48px;
-  padding: 7px;
-}
-.battle .controls small {
-  font-size: 14px;
-  line-height: 1.1;
-  color: inherit;
-  font-weight: 550;
-}
-.battle .body p[aria-live] {
-  font-weight: 600;
-}
-.battle .encounter {
-  min-height: 168px;
-  aspect-ratio: 2.3;
 }
 @media (max-width: 1050px), (max-height: 550px) {
   .stat b:first-child {
@@ -2870,12 +2805,6 @@ summary {
   }
 }
 @media (max-width: 760px) and (min-height: 551px), (max-width: 610px) {
-  .battle .controls {
-    grid-template-columns: 1fr 1fr;
-  }
-  .battle .encounter {
-    aspect-ratio: 1.35;
-  }
   [data-view='planner'] .summary {
     gap: 10px;
   }
@@ -2929,33 +2858,6 @@ summary {
   }
 }
 @media (max-height: 550px) and (min-aspect-ratio: 1/1) {
-  .battle .body {
-    display: grid;
-    grid-template-columns: 1fr 1.05fr;
-    align-content: start;
-    align-items: start;
-    column-gap: 12px;
-  }
-  .battle .encounter {
-    grid-row: 1 / span 4;
-    aspect-ratio: 1.7;
-    width: 100%;
-    font-size: 14px;
-    padding: 10px;
-  }
-  .battle .inset,
-  .battle .body p {
-    margin: 6px 0;
-    padding: 5px;
-    font-size: 15px;
-  }
-  .battle .controls button {
-    font-size: 15px;
-    padding: 4px;
-  }
-  .battle .controls small {
-    font-size: 13px;
-  }
   .body .marker {
     font-size: 12px;
   }

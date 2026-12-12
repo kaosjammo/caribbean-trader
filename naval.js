@@ -1,0 +1,378 @@
+// Fleet rules are independent of the renderer. Positions are derived from the
+// sailing order, so changes to the formation also survive a save and reload.
+function createNaval({ W, ports, hulls, convoy, has, log, random }) {
+  const hunts = [
+    ['Jack Brine', 'Intercept the salt thieves before the next convoy leaves.', 1, 74, 0, 490],
+    [
+      'The Widow',
+      'Break the curse on the eastern wharves. A tender restores the lead ship.',
+      4,
+      98,
+      1,
+      820,
+    ],
+    ['Captain Glass', 'The stolen customs chest is aboard a guarded brig.', 2, 132, 2, 1260],
+    ['The Choir', 'Three ships. The cutter rallies the others during heavy assaults.', 5, 166, 3, 1850],
+    [
+      'The Regent',
+      'Unseat the self-styled king of the narrows. Expect a guard and a tender.',
+      3,
+      200,
+      4,
+      2700,
+    ],
+    [
+      'Mother Tempest',
+      'The last captain of the old alliance is waiting beyond the reef.',
+      6,
+      268,
+      5,
+      4000,
+    ],
+  ]
+  const cannons = [
+    ['Deck cannons', 0, 0, 0],
+    ['Bronze cannons', 380, 0, 5],
+    ['Tempest cannons', 950, 2, 11],
+    ['Sovereign cannons', 2000, 5, 20],
+  ]
+  const init = () => ({ cleared: 0, salvage: 0, to: null, krakens: 0, lure: false })
+  const deep = (s) => convoy(s).length >= 3 && (s.stats.voyages >= 20 || s.admiralty.cleared >= 6)
+  function lure(s) {
+    const a = s.admiralty
+    if (s.battle || (!a.lure && (!deep(s) || a.salvage < 5))) return false
+    a.lure = !a.lure
+    log(s, a.lure ? 'Kraken hunt ready. Take an unclaimed direct crossing.' : 'Kraken hunt cancelled.')
+    return true
+  }
+  const hunt = (s) => {
+    const { cleared, to } = s.admiralty
+    const [name, story, dest, hp, kind, price] = hunts[cleared % hunts.length]
+    const cycle = Math.floor(cleared / hunts.length)
+    return {
+      name,
+      story,
+      to: to ?? (dest === s.port ? (dest + 1) % ports.length : dest),
+      hp: hp + Math.min(cycle, 10) * 40,
+      kind,
+      price: price + Math.min(cycle, 10) * 250 + (s.world.career === 1 ? 140 : 0),
+      cycle,
+    }
+  }
+  function track(s) {
+    if (s.battle) return false
+    const h = hunt(s)
+    const dropping = s.admiralty.to !== null
+    s.admiralty.to = dropping ? null : h.to
+    log(s, dropping ? 'Bounty set aside.' : 'Tracking ' + h.name + ' off ' + ports[h.to][0] + '.')
+    return true
+  }
+  // The existing save's hp belongs to the flagship. An unmarked escort is sound.
+  const hp = (s, v) => (v === s.ships[0] ? s.hp : (v.hull ?? 100))
+  function set(s, v, n) {
+    n = Math.max(0, Math.min(100, n))
+    if (v === s.ships[0]) s.hp = n
+    else v.hull = n
+  }
+  const repairBill = (s) => convoy(s).reduce((bill, v) => bill + 2 * (100 - hp(s, v)), 0)
+  function restoreHull(s, amount) {
+    for (const v of convoy(s)) if (hp(s, v) < 100) set(s, v, hp(s, v) + amount)
+  }
+  function lead(s, id, escort = false) {
+    const i = s.ships.findIndex((v) => v.id === id && !v.route)
+    if (s.battle || i <= 0 || !hp(s, s.ships[i])) return false
+    const v = s.ships[i]
+    if (!escort) {
+      s.ships[0].hull = s.hp
+      s.hp = v.hull ?? 100
+      delete v.hull
+    }
+    s.ships.splice(i, 1)
+    s.ships.splice(escort ? 1 : 0, 0, v)
+    return true
+  }
+  function upgrade(s, id) {
+    const v = s.ships.find((b) => b.id === id)
+    if (!v || s.battle || v.route) return false
+    const tier = (v.cannons || 0) + 1
+    const next = cannons[tier]
+    if (!next || next[1] > s.gold || next[2] > s.admiralty.salvage) return false
+    s.gold -= next[1]
+    s.admiralty.salvage -= next[2]
+    v.cannons = tier
+    s.world.improved++
+    log(s, v.name + ' acquired ' + next[0] + '.')
+    return true
+  }
+  const active = (s) => convoy(s).filter((v) => hp(s, v) > 0)
+  const line = (s) => active(s).slice(0, 3)
+  const strength = (v) => hulls[v.type].power + cannons[v.cannons || 0][3] + (v.miles >= 10 ? 3 : 0)
+  const support = (s) =>
+    Math.floor(
+      active(s)
+        .slice(3)
+        .reduce((n, v) => n + strength(v), 0) / 4
+    )
+  function power(s) {
+    return (
+      12 +
+      line(s).reduce((n, v) => n + strength(v), 0) +
+      support(s) +
+      (has(s, 3) ? 6 : 0) +
+      W.crewBonus(s)
+    )
+  }
+  const foe = (name, type, hp, role = 'Leader') => ({ name, type, hp, max: hp, role })
+  function begin(s) {
+    const b = s.battle,
+      contract = b.trip.hunt ? hunt(s) : null
+    const kind = contract?.kind
+    const n = active(s).length
+    const boss = b.trip.boss
+    const extra = contract ? Math.min(2, kind) : boss ? (s.stage === 6 ? 2 : 0) : Math.min(2, n - 1)
+    const big = boss || (!!contract && kind >= 3)
+    const flagship = foe(b.name, big ? 2 : b.patrol || b.raid || contract ? 1 : 0, contract?.hp ?? b.hp)
+    b.foes = [flagship]
+    if (extra) {
+      const medic = kind === 1 || kind === 5
+      b.foes.push(
+        foe(
+          medic ? 'Gull' : 'Iron Wake',
+          medic ? 1 : 0,
+          contract ? 32 + kind * 5 : 32,
+          medic ? 'Tender' : 'Guard'
+        )
+      )
+    }
+    if (extra === 2)
+      b.foes.push(
+        foe(kind === 4 ? 'Mercy' : 'Scourge', 1, contract ? 54 : 38, kind === 4 ? 'Tender' : 'Cutter')
+      )
+    if (b.trip.kraken) {
+      b.foes = [
+        foe('Kraken', 2, 360 + Math.min(10, s.admiralty.krakens) * 40),
+        foe('Coil', 0, 95, 'Coil'),
+        foe('Lash', 0, 95, 'Lash'),
+      ]
+    }
+    b.max = b.hp = b.foes.reduce((sum, f) => sum + f.hp, 0)
+    b.kits = 1 + Math.min(2, active(s).filter((v) => W.gear(v, 4)).length)
+    b.mark = 0
+    b.record = b.trip.kraken
+      ? 'Defeat the head to win. Each arm grants a bonus.'
+      : extra
+        ? 'Tap an enemy ship to choose your target.'
+        : 'Watch the next order. Brace against a heavy assault.'
+  }
+  const live = (b) => b.foes.filter((f) => f.hp > 0)
+  const intent = (b) => (b.round - 1) % 3
+  function forecast(s) {
+    const b = s.battle,
+      crew = line(s),
+      enemies = live(b)
+    const attacker = enemies[(b.round - 1) % enemies.length]
+    const target = crew.find((v) => v.id === b.cover) || crew[(b.round - 1) % crew.length]
+    const threat = intent(b)
+    const rage = !!b.trip.kraken && b.foes[0].hp <= b.foes[0].max / 2
+    const incoming =
+      (b.trip.kraken
+        ? [24, 46, 12][threat] + (rage ? 12 : 0) + (enemies.some((f) => f.role === 'Lash') ? 9 : 0)
+        : [12, 29, 5][threat]) +
+      (b.trip.boss ? 6 : 0) +
+      (b.trip.hunt ? 3 + 2 * hunt(s).kind : 0) +
+      3 * (enemies.length - 1) +
+      (threat === 1 && enemies.some((v) => v.role === 'Cutter') ? 9 : 0)
+    const guard =
+      b.mark !== 0
+        ? 0
+        : enemies.some((v) => v.role === 'Coil')
+          ? 24
+          : enemies.some((v) => v.role === 'Guard')
+            ? 8
+            : 0
+    const damage = Math.max(1, power(s) + b.focus - guard)
+    const armour = (W.gear(target, 1) ? 3 : 0) + target.type * 2
+    return { attacker, target, incoming, armour, threat, damage, guard, rage }
+  }
+  function select(s, i) {
+    if (!s.battle || !Number.isInteger(i) || !s.battle.foes[i]?.hp) return false
+    s.battle.mark = i
+    return true
+  }
+  function allowed(s, order) {
+    const b = s.battle
+    if (!b) return false
+    if (order === 'surge') return b.focus >= 14
+    if (order === 'patch') return b.kits > 0 && line(s).some((v) => hp(s, v) < 100)
+    return ['press', 'brace', 'flee', 'yield'].includes(order)
+  }
+  function round(s, order) {
+    const b = s.battle
+    const { attacker, target, incoming, armour, damage } = forecast(s)
+    const primary = b.foes[b.mark]
+    const surge = order === 'surge'
+    let action = ''
+    if (order === 'press' || surge) {
+      const hit = damage + Math.floor(random(s) * 6) + (surge ? 8 : 0)
+      const before = b.hp
+      for (const v of live(b)) {
+        const dealt = v === primary ? hit : surge ? Math.ceil(hit * 0.45) : 0
+        b.hp -= Math.min(v.hp, dealt)
+        v.hp = Math.max(0, v.hp - dealt)
+      }
+      if (b.trip.kraken && !b.foes[0].hp) {
+        for (const f of b.foes) f.hp = 0
+        b.hp = 0
+      }
+      b.focus = 0
+      action = (surge ? 'Fleet surge' : 'Volley') + ' · ' + (before - b.hp) + ' damage.'
+      if (!b.hp) return
+      if (!primary.hp) b.mark = b.foes.findIndex((v) => v.hp)
+    } else if (order === 'brace') {
+      b.focus = Math.min(28, b.focus + 14)
+      action = 'Braced. Fleet surge ready.'
+    } else if (order === 'patch') {
+      b.kits--
+      for (const v of line(s)) set(s, v, hp(s, v) + 32)
+      action = 'Patched the line.'
+    } else action = 'Escape blocked.'
+    const loss = attacker.hp
+      ? Math.max(
+          1,
+          Math.ceil((incoming + Math.floor(random(s) * 4)) * (order === 'brace' ? 0.15 : 1)) - armour
+        )
+      : 0
+    set(s, target, hp(s, target) - loss)
+    const lead = b.foes[0]
+    const restored =
+      lead.hp && live(b).some((v) => v.role === 'Tender') ? Math.min(8, lead.max - lead.hp) : 0
+    b.hp += restored
+    lead.hp += restored
+    b.record =
+      action +
+      ' ' +
+      (loss
+        ? target.name + (hp(s, target) ? ' −' + loss + ' hull.' : ' disabled.')
+        : 'Enemy order interrupted.') +
+      (restored ? ' Tender +' + restored + '.' : '')
+    delete b.cover
+    b.round++
+  }
+  function prize(s) {
+    const b = s.battle
+    if (b.trip.kraken) s.admiralty.krakens++
+    const count = b.trip.kraken ? 12 : b.foes.length + (b.trip.boss ? 2 : 0) + (b.trip.hunt ? 1 : 0)
+    s.admiralty.salvage += count
+    if (b.trip.hunt) {
+      s.admiralty.cleared++
+      s.admiralty.to = null
+    }
+    return count
+  }
+  function land(s) {
+    for (const v of convoy(s)) if (hp(s, v) === 0) set(s, v, 15)
+  }
+  // Return control to the player when the whole line is in danger.
+  function auto(s) {
+    const b = s.battle
+    const [best] = line(s).sort((a, b) => hp(s, b) - hp(s, a))
+    if (hp(s, best) < 32) return null
+    b.cover = best.id
+    const { attacker, threat } = forecast(s)
+    const enemies = live(b)
+    const support = enemies.filter((f) => f.role !== 'Leader').sort((a, b) => a.hp - b.hp)
+    b.mark = b.foes.indexOf(support[0] || enemies[0])
+    const { damage } = forecast(s)
+    if (attacker.hp <= damage && attacker.role !== 'Leader') b.mark = b.foes.indexOf(attacker)
+    if (b.focus >= 14) return 'surge'
+    if (b.foes[b.mark] === attacker && attacker.hp <= forecast(s).damage) return 'press'
+    if (threat === 1) return 'brace'
+    if (b.kits && line(s).some((v) => hp(s, v) < 55) && threat === 2) return 'patch'
+    return 'press'
+  }
+  function validate(s, check, int, str) {
+    if (s.admiralty === undefined) s.admiralty = init()
+    const a = s.admiralty
+    if (a.krakens === undefined) a.krakens = 0
+    if (a.lure === undefined) a.lure = false
+    check(int(a.krakens) && typeof a.lure === 'boolean')
+    check(int(a.cleared) && int(a.salvage) && (a.to === null || int(a.to, 0, ports.length - 1)))
+    for (const v of s.ships) {
+      check(v.cannons === undefined || int(v.cannons, 0, 3))
+      check(v.hull === undefined || (v !== s.ships[0] && int(v.hull, s.battle && !v.route ? 0 : 1, 100)))
+    }
+    const b = s.battle
+    if (!b) return
+    check(line(s).length > 0)
+    check(b.cover === undefined || line(s).some((v) => v.id === b.cover))
+    check(b.trip.hunt === undefined || typeof b.trip.hunt === 'boolean')
+    check(b.trip.kraken === undefined || typeof b.trip.kraken === 'boolean')
+    if (b.trip.kraken)
+      check(!b.trip.hunt && !b.trip.boss && !b.raid && !b.patrol && b.trip.mode === 'trade')
+    if (b.trip.hunt) check(!b.trip.boss && !b.raid && !b.patrol && b.trip.to === a.to)
+    // Preserve health, charge, destination and round of pre-2.2 encounters.
+    if (b.foes === undefined) {
+      check(!b.trip.hunt && !b.trip.kraken)
+      b.foes = [{ ...foe(b.name, b.trip.boss ? 2 : b.raid || b.patrol ? 1 : 0, b.max), hp: b.hp }]
+      b.mark = 0
+      b.kits = 1
+    }
+    check(
+      Array.isArray(b.foes) &&
+        int(b.foes.length, 1, 3) &&
+        int(b.mark, 0, b.foes.length - 1) &&
+        int(b.kits, 0, 3)
+    )
+    if (b.trip.kraken)
+      check(
+        b.foes.length === 3 && b.foes[0].hp > 0 && b.foes[1].role === 'Coil' && b.foes[2].role === 'Lash'
+      )
+    check(
+      b.foes.every(
+        (f, i) =>
+          (i === 0) === (f.role === 'Leader') &&
+          str(f.name) &&
+          int(f.type, 0, 2) &&
+          int(f.max, 1) &&
+          int(f.hp, 0, f.max) &&
+          (b.trip.kraken
+            ? ['Leader', 'Coil', 'Lash']
+            : ['Leader', 'Tender', 'Guard', 'Cutter']
+          ).includes(f.role)
+      )
+    )
+    check(
+      b.foes[b.mark].hp > 0 && ['hp', 'max'].every((k) => b[k] === b.foes.reduce((n, v) => n + v[k], 0))
+    )
+  }
+  return {
+    init,
+    auto,
+    deep,
+    lure,
+    hunt,
+    hunts,
+    track,
+    hp,
+    repairBill,
+    restoreHull,
+    lead,
+    cannons,
+    upgrade,
+    line,
+    strength,
+    support,
+    power,
+    begin,
+    live,
+    intent,
+    forecast,
+    select,
+    allowed,
+    round,
+    prize,
+    land,
+    validate,
+  }
+}
+if (typeof module !== 'undefined') module.exports = createNaval

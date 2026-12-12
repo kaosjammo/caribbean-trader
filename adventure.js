@@ -242,7 +242,7 @@ const Adventure = (() => {
     ],
     [
       'Trouble at sea',
-      'Sail to Santo Domingo. Repair first. Watch for a heavy assault and brace, then press when the enemy regroups. Escape if the hull runs low.',
+      'Sail to Santo Domingo. Repair first. Brace against heavy assaults, then use Surge to hit the whole fleet. Escape if the hull runs low.',
       'dest 3',
       'Check the route',
     ],
@@ -391,6 +391,8 @@ const Adventure = (() => {
     if (help) return ['Amara · Lesson ' + (w.training + 1) + ' of 10', help[0], 'advice', 'Ask Amara']
     if (w.mentor && w.training === 10)
       return ['Lessons complete', 'You have the helm', 'coach', 'Finish']
+    if (s.admiralty.to !== null)
+      return ['Bounty · ' + F.hunt(s).name, 'Hunt off ' + port(s.admiralty.to), 'hunts', 'Bounty board']
     if (w.job) return ['Special delivery', port(w.job.to) + ' by day ' + w.job.end, 'jobs', 'Details']
     if (w.mode !== 'free' && s.stage < 7) return ['The Free Sea', story[s.stage][2], 'quests', 'Details']
     if (s.job) return ['Freight contract', port(s.job.to) + ' by day ' + s.job.end, 'quests', 'Details']
@@ -432,6 +434,7 @@ const Adventure = (() => {
     return frame(
       'The Salted Gull',
       `${status()}
+      ${W.owned(s, 4) ? '<small>Your tavern · 10 gold daily and 6 morale on arrival</small>' : ''}
       <div class="person">${face(5)}<div><small>Word on the quay</small><h3>${ev[0]}</h3>${ev[1]}</div>${button('compare ' + ev[2], 'Plan trade', 'gold')}</div>
       ${actions(['crew', 'Hire crew'], ['jobs', 'Side jobs'], ['songbook', 'Sea songs'], ['work', 'Work a day'])}
       <h3>Tavern rumours</h3>
@@ -511,16 +514,57 @@ const Adventure = (() => {
     )
   }
 
+  function specialists() {
+    return frame(
+      'Hire specialists',
+      status() +
+        `<p>Pay once. Duties run automatically as time passes. Pause or resume each job free of charge.</p>
+    ${items(C.staff, ([key, name, role, cost, desc], i) => {
+      const hired = C.hired(s, key),
+        on = C.active(s, key)
+      return `<div class="specialist">
+        <i class="portrait" aria-hidden="true" style="background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%"></i>
+        <div><small>${name}${hired ? (on ? ' · On duty' : ' · Paused') : ''}</small><h3>${role}</h3></div>
+        ${button('duty ' + i, hired ? (on ? 'Pause' : key === 'sales' ? 'Start sales' : 'Resume') : 'Hire · ' + money(cost), on ? '' : 'gold', !hired && s.gold < cost)}
+        <p>${desc}</p></div>`
+    })}
+    <div class="actions">${button('crew', 'Officers')}${button('company', 'Company')}</div>`,
+      '',
+      'crew'
+    )
+  }
+  function charter() {
+    const c = s.company
+    return frame(
+      c.name ? 'Company charter' : 'Found a company',
+      status() +
+        `<p>Register here for 600 gold. Earn 5 gold a day for your home port and every other port where you own property. Your rate rises to 8, 12 and 18 gold at three, five and seven ports. An informant alone does not count.</p>
+    <div class="charter"><label>Company name<input id="company-name" value="${c.name || 'Sea Wren Trading Co.'}" maxlength="30"></label>
+    ${button('register', c.name ? 'Rename for free' : 'Register · 600 gold', 'gold', !c.name && s.gold < 600)}</div>
+    <h3>${c.name ? 'Home port · ' + port(c.home) : 'Proposed home · ' + port(s.port)}</h3>
+    <small>${c.name ? 'Established on day ' + c.founded + '. Your home port is permanent.' : 'Choose your home port carefully. It cannot be changed.'}</small>`,
+      '',
+      'company'
+    )
+  }
   function company() {
     const w = s.world,
-      a = W.state(s.day)
+      a = W.state(s.day),
+      region = C.territory(s)
     return frame(
       'Your company',
       `${status()}
+    ${s.company.name ? `<div class="inset"><h3>${s.company.name}</h3><strong>${region.title} · ${region.n}/7 ports</strong><br>Based in ${port(s.company.home)} · ${region.rate} gold per port daily${region.next ? ' · Next rank at ' + region.next + ' ports' : ''}</div>` : '<p>Found a trading company to collect a daily dividend from every port with property.</p>'}
+    <div class="actions">${button('charter', s.company.name ? 'Charter' : 'Found a company', 'gold')}${button('branch', 'Port business')}${button('specialists', 'Specialists')}</div>
     <div class="person">${face(6)}<div><small>${W.guild[W.flag[s.port]]} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
-    ${actions(['branch', 'Port business'], ['storage', 'Warehouse'], ['survey', 'Expeditions'], ['jobs', 'Side jobs'])}
+    ${actions(['storage', 'Warehouse'], ['survey', 'Expeditions'], ['jobs', 'Side jobs'])}
     <h3>Trading report</h3>
-    <p>Captains have earned ${money(s.stats.profit)}. Trading houses have earned ${money(w.officeGold)}. The Marlin Line has made ${money(w.rivalGold)} and is buying up ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>
+    ${row('Fixed daily income', money(ports.reduce((n, _, p) => n + C.rent(s, p), 0)))}
+    ${row('Island earnings to date', money(w.officeGold))}
+    ${row('Trading captains', money(s.stats.profit))}
+    ${row('Purser sales', money(s.company.sales))}
+    ${row('Bank interest', money(s.company.interest))}
+    <p>The Marlin Line has made ${money(w.rivalGold)} and is buying up ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>
     <h3>Flags and favours</h3>
     <p>${a.war ? 'The Crown and Spanish Council are at war. A blockade at ' + port(a.blocked) + ' adds 30% risk and bans ' + good(a.ban) + ' through day ' + a.end + '.' : 'The Crown and Spanish Council are at peace. The Free Ports remain neutral.'}</p>
     ${items(W.guild, (g, i) => row(g, signed(W.influence(s, i))))}
@@ -542,9 +586,14 @@ const Adventure = (() => {
     return frame(
       'Port business',
       status() +
+        `<h3>${port(s.port)} · ${money(C.rent(s, s.port))} daily</h3><p>Buy property here. All your islands keep earning while you sail, work or wait. Visit another port to buy there.</p>` +
         items(W.offices, ([name, cost, desc], i) =>
           row(
-            '<b>' + name + '</b><br>' + desc,
+            '<b>' +
+              name +
+              '</b><br>' +
+              desc +
+              (i === 2 && !W.owned(s, 0) ? ' Buy a warehouse first.' : ''),
             W.owned(s, i)
               ? 'Operating'
               : button('build ' + i, money(cost), '', s.gold < cost || (i === 2 && !W.owned(s, 0)))
@@ -552,7 +601,15 @@ const Adventure = (() => {
         ) +
         '<h3>Across the islands</h3>' +
         items(s.world.branches, (b, p) =>
-          b.assets.length ? row(port(p), b.assets.map((i) => W.offices[i][0]).join(' · ')) : ''
+          row(
+            port(p) +
+              ' · ' +
+              money(C.rent(s, p)) +
+              '/day<br><small>' +
+              (b.assets.map((i) => W.offices[i][0]).join(' · ') || 'No property') +
+              '</small>',
+            p === s.port ? 'Here' : button('dest ' + p, 'Sail')
+          )
         ) +
         actions(['storage', 'Warehouse']),
       '',
@@ -577,7 +634,7 @@ const Adventure = (() => {
     return frame(
       'Expeditions',
       status() +
-        `<p>${w.fragments} chart fragments · ${w.expeditions} expeditions</p><p>Find fragments at sea or ferry a chartmaker from the tavern. Each pair reveals another destination. Expeditions take three days, four provisions and 70 gold.</p>
+        `<p>${w.fragments} chart fragments · ${w.expeditions} expeditions</p><p>Find fragments at sea or ferry a chartmaker from the tavern. Each pair reveals another destination. Expeditions take three days, four provisions and 70 gold. Each recovers salvage for ship upgrades.</p>
     ${items(W.places, (name, i) => (w.found.includes(i) ? row('<b>' + name + '</b><br>' + ['Dive for pearls · 230 gold', 'Search the lost temple · 400 gold and 10 morale', 'Visit a pirate settlement · 660 gold and 2 wanted levels'][i], button('explore ' + i, 'Explore', '', s.food < 4 || s.gold < 70)) : row('Uncharted island ' + (i + 1), 2 * i + 2 + ' fragments')))}
     ${actions(['supply', 'Supplies'], ['tavern', 'Find the chartmaker'])}`,
       '',
@@ -593,7 +650,7 @@ const Adventure = (() => {
       'Ship’s papers',
       status() +
         `<div class="person">${face(b.type)}<div><h3>${pennant(b)} ${b.name}</h3>${W.capacity(b)} cargo · ${b.miles || 0} crossings · ${b.miles >= 10 ? 'Veteran · +3 convoy strength' : 'Veteran at 10 crossings'}</div></div>
-      <div class="identity"><label>Ship name<input id="ship-name" maxlength="24" value="${b.name.replaceAll('"', '&quot;')}"></label><label>Sails and flag<select id="colour">${items(W.paints, (name, i) => `<option value="${i}" ${(b.colour || 0) === i ? 'selected' : ''}>${name}</option>`)}</select></label>${button('rename ' + b.id, 'Apply')}</div>
+      ${Sea.forge(b)}<div class="identity"><label>Ship name<input id="ship-name" maxlength="24" value="${b.name.replaceAll('"', '&quot;')}"></label><label>Sails and flag<select id="colour">${items(W.paints, (name, i) => `<option value="${i}" ${(b.colour || 0) === i ? 'selected' : ''}>${name}</option>`)}</select></label>${button('rename ' + b.id, 'Apply')}</div>
       ${b.route ? '<p>Recall this ship to refit it.</p>' : ''}
       ${items(W.fittings, ([name, cost, desc], i) => row('<b>' + name + '</b><br>' + desc, W.gear(b, i) ? 'Fitted' : button('fit ' + i, money(cost), '', !!b.route || s.gold < cost)))}
       ${repair()}`,
@@ -630,6 +687,8 @@ const Adventure = (() => {
   const views = {
     advice,
     company,
+    charter,
+    specialists,
     careers,
     storage,
     branch,
@@ -729,6 +788,15 @@ const Adventure = (() => {
       case 'career':
         w.career = i
         next = 'company'
+        break
+      case 'register':
+        if (C.charter(s, panel.querySelector('#company-name').value)) {
+          next = 'company'
+          msg = s.log[0].msg
+        } else msg = 'Choose a name without quotes, angle brackets or ampersands.'
+        break
+      case 'duty':
+        if (C.duty(s, i)) msg = s.log[0].msg
         break
       case 'build':
         if (W.build(s, i)) msg = s.log[0].msg

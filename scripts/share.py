@@ -39,6 +39,27 @@ You keep your progress when you leave the tutorial. To try it again
 without affecting an existing voyage, open the gear menu and choose
 Practise your first voyage.
 
+Your growing company
+--------------------
+Open Fleet, then Your company. Register your name and home port for
+600 gold. Buy property in Port business on each island you visit.
+Reach three, five and seven ports to increase your dividend.
+Choose Crew, then Hire specialists to automate supplies, repairs,
+trade, harvests and more. Pay once. Pause any duty you like.
+The purser waits for you to choose Start sales.
+
+Battle orders
+-------------
+Your flagship and first two escorts fight. Reserves add power and
+replace disabled ships. Captains on trade routes stay away.
+Tap a red ship to target it and a friendly ship to take the next hit.
+Brace against heavy assaults and use Surge to hit the whole enemy line.
+Hire Ana Cruz for optional Auto command. Tap Stop to take over.
+Use Fleet, then Refit & rename for cannon upgrades. Earn salvage
+in fights and on expeditions. Quests opens the Bounty board.
+After 20 voyages or six bounties, take three ships on a direct crossing
+for a chance of meeting the Kraken. Cautious crossings avoid it.
+
 Sound
 -----
 Open Tavern, then Sea songs. Choose Drunken Sailor, Wellerman or

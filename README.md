@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.1.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.2.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Version 2.0 saves retain their mode and version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Version 2.0 and 2.1 saves retain their mode and any unfinished battle and version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -50,10 +50,37 @@ Try **Tavern → Side jobs** to race the Marlin Line, meet the chartmaker or smu
 
 ## Build a company
 
-- Buy sloops, brigs and galleons at the **Shipyard**. Your convoy shares hull condition and can grow to 60 ships. Rename vessels, choose pennant colours and fit upgrades. Ships become veterans after ten crossings. Officers gain loyalty bonuses after five voyages together.
+- Buy sloops, brigs and galleons at the **Shipyard**. Each vessel has its own hull condition and the fleet can grow to 60 ships. Rename vessels, choose pennant colours and fit upgrades. Ships become veterans after ten crossings. Officers gain loyalty bonuses after five voyages together.
 - Choose **Fleet → Trade route** for a spare ship. A captain charges 180 gold and uses a refundable cargo bond. Choose a captain’s speciality and either automatic or fixed cargo. Recall the ship to return the bond and cancel its current run.
-- Open **Logbook → Company** to change career, check rival activity and faction relations, or open a warehouse, plantation or trading house. Check for blockades before committing cargo. Time advances through actions such as sailing, working and waiting. Closing the game pauses time.
-- **Raid** challenges a merchant escort. At wanted level three, Crown patrols may intercept you. A pardon clears your record. In battle, watch the opponent’s next move. Bracing reduces damage and strengthens your next attack. Losing costs cargo and gold but leaves a way to rebuild.
+- Open **Fleet → Your company → Found a company**. Choose your name and permanent home port. Registration costs 600 gold. Collect 5 gold daily for your home port and each additional port with property. The rate rises to 8, 12 and 18 gold per port at three, five and seven ports.
+- Visit **Port business** on each island to buy a warehouse, trading house, plantation, tavern, brothel, seafront villas or dry dock. A local tavern restores morale and a dry dock repairs your convoy when you arrive. The company report tracks income across the islands. Time advances as you sail, work or wait. Closing the game pauses time.
+
+## Give the crew standing orders
+
+**Crew → Hire specialists** offers nine extra staff alongside the original four officers. Each specialist charges a single hiring fee. You can pause and resume individual duties for free.
+
+| Hire | What they handle |
+| --- | --- |
+| Pearl, Angus and Diego | Provisions, repairs and morale on arrival |
+| Grace, purser | Profitable surplus cargo sales after you choose **Start sales**. She reserves active contract, race and campaign goods. |
+| Mateo, estate agent | Automatic sales of the day’s harvest. Existing warehouse stock stays put. |
+| Isaac, dispatcher | Chooses new destinations by estimated daily profit after each automatic delivery. Fixed cargo orders keep their routes. |
+| Rose, cartographer | Fresh rumours at each landfall and a chart fragment every fourth crossing on duty |
+| Ana, commodore | Optional **Auto** command during a battle. Tap **Stop** to take over. She hands back command if every active ship in the line falls below 32 hull. |
+| Walter, banker | Daily interest of one gold per thousand, capped at 25 gold daily |
+
+## Command a fleet
+
+![A convoy facing Mother Tempest](docs/fleet-battle.jpg)
+
+Your flagship and first two escorts form the battle line. Reserves add a quarter of their combined power, rounded down, and replace disabled ships. Captains on trade routes stay away. Change the line with **Make flagship** and **Make escort** in Fleet. Disabled ships return to port with 15 hull before repairs.
+
+- Tap an enemy to choose a target. Tap a friendly ship to take the next hit. Neither costs a turn. The warning shows the next attack. Defeat the enemy giving that order to interrupt it.
+- **Volley** targets one enemy. **Brace** reduces damage and adds charge. Spend it on a stronger Volley or use **Surge** to hit the whole enemy line. **Mend** restores up to 32 hull per ship in the line.
+- Choose **Fleet → Refit & rename** to buy Bronze, Tempest and Sovereign cannons. Battles and island expeditions earn salvage for the higher tiers. Rescue launches grant extra repairs in battle. Cargo cranes improve captain earnings, lookout platforms reduce encounter risk and diving bells recover extra salvage.
+- **Raid** challenges a merchant escort. At wanted level three, Crown patrols may intercept you. A pardon clears your record. Losing costs cargo and gold, and your ships survive.
+- **Quests → Bounty board** opens the Black Ledger. Track six named captains, earn gold and salvage and return for stronger opponents next season. Campaign battles take priority.
+- **The Kraken** can appear after 20 voyages or six bounties with at least three ships in your convoy. Each ordinary Direct crossing has a 2% chance. Cautious crossings avoid it. Prepare a lure on the Bounty board to guarantee the encounter for 5 salvage on your next eligible Direct crossing. The head becomes enraged at half health. Victory earns 6,000 gold and 12 salvage.
 
 ## Music and artwork
 
@@ -65,7 +92,7 @@ The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and 
 
 ## Development
 
-[engine.js](engine.js) and [world.js](world.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
+[engine.js](engine.js), [world.js](world.js), [company.js](company.js) and [naval.js](naval.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js), [action.js](action.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
 
 Run the following from the repository root with Node.js 22 and npm. Installing development dependencies and test browsers requires a connection.
 
@@ -82,6 +109,7 @@ npm run test:adventure
 BROWSER=firefox npm run test:adventure
 npm run test:mobile
 BROWSER=webkit npm run test:mobile
+node tests/motion.js
 ```
 
 The simulations include full campaigns from the original sloop and a separate 365-day, 60-ship scenario. Playwright opens local files with networking disabled. It exercises trades, guidance, music, quests, save transfers, combat, fleet orders and multiple viewport sizes. The touch suite also checks rotation, button visibility and narrow screens in emulated mobile browsers. Screenshots go to `test-results/`.

@@ -19,14 +19,19 @@ const licenses =
     .filter((x) => x.endsWith('LICENSE.txt'))
     .map((x) => read('assets/' + x))
     .join('\n')
-const css = read('style.css').replace(
-  /url\(["']?(assets\/[\w.-]+)["']?\)/g,
-  (_, file) => 'url(' + embed(file) + ')'
-)
+function style(file) {
+  return read(file).replace(
+    /url\(["']?(assets\/[\w.-]+)["']?\)/g,
+    (_, file) => 'url(' + embed(file) + ')'
+  )
+}
 const html = read('index.html')
   .replace(/src="(assets\/[\w-]+\.mp3)"/g, (_, file) => 'src="' + embed(file) + '"')
   .replace('assets/compass.svg', () => embed('assets/compass.svg'))
-  .replace(/<link rel="stylesheet" href="style.css"\s*\/?>/, () => '<style>' + css + '</style>')
+  .replace(
+    /<link rel="stylesheet" href="([\w.-]+\.css)"\s*\/?>/g,
+    (_, file) => '<style>' + style(file) + '</style>'
+  )
   .replace(/<script src="([^"]+)"><\/script>/g, (_, file) => '<script>' + read(file) + '</script>')
   .replace('</html>', () => '<!--\n' + licenses.replaceAll('--', '- -') + '\n-->\n</html>')
 if (html.includes('src="assets/') || html.includes('<script src=') || html.includes('url(assets/'))

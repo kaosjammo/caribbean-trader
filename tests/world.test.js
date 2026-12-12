@@ -127,5 +127,7 @@ test('morale and loyalty unlock crew and veteran benefits', () => {
   assert.ok(s.world.service.every((x) => x === 5))
   assert.ok(s.ships[0].miles >= 10)
   W.loyalty(s, 80)
-  assert.equal(W.power(s), 9)
+  assert.equal(W.crewBonus(s), 6)
+  assert.equal(G.F.strength(s.ships[0]), 7)
+  assert.equal(G.F.power(s), 12 + 7 + 6 + 6)
 })
