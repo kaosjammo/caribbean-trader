@@ -9,13 +9,24 @@ game = Path("dist/Caribbean Trader.html")
 archive = game.with_name(f"Caribbean-Trader-{label}.zip")
 guide = f"""CARIBBEAN TRADER  |  {label}
 
-Play on a computer
-------------------
-1. Save this ZIP to your computer and extract the files.
-2. Open Caribbean Trader.html in a desktop browser such as Chrome or Firefox.
+Play offline
+------------
+1. Save the ZIP and extract the files. On a phone, use the Files app.
+2. Open Caribbean Trader.html in a browser that runs local HTML games.
+   A file preview or a WhatsApp preview may only show a static page.
+   If your phone cannot run it, open the same file on a computer.
 3. Choose Story mode for Amara's guided campaign, Free play to start
    your own company, or Classic for the original campaign.
    No installation, account or internet connection is required.
+
+On a phone
+----------
+Tap the harbour signs to visit buildings. Tap the ship's wheel to plot
+a voyage. The gear opens settings, including Full screen where available.
+Tap goods in the market, then drag the slider or tap + and - to set
+the load. Review the total before you buy or sell. Tap the back arrow
+to retrace your steps, or the cross to return to the harbour.
+You can turn the phone sideways during a voyage.
 
 Your first voyage
 -----------------
@@ -40,7 +51,7 @@ Keep your progress
 Use the same browser and file location each time. Before switching
 computers, moving the game or upgrading from an older version, use
 Export save in the gear menu. Open the new game and choose Import save.
-Earlier saves open in Classic mode. To play the new story, keep a backup
+Saves from version 1.x open in Classic mode. To play the new story, keep a backup
 of your old save, start a new game and select Story mode.
 Avoid private browsing if you want your progress saved automatically.
 """

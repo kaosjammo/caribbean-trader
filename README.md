@@ -2,15 +2,27 @@
 
 Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 gold and a chart with a second coastline hidden under the ink. Follow Amara in search of her missing sister or build your own trading company across seven ports.
 
-![Port Royal on the first morning](docs/port-royal.jpg)
+![Caribbean Trader title screen](docs/title.jpg)
 
 ## Play offline
 
-Extract the ZIP and open **Caribbean Trader.html** in a desktop browser. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
+Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.0.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.1.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Earlier saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Version 2.0 saves retain their mode and version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+
+## Play on a phone
+
+![Title, harbour, market and voyage planning on a phone](docs/mobile.jpg)
+
+Tap the signs in the harbour to visit buildings. The ship’s wheel opens the chart. Choose a destination and check the forecast and supplies before tapping **Depart**. The ship, crew, quests and logbook sit along the bottom of the screen. Tap the current objective for the next step.
+
+In the market, tap an illustrated good and drag the quantity slider or tap **−** and **+**. Tap the number for exact entry. The price buttons show the total for your chosen load. At a quest destination, look for the delivery shortcut before selling your cargo.
+
+Use the back arrow to return to the previous screen or **×** to return to the harbour. The gear opens **Game menu**. Choose **Full screen** if available. Both portrait and landscape layouts work, and you can turn the phone mid-voyage.
+
+![Port Royal on the first morning](docs/port-royal.jpg)
 
 ## Choose your voyage
 
@@ -61,13 +73,15 @@ Run the following from the repository root with Node.js 22 and npm. Installing d
 npm ci
 npm test
 npm run build
-npx playwright install chromium firefox
+npx playwright install chromium firefox webkit
 npm run test:ui
 BROWSER=firefox npm run test:ui
 npm run test:guided
 BROWSER=firefox npm run test:guided
 npm run test:adventure
 BROWSER=firefox npm run test:adventure
+npm run test:mobile
+BROWSER=webkit npm run test:mobile
 ```
 
-The simulations include full campaigns from the original sloop and a separate 365-day, 60-ship scenario. Playwright opens local files with networking disabled. It exercises trades, guidance, music, quests, save transfers, combat, fleet orders and multiple viewport sizes. Screenshots go to `test-results/`.
+The simulations include full campaigns from the original sloop and a separate 365-day, 60-ship scenario. Playwright opens local files with networking disabled. It exercises trades, guidance, music, quests, save transfers, combat, fleet orders and multiple viewport sizes. The touch suite also checks rotation, button visibility and narrow screens in emulated mobile browsers. Screenshots go to `test-results/`.

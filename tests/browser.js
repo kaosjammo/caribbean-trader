@@ -40,9 +40,11 @@ async function test(browser, name) {
   const esc = () => p.keyboard.press('Escape')
   const open = () => p.locator('dialog').isVisible()
   await p.goto(pathToFileURL(path.resolve(name)).href)
+  await shot('title')
+  await click('dismiss')
   await shot('harbour')
   await click('market')
-  await p.getByLabel('Quantity').fill('24')
+  await p.getByLabel('Quantity', { exact: true }).fill('24')
   await click('buy')
   assert.equal((await read()).cargo[2], 24)
   await click('chart')
@@ -75,13 +77,11 @@ async function test(browser, name) {
   await click('replace')
   assert.equal((await read()).stage, 0)
   await click('settings')
-  await p
-    .locator('#import')
-    .setInputFiles({
-      name: 'broken.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from('{"version":1}'),
-    })
+  await p.locator('#import').setInputFiles({
+    name: 'broken.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"version":1}'),
+  })
   await p.getByText(/Invalid save file/).waitFor()
   assert.equal((await read()).stage, 0)
   await p.locator('#import').setInputFiles(await exported.path())

@@ -399,7 +399,7 @@ const Adventure = (() => {
   function objective() {
     if (tutorial.step() || (tutorial.fresh() && !s.dismissedLesson) || s.world.event != null) return ''
     const [sub, title, act, label] = goal()
-    return `<aside class="objective">${button(act, `<span><small>${sub}</small><strong>${title}</strong></span><em>${label} ›</em>`)}</aside>`
+    return `<aside class="objective">${button(act, `${s.world.mentor || act === 'tale' ? face(3) : art(act === 'tavern' ? 10 : 6)}<span><small>${sub}</small><strong>${title}</strong><em>${label} ›</em></span>`)}</aside>`
   }
   function advice() {
     const help = lesson()

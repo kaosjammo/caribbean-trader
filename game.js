@@ -114,27 +114,38 @@ function harbour() {
     w = G.forecast(s, s.port),
     flagship = s.ships[0]
   const early = s.world.mentor && !s.stats.voyages && !tutorial.step()
-  const stat = (i, n, label, act) =>
-    button(act, art(i) + `<span><b>${n}</b><small>${label}</small></span>`, 'stat')
-  const pin = (action, label, i) => button(action, art(i) + label, 'pin ' + action)
+  const compact = (n) =>
+    n >= 10000 ? n.toLocaleString('en-AU', { notation: 'compact', maximumFractionDigits: 1 }) : number(n)
+  const stat = (i, n, label, act, brief = n) =>
+    `<button data-do="${act}" class="stat" aria-label="${label} · ${n}">${art(i)}<span><b>${n}</b><b class="brief">${brief}</b><small>${label}</small></span></button>`
+  const pin = (action, label, i) =>
+    button(action, `<span>${art(i)}</span><b>${label}</b>`, 'pin ' + action)
   const nav = (act, label, i, badge = '') =>
     button(act, art(i) + label + (badge ? `<b class="badge">${badge}</b>` : ''), 'nav')
+  const quests = Number(s.stage < story.length && s.world.mode !== 'free') + Number(!!s.job)
+  const intro = tutorial.offer()
+  if (intro) {
+    game.innerHTML = intro
+    return
+  }
   game.innerHTML = `<header>
-    <div class="brand"><i></i>Caribbean Trader</div>
     <div class="stats">
-      ${stat(0, number(s.gold), 'Gold', 'market')}
-      ${stat(1, number(G.hold(s)) + ' / ' + number(G.total(s, 'space')), 'Cargo', 'market')}
-      ${stat(2, number(s.food), 'Provisions', 'supply')}
-      ${stat(3, 'Day ' + s.day, date(), 'log')}
+      ${stat(0, number(s.gold), 'Gold', 'market', compact(s.gold))}
+      ${stat(1, number(G.hold(s)) + ' / ' + number(G.total(s, 'space')), 'Cargo', 'market', G.hold(s) + '/' + G.total(s, 'space'))}
+      ${stat(2, number(s.food), 'Provisions', 'supply', compact(s.food))}
+      ${stat(3, 'Day ' + s.day, date(), 'log', 'Day ' + compact(s.day))}
     </div>
     <div class="tools">${speaker()}${tool('settings', 'Game menu', 'settings')}</div>
   </header>
   <section class="scene ${p[7]}" aria-label="Harbour">
-    <div class="location"><div class="island">${icon('anchor', 16)}${p[1]}</div><h1>${p[0]}</h1>
-      <div class="weather">${icon(weather[w][1], 22)}${weather[w][0]}${s.heat ? ' · Wanted ' + s.heat + '/10' : ''}</div>
+    <div class="location">
+      <div class="island">${icon('anchor', 16)}${p[1]}</div><h1>${p[0]}</h1>
+      <div class="weather">${icon(weather[w][1], 20)}${weather[w][0]}${s.heat ? ' · Wanted ' + s.heat + '/10' : ''}</div>
     </div>
-    ${early ? '' : pin('yard', 'Shipyard', 8) + pin('governor', 'Governor', 11)}${pin('market', 'Market', 9)}${pin('tavern', 'Tavern', 10)}
-    ${tutorial.offer()}${Adventure.objective()}
+    <div class="quay">
+      ${early ? '' : pin('yard', 'Shipyard', 8) + pin('governor', 'Governor', 11)}
+      ${pin('market', 'Market', 9)}${pin('tavern', 'Tavern', 10)}
+    </div>
     ${saved ? '' : '<div class="warning">Autosave unavailable. Export your save from the game menu.</div>'}
   </section>
   <footer>
@@ -142,51 +153,96 @@ function harbour() {
       'fleet',
       face(flagship.type) +
         `<span><b>${flagship.colour != null ? Adventure.pennant(flagship) : ''}${flagship.name}</b><small>${hulls[flagship.type].name} · ${G.total(s, 'hands')} crew</small>
-      <span class="hull">Hull ${bar(s.hp)} ${s.hp}%</span></span>`,
+        <span class="hull">Hull ${bar(s.hp, s.hp < 30)} ${s.hp}%</span></span>`,
       'flagship'
     )}
-    <nav>${early ? nav('supply', 'Supplies', 2) : nav('fleet', 'Fleet', 4) + nav('crew', 'Crew', 5)}${nav('quests', 'Quests', 6, campaignReady() || jobReady() ? '!' : (s.stage < story.length && s.world.mode !== 'free') || s.job ? Number(s.stage < story.length && s.world.mode !== 'free') + Number(!!s.job) : '')}${nav('log', 'Logbook', 7)}</nav>
-    ${button('chart', icon('ship-wheel', 36) + 'Set Sail', 'set-sail')}
+    <nav aria-label="Ship commands">
+      ${early ? nav('supply', 'Supplies', 2) + nav('tavern', 'Rumours', 10) : nav('fleet', 'Fleet', 4) + nav('crew', 'Crew', 5)}
+      ${button('chart', '<span>' + art(15) + '</span><b>Set sail</b>', 'set-sail')}
+      ${nav('quests', 'Quests', 6, campaignReady() || jobReady() ? '!' : quests || '')}
+      ${nav('log', 'Logbook', 7)}
+    </nav>
+    ${Adventure.objective()}
   </footer>`
 }
-function frame(title, body, cls = '', back = '') {
-  return `<div class="frame ${cls}"><div class="title">${back ? tool(back, 'Back', 'arrow-left') : ''}<h2 id="panel-title">${title}</h2>
-  ${cls === 'passage' ? '' : speaker()}${s.battle || cls === 'incident' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${Adventure.coaching()}${body}</div></div>`
+// Keep return points inside a single visit ashore. A voyage or save change
+// clears them so a back arrow can never reopen a spent reward or encounter.
+const trail = []
+const pageArt = {
+  market: 9,
+  supply: 2,
+  fleet: 4,
+  crew: 5,
+  tavern: 10,
+  quests: 6,
+  governor: 11,
+  yard: 8,
+  chart: 13,
+  log: 7,
+  tale: 6,
+  planner: 14,
+  outfit: 4,
+  route: 13,
+  battle: 4,
+  arrival: 8,
+  advice: 7,
+  record: 7,
+  jobs: 6,
+  company: 0,
+  branch: 9,
+  storage: 1,
+  survey: 13,
+}
+function frame(title, body, cls = '', back = '', foot = '') {
+  const parent = trail.length ? 'back' : back
+  const badge = pageArt[screen]
+  return `<div class="frame ${cls}" data-view="${screen}"><div class="title">
+  ${parent && !tutorial.step() && cls !== 'passage' ? tool(parent, 'Back', 'arrow-left') : badge == null ? '' : art(badge)}<h2 id="panel-title">${title}</h2>
+  ${cls === 'passage' ? '' : speaker()}${s.battle || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
 }
 function market() {
-  const price = G.quote(s, item),
-    held = s.cargo[item]
+  const held = s.cargo[item]
   const max = G.limit(s, item, true)
+  const available = Math.max(max, G.limit(s, item, false))
+  const delivery =
+    campaignReady() && (s.stage === 0 || s.stage === 3) && item === (s.stage === 0 ? 2 : 1)
   const top = ports
     .map((_, p) => [p, W.embargo(s, p, item) ? 0 : G.quote(s, item, p).sell])
     .sort((a, b) => b[1] - a[1])[0]
+  const banned = W.embargo(s, s.port, item)
+  const stepper = (act, label, id, disabled) =>
+    `<button data-do="${act}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(id)}</button>`
   return frame(
     'Market',
     `<div class="summary"><span>${port(s.port)} · ${G.free(s)} free spaces</span>${gold()}</div>
-    ${bulletin()}<div class="tradegrid"><div class="stock">
-      <div class="commodity heading"><span>Goods</span><span>Buy</span><span>Sell</span><span>Held</span></div>
+    ${delivery ? button('quests', icon('scroll-text', 20) + 'Deliver ' + (s.stage === 0 ? 4 : 16) + ' ' + good(item) + ' for ' + money(story[s.stage][3]) + ' before selling', 'delivery') : ''}
+    <div class="tradegrid"><div class="stock">
       ${goods
-        .map(([name, , id], i) => {
+        .map(([name], i) => {
           const q = G.quote(s, i)
-          return button(
-            'item ' + i,
-            `<span>${icon(id)} ${name}</span><span>${q.buy}</span><span>${q.sell}</span><span>${s.cargo[i]}</span>`,
-            'commodity ' + (i === item ? 'active' : '')
-          )
+          const banned = W.embargo(s, s.port, i)
+          return `<button data-do="item ${i}" class="commodity ${i === item ? 'active' : ''}" aria-pressed="${i === item}">
+          <i class="goods-art" style="background-position:${(i % 3) * 50}% ${i > 2 ? 100 : 0}%"></i>
+          <b>${name}</b>${s.cargo[i] ? `<em>${s.cargo[i]}<span class="sr"> aboard</span></em>` : ''}
+          <small>${banned ? 'Embargo' : `Buy ${q.buy} · Sell ${q.sell}`}</small></button>`
         })
         .join('')}
     </div><div class="order">
-      <h3>${goods[item][0]}</h3>
-      <p>${W.embargo(s, s.port, item) ? 'Embargo · ' : ''}${s.stock[s.port][item]} in stock · ${held} aboard${held ? ' at ' + (s.cost[item] / held).toFixed(1) + ' each' : ''}</p>
-      <div class="qty">${button('less', icon('minus'), ' ', qty <= 1)}
-      <input aria-label="Quantity" type="number" min="1" max="9999" value="${qty}">
-      ${button('more', icon('plus'), '', qty >= Math.max(held, max))}</div>
-      <div class="actions">${button('maxbuy', 'Max buy', 'link', !max)}${button('maxsell', 'Max sell', 'link', !held)}</div>
+      <div class="summary"><h3>${goods[item][0]}</h3><span>${s.stock[s.port][item]} in stock · ${held} aboard</span></div>
+      ${held ? `<small>Paid ${(s.cost[item] / held).toFixed(1)} each · ${banned ? 'Local trade banned' : (G.quote(s, item).sell * held >= s.cost[item] ? 'Gain ' : 'Loss ') + money(Math.abs(G.quote(s, item).sell * held - s.cost[item])) + ' on all'} </small>` : ''}
+      <div class="qty">${stepper('less', 'Decrease quantity', 'minus', qty <= 1)}
+      <input aria-label="Quantity" type="number" inputmode="numeric" min="1" max="9999" value="${qty}">
+      <input type="range" aria-label="Adjust cargo load" min="1" max="${Math.max(available, 1)}" value="${qty}" ${available < 2 ? 'disabled' : ''}>
+      ${stepper('more', 'Increase quantity', 'plus', qty >= available)}</div>
+      <div class="limits">${button('maxbuy', 'Max buy · ' + max, 'link', !max)}${button('maxsell', 'Max sell · ' + G.limit(s, item, false), 'link', !G.limit(s, item, false))}</div>
       <div id="prices">${tradeButtons()}</div>
-      <p class="hint">Best bid today · ${port(top[0])} pays ${top[1]} gold each. Prices change every three days.</p>
-    </div></div>
-    <div class="actions end">${button('planner', 'Compare ports')}${button('supply', 'Provisions')}${button('chart', 'Plan voyage ' + icon('arrow-right', 17), 'gold')}</div>`,
-    'wide'
+      <p class="hint">${banned ? 'Local embargo. ' : ''}Best bid today · ${port(top[0])} pays ${top[1]} each.</p>
+    </div></div>${bulletin()}`,
+    'wide exchange',
+    '',
+    button('planner', 'Compare ports') +
+      button('supply', 'Supplies') +
+      button('chart', 'Plan voyage ' + icon('arrow-right', 17), 'gold')
   )
 }
 function tradeButtons() {
@@ -195,7 +251,7 @@ function tradeButtons() {
       const q = G.quote(s, item)
       return button(
         buy ? 'buy' : 'sell',
-        (buy ? 'Buy' : 'Sell') + ' for ' + money(qty * (buy ? q.buy : q.sell)),
+        `${buy ? 'Buy' : 'Sell'} ${qty} · ${money(qty * (buy ? q.buy : q.sell))}`,
         buy ? 'gold' : '',
         qty < 1 || qty > G.limit(s, item, buy)
       )
@@ -333,7 +389,7 @@ function chart() {
         ? 'Repair your hull before sailing.'
         : ''
   const options = [
-    ['trade', 'Trade'],
+    ['trade', 'Direct'],
     ['safe', 'Cautious'],
     ['raid', 'Raid'],
   ]
@@ -342,54 +398,64 @@ function chart() {
     `<div class="voyage">
     <div><div class="map">${Adventure.islands()}<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${a[2]} ${a[3]} L${b[2]} ${b[3]}" fill="none" stroke="#7c251f" stroke-width=".64" stroke-dasharray="1.3 1"/></svg>
       ${ports.map((p, i) => `<button class="marker ${i === s.port ? 'here' : i === target ? 'chosen' : ''}" style="left:${p[2]}%;top:${p[3]}%" data-do="dest ${i}" ${i === s.port ? 'disabled' : ''}>${i === s.port ? icon('anchor', 14) : ''}${p[0]}</button>`).join('')}</div>
-      <div class="summary">${port(s.port)} ${icon('arrow-right', 16)} ${port(target)} ${gold()}</div>
-      <p>${port(target)} exports ${good(b[4])} and pays well for ${good(b[5])}.${goodsHere.length ? ' Current bids for your cargo · ' + goodsHere.join(', ') + '.' : ' Your hold is empty.'}</p>
-      <div class="actions">${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day')}${button('planner', 'Compare cargo')}</div>
-    </div><div class="plan"><h3>${port(target)}</h3>
+      <div class="summary"><b>${port(target)}</b>${gold()}</div>
+      <div class="cargo-note">Exports ${good(b[4])} · Wants ${good(b[5])}${goodsHere.length ? ' · Current bids · ' + goodsHere.join(', ') : ' · Empty hold'}</div>
+    </div><div class="plan">
       <div class="modes">${options.map(([k, name]) => button('mode ' + k, name, k === mode ? 'active' : '')).join('')}</div>
-      ${row(icon(w[1], 17) + ' ' + w[0], plural(t.days, 'day'))}
+      ${row(icon(w[1], 17) + ' ' + w[0], plural(t.days, 'day') + ' · Day ' + (s.day + t.days))}
       ${row('Hull · ' + s.hp + '%', t.damage ? '−' + t.damage + ' in weather' : 'No storm loss')}
       ${row('Provisions · ' + s.food + ' aboard', t.food + ' needed')}
       ${row('Encounter risk', t.risk + '%')}
       ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.convoy && mode === 'raid' ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
-      <p>${t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort for loot. Raises your wanted level by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'Take the direct route. Pirates or patrols may intercept you.'}</p>
-      <strong>${stop || (t.bill ? 'Buy missing supplies for ' + money(t.bill) : 'Fully provisioned')}</strong>
-      ${button('sail', icon('ship-wheel') + ' Depart for ' + port(target), 'gold depart', !!stop)}
+      <p>${t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
+      <div class="chart-tools">${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day')}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
     </div></div>`,
-    'chart'
+    'chart',
+    '',
+    `<span>${stop || (t.bill ? 'Restock for ' + money(t.bill) : 'Fully provisioned')}</span>${button('sail', icon('ship-wheel', 23) + ' Depart for ' + port(target), 'gold depart', !!stop)}`
   )
 }
 function battle() {
   const b = s.battle
+  const damage = 12 + W.power(s) + G.total(s, 'power') + (G.has(s, 3) ? 6 : 0) + b.focus
   return frame(
     b.name,
     `<div class="encounter"><div><b>${s.ships[0].name} · ${s.hp}%</b>${bar(s.hp)}</div><div><b>${b.name} · ${b.hp}</b>${bar((b.hp / b.max) * 100, true)}</div></div>
     <div class="summary">Round ${b.round} · ${port(b.trip.to)} <strong>${['Steady advance', 'Heavy assault', 'Regrouping'][G.intent(b)]}</strong></div>
     ${s.world.mentor ? '<div class="inset">Amara · ' + (s.hp < 22 ? 'We’re badly damaged. Consider escaping.' : G.intent(b) === 1 ? 'They’re preparing a heavy assault. Brace now.' : 'Press the attack while they’re exposed.') + '</div>' : ''}
     <p aria-live="polite">${b.record}</p>
-    <p>Press to deal ${12 + W.power(s) + G.total(s, 'power') + (G.has(s, 3) ? 6 : 0) + b.focus}–${17 + W.power(s) + G.total(s, 'power') + (G.has(s, 3) ? 6 : 0) + b.focus} damage. Brace cuts incoming damage by 85% and builds up to 28 bonus damage.</p>
-    <div class="actions">${button('turn press', 'Press attack', 'gold')}${button('turn brace', 'Brace')}${button('turn flee', 'Escape · ' + G.escapeChance(s) + '%')}${button('turn yield', 'Surrender')}</div>
-    <small>Surrender costs up to 90 gold and a quarter of each good, rounded up. Defeat costs up to 200 gold and half of each good.</small>`,
-    'battle'
+    <small>Bracing builds up to 28 bonus damage. Surrender costs up to 90 gold and a quarter of each good, rounded up. Defeat costs up to 200 gold and half of each good.</small>`,
+    'battle',
+    '',
+    button('turn press', `Press attack<small>${damage}–${damage + 5} damage</small>`, 'gold') +
+      button('turn brace', `Brace<small>85% less damage</small>`) +
+      button('turn flee', 'Escape · ' + G.escapeChance(s) + '%') +
+      button('turn yield', 'Surrender')
   )
 }
 function arrival() {
   const { title, detail, trip: t } = s.report
   return frame(
     title,
-    `<h3>${port(s.port)} · Day ${s.day}</h3>
+    `<div class="landfall ${ports[s.port][7]}"><h3>${port(s.port)} · Day ${s.day}</h3></div>
     <p>${detail}</p>
     ${row(weather[t.w][0] + ' · ' + plural(t.days, 'day'), t.food + ' provisions used')}
     ${row('Hull remaining', s.hp + '%')}
     ${t.earnings ? row('Captain earnings', money(t.earnings)) : ''}
-    <div class="actions end">${button('close', 'Go ashore')}${campaignReady() || jobReady() ? button('quests', 'Collect rewards', 'gold') : button('market', 'Visit market', 'gold')}</div>`
+    `,
+    '',
+    '',
+    button('close', 'Go ashore') +
+      (campaignReady() || jobReady()
+        ? button('quests', 'Collect rewards', 'gold')
+        : button('market', 'Visit market', 'gold'))
   )
 }
 function settings() {
   return frame(
     'Game menu',
     `<h3>${s.ships[0].name} · Day ${s.day}</h3><p>${saved ? 'Progress saves automatically in this browser.' : 'Local saves are unavailable.'} Export a copy before moving the game or clearing browser data.</p>
-    <div class="actions">${button('export', icon('download') + ' Export save')}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}</div>
+    <div class="actions">${button('export', icon('download') + ' Export save')}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}${document.fullscreenEnabled ? button('fullscreen', document.fullscreenElement ? 'Exit full screen' : 'Full screen') : ''}</div>
     <h3>Audio</h3>
     <small>The Sea Wren · Harbour theme &nbsp; / &nbsp; Black Reef · Battle theme</small>
     <div class="audio-controls">
@@ -434,10 +500,20 @@ const views = {
 }
 function draw(next = '', message = '') {
   const old = screen
+  const choosingOrder = panel.querySelector('[data-view=route] details')?.open
   const focus = document.activeElement?.dataset.do
   const scroll = panel.querySelector('.body')?.scrollTop || 0
   screen = s.battle ? 'battle' : s.world.event !== null ? 'incident' : next
 
+  let returning
+  if (!screen || tutorial.step() || ['arrival', 'battle', 'incident', 'reset'].includes(screen))
+    trail.length = 0
+  else if (old !== screen) {
+    const found = trail.findIndex((v) => v.page === screen)
+    if (found !== -1) returning = trail.splice(found)[0]
+    else if (old && !['arrival', 'battle', 'incident', 'reset', 'route'].includes(old))
+      trail.push({ page: old, scroll, focus })
+  }
   if (!panel.open && screen) lastFocus = focus
   document.body.append(document.querySelector('#toast'))
   harbour()
@@ -446,13 +522,19 @@ function draw(next = '', message = '') {
     if (!panel.open) panel.showModal()
     const body = panel.querySelector('.body')
     const prior =
-      old === screen &&
-      focus &&
-      [...panel.querySelectorAll('button')].find((b) => b.dataset.do === focus && !b.disabled)
+      (old === screen || returning) &&
+      (returning?.focus || focus) &&
+      [...panel.querySelectorAll('button')].find(
+        (b) => b.dataset.do === (returning?.focus || focus) && !b.disabled
+      )
     ;(prior || panel.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true })
-    if (screen === 'route' && old === screen && ['style', 'order'].includes(focus?.split(' ')[0]))
+    if (
+      screen === 'route' &&
+      old === screen &&
+      (focus?.startsWith('style ') || focus?.startsWith('order ') || choosingOrder)
+    )
       body.querySelector('details').open = true
-    body.scrollTop = old === screen ? scroll : 0
+    body.scrollTop = old === screen ? scroll : returning?.scroll || 0
   } else {
     panel.close()
     panel.replaceChildren()
@@ -534,6 +616,16 @@ function action(command) {
     if (act === 'route') selected = i
   } else
     switch (act) {
+      case 'fullscreen':
+        ;(document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen()
+        ).catch(() => note('Full screen is unavailable in this browser.'))
+        return
+      case 'back':
+        next = trail.at(-1)?.page || ''
+        if (next === 'tavern') W.listen(s)
+        break
       case 'close':
         next = ''
         break
@@ -666,6 +758,7 @@ function action(command) {
         file.click()
         return
       case 'replace':
+        trail.length = 0
         s = pending || G.start()
         pending = null
         target = 1
@@ -690,7 +783,24 @@ function action(command) {
     return
   }
   draw(next, msg)
+  if (act === 'turn' && s.battle && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const scene = panel.querySelector('.encounter')
+    scene.animate(
+      arg === 'brace'
+        ? [{ filter: 'brightness(1.4)' }, { filter: 'brightness(1)' }]
+        : [
+            { transform: 'translateX(-3px)', filter: 'brightness(1.6)' },
+            { transform: 'translateX(2px)' },
+            { transform: 'none', filter: 'brightness(1)' },
+          ],
+      { duration: 300 }
+    )
+  }
 }
+document.addEventListener('fullscreenchange', () => {
+  const toggle = panel.querySelector('[data-do=fullscreen]')
+  if (toggle) toggle.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
+})
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-do]')
   if (button && !button.disabled) action(button.dataset.do)
@@ -707,9 +817,16 @@ panel.addEventListener('input', (e) => {
     save()
     return
   }
-  if (e.target.type !== 'number') return
+  if (!e.target.closest('.qty')) return
   const value = e.target.valueAsNumber
   qty = Number.isInteger(value) && value >= 1 && value <= 9999 ? value : 0
+  const linked = panel.querySelector(
+    e.target.type === 'number' ? '.qty input[type=range]' : '.qty input[type=number]'
+  )
+  linked.value = qty
+  panel.querySelector('[data-do=less]').disabled = qty <= 1
+  panel.querySelector('[data-do=more]').disabled =
+    qty >= Math.max(G.limit(s, item, false), G.limit(s, item, true))
   panel.querySelector('#prices').innerHTML = tradeButtons()
 })
 file.addEventListener('change', async () => {

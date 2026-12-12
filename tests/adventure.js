@@ -69,7 +69,7 @@ async function run(browser, name) {
   await esc()
   await click('advice')
   await click('cargo 2')
-  assert.equal(await p.getByLabel('Quantity').inputValue(), '4')
+  assert.equal(await p.getByLabel('Quantity', { exact: true }).inputValue(), '4')
   await load(G.start(413))
   await click('story')
   await shot('story')

@@ -122,9 +122,19 @@ const tutorial = (() => {
   }
   function offer() {
     if (!fresh() || step() || s.dismissedLesson) return ''
-    return `<aside class="welcome"><div>${face(3)}<span><strong>The Free Sea</strong>Help Amara find her missing sister.</span></div>
-      <div>${button('story', 'Story mode', 'lesson-start')}${button('free', 'Free play')}</div>
-      <div class="start-options">${button('tutorial', 'Start tutorial')}${button('dismiss', 'Classic')}</div></aside>`
+    return `<section class="opening">
+      <div class="tools">${speaker()}${tool('settings', 'Game menu', 'settings')}</div>
+      <div class="masthead">
+        <div class="ornament"><i></i></div>
+        <h1>Caribbean <span>Trader</span></h1>
+        <div class="year">West Indies &nbsp; ◆ &nbsp; 1690</div>
+        <div class="paths">
+        ${button('story', art(6) + '<span>Story mode<small>Follow Amara’s voyage</small></span>' + icon('chevron-right'), 'begin')}
+        ${button('free', art(13) + '<span>Free play<small>Build your own fleet</small></span>' + icon('chevron-right'), 'begin')}
+        <div class="options">${button('tutorial', icon('book-open', 17) + 'Start tutorial')}${button('dismiss', 'Classic')}</div>
+        </div>
+      </div>
+    </section>`
   }
   function begin() {
     if (!fresh() || s.world.mode !== 'classic') {
