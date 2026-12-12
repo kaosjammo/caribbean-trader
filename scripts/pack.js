@@ -11,11 +11,14 @@ function embed(file) {
   const data = fs.readFileSync(file).toString('base64')
   return 'data:' + types[path.extname(file)] + ';base64,' + data
 }
-const licenses = fs
-  .readdirSync('assets')
-  .filter((x) => x.endsWith('LICENSE.txt'))
-  .map((x) => read('assets/' + x))
-  .join('\n')
+const licenses =
+  read('SEA-SONGS.txt') +
+  '\n' +
+  fs
+    .readdirSync('assets')
+    .filter((x) => x.endsWith('LICENSE.txt'))
+    .map((x) => read('assets/' + x))
+    .join('\n')
 const css = read('style.css').replace(
   /url\(["']?(assets\/[\w.-]+)["']?\)/g,
   (_, file) => 'url(' + embed(file) + ')'

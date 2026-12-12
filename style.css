@@ -1282,3 +1282,324 @@ h3 {
 .audio-controls {
   margin-top: 10px;
 }
+/* The next decision stays on the waterfront. Detailed reports live inside the port screens. */
+.welcome .start-options {
+  border-top: 1px solid #bf9e646b;
+  padding-top: 6px;
+  justify-content: space-between;
+  color: var(--gold);
+}
+.welcome .start-options button {
+  font-size: 15px;
+  padding: 3px;
+}
+.scene .welcome {
+  bottom: 3%;
+  width: 340px;
+  gap: 9px;
+}
+.scene:has(.welcome) .market {
+  left: 64%;
+  top: 54%;
+}
+.objective {
+  position: absolute;
+  right: var(--edge);
+  bottom: 4%;
+  max-width: 94%;
+  border-radius: 6px;
+  border: 1px solid var(--gold);
+  background: linear-gradient(125deg, #153845fa, #071925fa);
+  box-shadow: 0 2px 12px #0009;
+}
+.objective button {
+  padding: 12px 17px;
+  gap: 20px;
+  text-align: left;
+  max-width: 100%;
+}
+.objective small {
+  color: var(--gold);
+  margin: 0 0 2px;
+}
+.objective strong {
+  font-weight: 600;
+}
+.objective em {
+  font-style: normal;
+  color: var(--gold);
+  white-space: nowrap;
+  font-weight: 650;
+}
+.identity,
+.transfer,
+.destinations,
+.price-table > div,
+.decisions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.destinations,
+.identity {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.identity label {
+  flex: 1;
+  font-size: 15px;
+  color: var(--dim);
+}
+.identity input,
+.identity select {
+  display: block;
+  width: 100%;
+  min-width: 120px;
+  max-width: 220px;
+  padding: 8px;
+  height: 41px;
+  background: #091b27;
+  border: 1px solid #648089;
+  border-radius: 4px;
+  color: var(--ivory);
+  font: inherit;
+}
+.identity button {
+  align-self: flex-end;
+}
+.decisions {
+  align-items: stretch;
+  margin: 20px 0 10px;
+}
+.body .decisions button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 18px;
+  color: var(--gold);
+  padding: 16px;
+}
+.decisions small {
+  font-size: 15px;
+}
+details,
+.songs {
+  margin-top: 18px;
+  border-top: 1px solid #bf9e646b;
+  padding: 12px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--gold);
+}
+.lead small {
+  margin-bottom: 4px;
+  color: var(--gold);
+}
+.lead button {
+  font-size: 15px;
+}
+.price-table > div {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(4, 1fr);
+  border-bottom: 1px solid #a9b7ac40;
+  text-align: right;
+  padding: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+.price-table > div > *:first-child {
+  text-align: left;
+}
+.price-table button {
+  justify-self: end;
+}
+.price-table > div:first-child {
+  font-size: 15px;
+  color: var(--dim);
+}
+.positive {
+  color: #9aebbf;
+}
+.negative {
+  color: #ffb497;
+}
+.colours {
+  display: inline-block;
+  vertical-align: middle;
+}
+.colours svg {
+  fill: currentColor;
+  stroke: var(--ivory);
+  stroke-width: 1.1;
+}
+.colour-0 {
+  color: #bd3325;
+}
+.colour-1 {
+  color: #158dd1;
+}
+.colour-2 {
+  color: #149665;
+}
+.colour-3 {
+  color: #db9d2c;
+}
+.sea-strip {
+  height: 130px;
+}
+.flagship b {
+  overflow-wrap: anywhere;
+}
+.flagship > span {
+  max-width: 18vw;
+}
+.flagship b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.person h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .scene:has(.welcome) .market {
+    left: 54%;
+    top: 52%;
+  }
+  .scene .welcome {
+    bottom: 10px;
+  }
+  .flagship > span {
+    max-width: 25vw;
+  }
+}
+@media (max-width: 680px) {
+  .scene .welcome {
+    bottom: 4px;
+    max-width: 95%;
+    gap: 5px;
+  }
+  .scene:has(.welcome) .market {
+    left: 47%;
+    top: 57%;
+  }
+  .scene:has(.welcome) .tavern {
+    top: 44%;
+  }
+  .objective {
+    bottom: 8px;
+    right: 50%;
+    translate: 50% 0;
+    width: 94%;
+    font-size: 15px;
+  }
+  .objective button {
+    width: 100%;
+    padding: 8px 11px;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .objective small {
+    font-size: 13px;
+  }
+  .scene:has(.objective) .market {
+    top: 61%;
+  }
+  .decisions {
+    flex-direction: column;
+  }
+  .price-table > div {
+    gap: 3px;
+    font-size: 14px;
+    grid-template-columns: 1.1fr 0.7fr 0.93fr 1fr 1.1fr;
+  }
+  .price-table > div:first-child {
+    font-size: 13px;
+  }
+  .price-table button {
+    font-size: 13px;
+  }
+  .flagship > span {
+    max-width: 44vw;
+  }
+  .lead button {
+    padding: 6px;
+  }
+}
+@media (max-height: 600px) and (min-width: 681px) {
+  .scene .welcome {
+    left: auto;
+    right: 12px;
+    bottom: 4px;
+  }
+  .scene:has(.welcome) .market {
+    left: 48%;
+    top: 60%;
+  }
+  .scene:has(.welcome) .tavern {
+    top: 30%;
+  }
+  .scene:has(.welcome) .governor {
+    left: 64%;
+  }
+}
+.story-art {
+  width: 100%;
+  aspect-ratio: 2.02;
+  background-image: url(assets/free-sea.webp);
+  background-size: 201% auto;
+  border-radius: 5px;
+  border: 1px solid #c59953;
+}
+.story-head {
+  margin-top: 12px;
+}
+.story-head h3 {
+  font-size: 24px;
+  margin-top: 4px;
+}
+.story-head small,
+.mentor-tip b {
+  color: var(--gold);
+}
+.mentor-tip {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--brass);
+  background: #06182185;
+  font-size: 16px;
+}
+.mentor-tip b {
+  margin-right: 6px;
+}
+.storyframe .body p {
+  margin: 10px 0;
+}
+.storyframe .decisions button {
+  padding: 12px;
+  font-size: 17px;
+}
+.storyframe .decisions {
+  margin: 12px 0 3px;
+}
+.storyframe .body {
+  padding: 16px 20px;
+}
+@media (min-width: 681px) and (max-height: 820px) {
+  .storyframe .story-art {
+    aspect-ratio: 2.6;
+  }
+  .storyframe .body {
+    padding: 14px 20px;
+  }
+}
+.body .marker.discovery {
+  background: #654321;
+  color: #ffe39c;
+  z-index: 1;
+  padding: 5px;
+  min-height: 26px;
+  border-radius: 50%;
+}

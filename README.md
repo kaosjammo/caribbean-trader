@@ -1,41 +1,61 @@
 # Caribbean Trader
 
-Take command of the *Sea Wren* in Port Royal in 1690. Start with six sailors and 850 gold, earn a charter across seven ports and build a trading company of up to 60 ships.
+Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 gold and a chart with a second coastline hidden under the ink. Follow Amara in search of her missing sister or build your own trading company across seven ports.
 
 ![Port Royal on the first morning](docs/port-royal.jpg)
 
 ## Play offline
 
-Download and extract the repository, then open [index.html](index.html) in a desktop browser. Keep the files together. The game runs directly from disk with no installation, account or internet connection.
+Extract the ZIP and open **Caribbean Trader.html** in a desktop browser. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-To make a single portable copy, run `node scripts/pack.js` from the project folder with Node.js 22. Open or copy `dist/Caribbean Trader.html`. This file includes the artwork, scripts, fonts and music. To bundle the game and a quick start guide into a ZIP, run `npm run share` with Python 3.9 or later available.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.0.zip`.
 
-Progress saves in the current browser after each action, including each round of battle. Browser storage for local files can depend on the path and profile. Use **Game menu → Export save** before moving the game, switching browsers or clearing local data. Use **Import save** to restore a copy. Avoid opening the same save in two tabs at once.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Earlier saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
-## Your first voyage
+## Choose your voyage
 
-Choose **Start tutorial** in Port Royal and follow Amara’s highlighted controls. The lesson saves as you play, and you keep your earnings even if you leave early. Choose **Skip** to explore on your own. Once your campaign is under way, **Game menu → Practise your first voyage** replays the lesson without changing your save.
+- **Story mode** opens *The Free Sea*. Your choices in seven illustrated chapters affect your crew, rewards and relationships with the ports. They lead to three possible endings. You can keep sailing after the final chapter.
+- **Free play** lets you choose a career and sail without campaign battles or story objectives. Freight, side jobs and chance encounters remain available.
+- **Start tutorial** highlights each control on a practice run to Havana. Starting from a fresh game keeps your earnings and continues with Amara’s longer lessons in Classic. On an existing voyage, **Game menu → Practise your first voyage** protects your current save.
+- **Classic** starts the original campaign with the expanded trading systems.
 
-Music begins with your first action. The speaker mutes all audio. The gear menu lets you adjust the music volume and switch sound effects on or off separately.
+![Amara examines the chart in the opening chapter](docs/story.jpg)
 
-1. Open **Market** in Port Royal, choose **Rum**, then **Max buy** and **Buy**. The market lists today’s best bid. Prices change every three days, and a regional event shifts demand every six days.
-2. Choose **Plan voyage** and select **Havana**. Check the forecast, encounter risk and supplies. The cautious route takes two extra days and reduces risk. Departure automatically buys missing provisions if you have enough gold.
-3. In Havana, open **Quests** and turn in four casks before selling the rest. Campaign quests stay active until completed. Optional contracts have a deadline and pay only when you deliver the cargo.
-4. Hire a navigator at the **Tavern**. If you run short of gold, work at the docks for a day to earn gold, provisions and repairs.
+## Your first trade
+
+In Story mode, make your first decision and choose **Ask Amara**. Her ten lessons follow your progress from reading a tip to earning money through a hired captain. You can pause them or read the syllabus in the game menu.
+
+1. Visit the **Tavern**. A festival in Havana is driving up the price of rum until day six. Choose **Plan trade** and compare arrival dates. The pilot still wants four casks after the festival ends.
+2. Choose **Cautious** and select the rum load. Confirm the quantity and buy at the market. Leave enough gold for provisions. The planner allows for the cost of restocking.
+3. Choose **Plan voyage**, check Havana and the forecast, then depart. Missing provisions are bought on departure if you can afford them.
+4. In Havana, open **Quests** and deliver four casks before selling any surplus. Hire Amara at the tavern and plan a trade to Nassau. If money runs short, a day of dock work earns gold, supplies and repairs.
+
+## Find a buyer
+
+**Logbook → Rumour book** keeps your recent tips, including sources and expiry dates. Buy a round for a private lead. A confirmed report describes conditions when it was heard. Prices, bans and weather can change before you reach port. The planner marks estimated bids with ≈. Hire Tomás or recruit an informant at the destination for better information.
+
+Try **Tavern → Side jobs** to race the Marlin Line, meet the chartmaker or smuggle silk. Gather chart fragments to reveal expedition sites. Sea encounters can change your plans, cost supplies or reveal new leads.
 
 ## Build a company
 
-- Buy sloops, brigs and galleons at the **Shipyard**. Convoy ships share hull condition and add cargo space, crew and battle strength. Repairs restore the whole convoy.
-- Choose **Fleet → Trade route** for a spare ship. A captain charges 180 gold and uses a refundable cargo bond. The ship leaves the convoy and trades in both directions, choosing goods on each leg. Recall the ship to recover the bond and cancel the current run.
-- Time advances only when you sail, work or wait. Captains settle their trades on arrival and report earnings in the **Logbook**. Closing the game pauses time.
+- Buy sloops, brigs and galleons at the **Shipyard**. Your convoy shares hull condition and can grow to 60 ships. Rename vessels, choose pennant colours and fit upgrades. Ships become veterans after ten crossings. Officers gain loyalty bonuses after five voyages together.
+- Choose **Fleet → Trade route** for a spare ship. A captain charges 180 gold and uses a refundable cargo bond. Choose a captain’s speciality and either automatic or fixed cargo. Recall the ship to return the bond and cancel its current run.
+- Open **Logbook → Company** to change career, check rival activity and faction relations, or open a warehouse, plantation or trading house. Check for blockades before committing cargo. Time advances through actions such as sailing, working and waiting. Closing the game pauses time.
 - **Raid** challenges a merchant escort. At wanted level three, Crown patrols may intercept you. A pardon clears your record. In battle, watch the opponent’s next move. Bracing reduces damage and strengthens your next attack. Losing costs cargo and gold but leaves a way to rebuild.
-- Complete the seven chapters of *The Free Sea* and keep playing in the open-ended trading game.
+
+## Music and artwork
+
+Choose **Tavern → Sea songs** to hear *Drunken Sailor* or *Wellerman*, or select **Both songs** to alternate them. The battle theme takes over during encounters. Use the speaker to mute all audio or the game menu to adjust music and effects independently. [Sea song credits](SEA-SONGS.txt) include the performers, sources and recording details.
+
+The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and [Black Reef](assets/black-reef.mp3) in battle. To regenerate these instrumentals, run `python3 scripts/score.py` with NumPy and FFmpeg installed.
+
+[Artwork notes](ART.md) record the built-in image generation prompts and asset paths. [Cinzel](assets/cinzel-LICENSE.txt) and [Source Sans 3](assets/source-sans-3-LICENSE.txt) are bundled under the SIL Open Font Licence. The [Lucide licence](assets/lucide-LICENSE.txt) covers the line icons. Run `node scripts/icons.js` to regenerate the icon subset after changing the selection.
 
 ## Development
 
-Game rules live in [engine.js](engine.js). The interface and save handling live in [game.js](game.js). The chart is fictional and distances and travel times are game abstractions.
+[engine.js](engine.js) and [world.js](world.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
 
-Run the following from the repository root with Node.js 22 and npm. Only the browser test setup and development dependencies need downloads.
+Run the following from the repository root with Node.js 22 and npm. Installing development dependencies and test browsers requires a connection.
 
 ```sh
 npm ci
@@ -46,12 +66,8 @@ npm run test:ui
 BROWSER=firefox npm run test:ui
 npm run test:guided
 BROWSER=firefox npm run test:guided
+npm run test:adventure
+BROWSER=firefox npm run test:adventure
 ```
 
-The simulation tests include a complete campaign starting from the original sloop and a separate 365-day, 60-ship scenario. The Playwright suite opens the source and portable versions from disk with networking disabled. It exercises trades, quests, save transfers, combat, fleet orders and multiple viewport sizes. Screenshots go to `test-results/`.
-
-## Artwork and credits
-
-The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and [Black Reef](assets/black-reef.mp3) in battle. The recordings ship with the game. To regenerate them, run `python3 scripts/score.py` with NumPy and FFmpeg installed.
-
-[Artwork notes](ART.md) record the built-in image generation prompts and asset paths. [Cinzel](assets/cinzel-LICENSE.txt) and [Source Sans 3](assets/source-sans-3-LICENSE.txt) are bundled under the SIL Open Font Licence. The [Lucide licence](assets/lucide-LICENSE.txt) covers the line icons. Run `node scripts/icons.js` to regenerate the icon subset after changing the selection.
+The simulations include full campaigns from the original sloop and a separate 365-day, 60-ship scenario. Playwright opens local files with networking disabled. It exercises trades, guidance, music, quests, save transfers, combat, fleet orders and multiple viewport sizes. Screenshots go to `test-results/`.

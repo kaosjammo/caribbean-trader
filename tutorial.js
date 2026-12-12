@@ -102,7 +102,7 @@ const tutorial = (() => {
       'crew',
       'finish',
       'You have the helm',
-      'Next, sail to Nassau and check Quests. When you own a second ship, open Fleet to hire a captain and set up a trade route.',
+      'I’ll stay with you for the next voyages. Ask me in the harbour for help with Nassau, battles, refits and captains.',
     ],
   ]
   function step() {
@@ -122,11 +122,12 @@ const tutorial = (() => {
   }
   function offer() {
     if (!fresh() || step() || s.dismissedLesson) return ''
-    return `<aside class="welcome"><div>${face(3)}<span><strong>Your first voyage</strong>Learn to trade with Amara Reid.</span></div>
-      <div>${button('tutorial', 'Start tutorial', 'lesson-start')}${button('dismiss', 'Skip')}</div></aside>`
+    return `<aside class="welcome"><div>${face(3)}<span><strong>The Free Sea</strong>Help Amara find her missing sister.</span></div>
+      <div>${button('story', 'Story mode', 'lesson-start')}${button('free', 'Free play')}</div>
+      <div class="start-options">${button('tutorial', 'Start tutorial')}${button('dismiss', 'Classic')}</div></aside>`
   }
   function begin() {
-    if (!fresh()) {
+    if (!fresh() || s.world.mode !== 'classic') {
       practiceSave = s
       s = G.start()
     }
@@ -151,6 +152,10 @@ const tutorial = (() => {
   function end() {
     if (practiceSave) s = practiceSave
     else {
+      if (s.lesson === steps.length - 1) {
+        s.world.mentor = true
+        s.world.training = 4
+      }
       delete s.lesson
       s.dismissedLesson = true
     }

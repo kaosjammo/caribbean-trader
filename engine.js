@@ -116,6 +116,7 @@ const Trader = (() => {
   function start(seed = Date.now() >>> 0) {
     return {
       version: 1,
+      world: W.init(),
       seed,
       day: 1,
       port: 0,
@@ -146,7 +147,8 @@ const Trader = (() => {
   const sum = (list) => list.reduce((a, b) => a + b, 0)
   const hold = (s) => sum(s.cargo)
   const convoy = (s) => s.ships.filter((b) => !b.route)
-  const total = (s, key) => sum(convoy(s).map((b) => hulls[b.type][key]))
+  const total = (s, key) =>
+    sum(convoy(s).map((b) => (key === 'space' ? W.capacity(b) : hulls[b.type][key])))
   const has = (s, i) => s.staff.includes(i)
   const free = (s) => total(s, 'space') - hold(s)
   const leg = (a, b) =>
@@ -186,10 +188,22 @@ const Trader = (() => {
     const demand = ports[p][5] === i ? 1.46 : ports[p][4] === i ? 0.67 : 1
     const event = news(s)
     const surge = event.p === p && event.item === i ? 1.28 : 1
-    const price = goods[i][1] * demand * surge * (1 + 0.12 * Math.sin(cycle * 2.7 + p * 4 + i * 7))
-    return { buy: Math.ceil(price * 1.05), sell: Math.floor(price * (has(s, 2) && !auto ? 1.02 : 0.95)) }
+    const price =
+      goods[i][1] *
+      demand *
+      surge *
+      W.factors(s, p, i) *
+      (1 + 0.12 * Math.sin(cycle * 2.7 + p * 4 + i * 7))
+    const premium = auto ? 0 : s.world.career === 0 ? 0.02 : 0
+    const rep = s.world.standing[p]
+    const standing = rep >= 5 ? 0.01 : rep <= -5 ? -0.04 : 0
+    return {
+      buy: Math.ceil(price * 1.05),
+      sell: Math.floor(price * Math.min(1.05, (has(s, 2) && !auto ? 1.02 : 0.95) + premium + standing)),
+    }
   }
   function limit(s, i, buy) {
+    if (W.embargo(s, s.port, i)) return 0
     return buy ? Math.min(free(s), s.stock[s.port][i], Math.floor(s.gold / quote(s, i).buy)) : s.cargo[i]
   }
   function remove(s, i, n) {
@@ -239,7 +253,7 @@ const Trader = (() => {
   }
   // Captains trade with independent wholesalers. A bond finances each trip.
   // All expenses and losses come out of that run, never out of the player's purse.
-  const bond = (b) => hulls[b.type].space * 10
+  const bond = (b) => W.capacity(b) * 10
   function best(s, a, b) {
     return goods
       .map((_, i) => ({ i, margin: quote(s, i, b, true).sell - quote(s, i, a, true).buy }))
@@ -247,13 +261,15 @@ const Trader = (() => {
   }
   function load(s, b) {
     const r = b.route
-    const { i } = best(s, r.from, r.to)
+    const i = r.order >= 0 ? r.order : best(s, r.from, r.to).i
     r.good = i
-    r.days = leg(r.from, r.to)
+    r.days = Math.max(1, leg(r.from, r.to) - (r.style === 1 ? 1 : 0) - (W.gear(b, 2) ? 1 : 0))
     r.unit = quote(s, i, r.from, true).buy
-    r.qty = Math.min(hulls[b.type].space, Math.floor(bond(b) / r.unit))
+    r.qty = W.embargo(s, r.from, i) ? 0 : Math.min(W.capacity(b), Math.floor(bond(b) / r.unit))
   }
-  function assign(s, id, to) {
+  function assign(s, id, to, style = 0, order = -1) {
+    if (!W.captains[style] || !Number.isInteger(order) || order < -1 || order >= goods.length)
+      return false
     const b = s.ships.find((b) => b.id === id)
     if (
       !b ||
@@ -262,12 +278,14 @@ const Trader = (() => {
       !ports[to] ||
       s.port === to ||
       s.gold < bond(b) + 180 ||
-      free(s) < hulls[b.type].space
+      free(s) < W.capacity(b)
     )
       return false
     s.gold -= bond(b) + 180
     b.route = {
       from: s.port,
+      style,
+      order,
       to,
       profit: 0,
       trips: 0,
@@ -288,14 +306,24 @@ const Trader = (() => {
   function advance(s, days) {
     for (let d = 0; d < days; d++) {
       s.day++
+      W.daily(s)
       if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
       for (const row of s.stock) row.forEach((q, i) => (row[i] = Math.min(q + 12, 240)))
       for (const b of s.ships) {
         const r = b.route
         if (!r || --r.days > 0) continue
-        const mishap = random(s) < ports[r.to][6] / 250
+        b.miles = (b.miles || 0) + 1
+        const mishap =
+          random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) || W.embargo(s, r.to, r.good)
         const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty
-        const payout = mishap ? 0 : Math.max(0, Math.floor(gross * 0.65) - 5)
+        const payout = mishap
+          ? 0
+          : Math.max(
+              0,
+              Math.floor(
+                gross * ((r.style === 2 ? 0.75 : 0.65) + (s.world.service[2] >= 5 ? 0.05 : 0))
+              ) - 5
+            )
         s.gold += payout
         r.profit += payout
         r.trips++
@@ -307,7 +335,7 @@ const Trader = (() => {
             ' reached ' +
             ports[r.to][0] +
             (mishap
-              ? ' after a pirate chase. No profit.'
+              ? ' after delays. No profit.'
               : ' with ' +
                 r.qty +
                 ' ' +
@@ -348,11 +376,13 @@ const Trader = (() => {
     remove(s, j.i, j.qty)
     s.gold += j.reward
     s.stats.contracts++
+    W.rep(s, 3)
     s.job = null
     log(s, 'Fulfilled a contract for ' + j.reward + ' gold.')
     return true
   }
   function ready(s) {
+    if (s.world.mode === 'free') return false
     const done = [
       s.port === 1 && s.cargo[2] >= 4,
       s.port === 2 && has(s, 0),
@@ -365,7 +395,7 @@ const Trader = (() => {
     return Boolean(done[s.stage] || s.bossWin)
   }
   function complete(s) {
-    if (!ready(s)) return false
+    if (!ready(s) || (s.world.mode === 'story' && s.world.decisions.length <= s.stage)) return false
     if (s.stage === 0) remove(s, 2, 4)
     if (s.stage === 3) remove(s, 1, 16)
     const [title, , , reward] = story[s.stage++]
@@ -376,31 +406,62 @@ const Trader = (() => {
   }
   function plan(s, to, mode = 'trade') {
     const w = forecast(s, to)
+    const region = W.state(s.day),
+      blockade = region.war && region.blocked === to
+    const swift = W.gear(s.ships[0], 2) ? 1 : 0
     const days = Math.max(
       1,
-      leg(s.port, to) + weather[w][2] - (has(s, 0) ? 1 : 0) + (mode === 'safe' ? 2 : 0)
+      leg(s.port, to) - swift + weather[w][2] - (has(s, 0) ? 1 : 0) + (mode === 'safe' ? 2 : 0)
     )
     const food = days * Math.ceil(total(s, 'hands') / 8)
     const bill = Math.max(0, food - s.food) * 4
     const boss =
-      !s.bossWin && ((s.stage === 2 && to === 3) || (s.stage === 6 && to === 6 && s.ships.length >= 5))
+      s.world.mode !== 'free' &&
+      !s.bossWin &&
+      ((s.stage === 2 && to === 3) || (s.stage === 6 && to === 6 && s.ships.length >= 5))
     const risk =
       boss || mode === 'raid'
         ? 100
-        : Math.min(90, Math.max(0, ports[to][6] + s.heat * 6 - (mode === 'safe' ? 35 : 0)))
-    const damage = Math.ceil(weather[w][3] * (has(s, 1) ? 0.5 : 1) * (mode === 'safe' ? 0.4 : 1))
-    return { to, w, days, food, bill, boss, risk, damage, mode }
+        : Math.min(
+            90,
+            Math.max(
+              0,
+              ports[to][6] +
+                s.heat * 6 +
+                (blockade ? 30 : 0) +
+                (W.influence(s, W.flag[to]) <= -4 ? 12 : 0) -
+                (mode === 'safe' ? 35 : 0)
+            )
+          )
+    const damage = Math.max(
+      0,
+      Math.ceil(weather[w][3] * (has(s, 1) ? 0.5 : 1) * (mode === 'safe' ? 0.4 : 1)) - W.armour(s)
+    )
+    return { to, w, days, food, bill, boss, risk, damage, mode, blockade, convoy: region.convoy === to }
   }
   function arrive(s, trip, title, detail) {
     s.port = trip.to
-    if (!s.visited.includes(s.port)) s.visited.push(s.port)
-    if (has(s, 1)) s.hp = Math.min(100, s.hp + 8)
+    if (!s.visited.includes(s.port)) {
+      s.visited.push(s.port)
+      if (s.world.career === 3) {
+        s.gold += 120
+        detail += ' Survey fee of 120 gold.'
+      }
+    }
+    if (has(s, 1)) s.hp = Math.min(100, s.hp + (s.world.service[1] >= 5 ? 12 : 8))
     s.battle = null
     s.report = { title, detail, trip }
     log(s, title + '. ' + detail + ' Docked in ' + ports[s.port][0] + '.')
+    W.land(s, trip, title)
   }
   function sail(s, to, mode) {
-    if (s.battle || !ports[to] || to === s.port || !['trade', 'safe', 'raid'].includes(mode))
+    if (
+      s.world.event !== null ||
+      s.battle ||
+      !ports[to] ||
+      to === s.port ||
+      !['trade', 'safe', 'raid'].includes(mode)
+    )
       return false
     const t = plan(s, to, mode)
     if (s.gold < t.bill || s.hp <= t.damage + 10) return false
@@ -412,6 +473,7 @@ const Trader = (() => {
     advance(s, t.days)
     t.earnings = s.stats.profit - before
     s.stats.voyages++
+    if (t.mode === 'raid') W.loyalty(s, -3)
     if (random(s) * 100 >= t.risk) {
       arrive(s, t, 'Safe passage', 'Your cargo is intact.')
       return true
@@ -421,6 +483,7 @@ const Trader = (() => {
     if (raid) {
       s.heat = Math.min(10, s.heat + 4)
       s.stats.raids++
+      W.rep(s, -2, to)
     }
     const name = t.boss
       ? s.stage === 2
@@ -460,7 +523,7 @@ const Trader = (() => {
       return true
     }
     if (order !== 'yield') {
-      const power = 12 + total(s, 'power') + (has(s, 3) ? 6 : 0)
+      const power = 12 + W.power(s) + total(s, 'power') + (has(s, 3) ? 6 : 0)
       const dealt = order === 'press' ? power + b.focus + Math.floor(random(s) * 6) : 0
       b.hp -= dealt
       if (b.hp <= 0) {
@@ -471,15 +534,25 @@ const Trader = (() => {
             : b.patrol
               ? 130
               : 115 + b.trip.to * 12
-        s.gold += prize
+        const bonus = b.raid
+          ? (b.trip.convoy ? 220 : 0) + (s.world.career === 2 ? 160 : 0)
+          : !b.patrol && s.world.career === 1
+            ? 140
+            : 0
+        s.gold += prize + bonus
         s.stats.victories++
         if (b.trip.boss) s.bossWin = true
         if (b.patrol) s.heat = Math.min(10, s.heat + 2)
-        arrive(s, b.trip, 'Victory', 'You overcame ' + b.name + ' and gained ' + prize + ' gold.')
+        arrive(
+          s,
+          b.trip,
+          'Victory',
+          'You overcame ' + b.name + ' and gained ' + (prize + bonus) + ' gold.'
+        )
         return true
       }
       const hit = [12, 29, 5][intent(b)] + (b.trip.boss ? 6 : 0) + Math.floor(random(s) * 4)
-      const taken = order === 'brace' ? Math.ceil(hit * 0.15) : hit
+      const taken = Math.max(1, (order === 'brace' ? Math.ceil(hit * 0.15) : hit) - W.armour(s))
       if (order === 'brace') b.focus = Math.min(28, b.focus + 14)
       if (order === 'press') b.focus = 0
       s.hp -= taken
@@ -584,9 +657,28 @@ const Trader = (() => {
           int(b.focus, 0, 28))
     )
     check(!s.report || (str(s.report.title) && str(s.report.detail) && trip(s.report.trip)))
-    return s
+    return W.validate(s, check, int, list, place, str)
   }
+  const create = typeof module !== 'undefined' ? require('./world') : createWorld
+  const W = create({
+    ports,
+    goods,
+    hulls,
+    log,
+    forecast,
+    news,
+    quote,
+    plan,
+    free,
+    has,
+    hold,
+    remove,
+    limit,
+    advance,
+  })
   return {
+    W,
+    log,
     goods,
     ports,
     hulls,

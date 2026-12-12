@@ -141,73 +141,86 @@ test('saves preserve combat and reject invalid text, indices and cargo', () => {
   assert.equal(s.battle, null)
   assert.equal(s.report.title, 'Broke away')
 })
-test('play all seven chapters from the original sloop without funding cheats', () => {
-  let s = G.start(413)
-  function sail(p) {
-    if (s.hp < 100) G.supply(s, 'repair')
-    const t = G.plan(s, p, 'safe')
-    while (s.gold < t.bill) G.work(s)
-    assert.ok(G.sail(s, p, 'safe'))
-    while (s.battle) {
+for (const decisions of [null, '0000000', '0101010', '1111111']) {
+  test('finish all seven chapters from one sloop · ' + (decisions || 'classic'), () => {
+    let s = G.start(413)
+    if (decisions) s.world.mode = 'story'
+    function sail(p) {
+      if (s.hp < 100) G.supply(s, 'repair')
+      const t = G.plan(s, p, 'safe')
+      while (s.gold < t.bill) G.work(s)
+      assert.ok(G.sail(s, p, 'safe'))
+      while (s.battle) {
+        s = reload(s)
+        G.turn(s, G.intent(s.battle) === 1 ? 'brace' : 'press')
+      }
+      if (s.world.event !== null) {
+        s = reload(s)
+        assert.ok(G.W.resolve(s, false) || G.W.resolve(s, true))
+      }
+      assert.equal(s.port, p)
       s = reload(s)
-      G.turn(s, G.intent(s.battle) === 1 ? 'brace' : 'press')
     }
-    assert.equal(s.port, p)
-    s = reload(s)
-  }
-  function reward() {
-    const stage = s.stage
-    assert.ok(G.complete(s), 'Missing chapter ' + (stage + 1))
-    assert.equal(s.stage, stage + 1)
-  }
-  function fill(i) {
-    assert.ok(G.trade(s, i, G.limit(s, i, true), true))
-  }
-  function sell(i) {
-    assert.ok(G.trade(s, i, s.cargo[i], false))
-  }
-  fill(2)
-  sail(1)
-  reward()
-  sell(2)
-  assert.ok(G.hire(s, 0))
-  fill(0)
-  sail(2)
-  reward()
-  sail(3)
-  reward()
-  sell(0)
-  fill(3)
-  sail(5)
-  sell(3)
-  fill(5)
-  sail(6)
-  sell(5)
-  fill(1)
-  sail(4)
-  reward()
-  sell(1)
-  assert.ok(G.purchase(s, 0))
-  assert.ok(G.assign(s, 1, 2))
-  G.advance(s, 12)
-  reward()
-  sail(0)
-  reward()
-  assert.ok(G.recall(s, 1))
-  assert.ok(G.hire(s, 3))
-  while (s.ships.length < 5) {
-    if (s.gold < 1100) {
-      fill(2)
-      sail(1)
-      sell(2)
-      fill(0)
-      sail(0)
-      sell(0)
-    } else G.purchase(s, 0)
-  }
-  sail(6)
-  reward()
-  assert.equal(s.stage, 7)
-  assert.equal(G.complete(s), false)
-  sail(1)
-})
+    function reward() {
+      const stage = s.stage
+      if (decisions) {
+        assert.equal(G.complete(s), false)
+        assert.ok(G.W.decide(s, Number(decisions[stage])))
+        assert.equal(G.W.decide(s, 1), false)
+        s = reload(s)
+      }
+      assert.ok(G.complete(s), 'Missing chapter ' + (stage + 1))
+      assert.equal(s.stage, stage + 1)
+    }
+    function fill(i) {
+      assert.ok(G.trade(s, i, G.limit(s, i, true), true))
+    }
+    function sell(i) {
+      assert.ok(G.trade(s, i, s.cargo[i], false))
+    }
+    fill(2)
+    sail(1)
+    reward()
+    sell(2)
+    assert.ok(G.hire(s, 0))
+    fill(0)
+    sail(2)
+    reward()
+    sail(3)
+    reward()
+    sell(0)
+    fill(3)
+    sail(5)
+    sell(3)
+    fill(5)
+    sail(6)
+    sell(5)
+    fill(1)
+    sail(4)
+    reward()
+    sell(1)
+    assert.ok(G.purchase(s, 0))
+    assert.ok(G.assign(s, 1, 2))
+    G.advance(s, 12)
+    reward()
+    sail(0)
+    reward()
+    assert.ok(G.recall(s, 1))
+    assert.ok(G.hire(s, 3))
+    while (s.ships.length < 5) {
+      if (s.gold < 1100) {
+        fill(2)
+        sail(1)
+        sell(2)
+        fill(0)
+        sail(0)
+        sell(0)
+      } else G.purchase(s, 0)
+    }
+    sail(6)
+    reward()
+    assert.equal(s.stage, 7)
+    assert.equal(G.complete(s), false)
+    sail(1)
+  })
+}
