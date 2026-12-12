@@ -1,6 +1,6 @@
 // A specialist is paid once. Each duty can be suspended independently.
 // Automatic sales of personal cargo require a second, explicit instruction.
-function createCompany({ W, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
+function createCompany({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
   const staff = [
     [
       'stores',
@@ -37,7 +37,7 @@ function createCompany({ W, F, ports, goods, log, quote, trade, total, routeDays
       'Rose Pike',
       'Cartographer',
       880,
-      'Collects fresh rumours on arrival and a chart fragment every fourth crossing.',
+      'Confirms arrival bids in every port, collects rumours and finds a chart fragment every fourth crossing.',
     ],
     [
       'command',
@@ -196,7 +196,7 @@ function createCompany({ W, F, ports, goods, log, quote, trade, total, routeDays
       const gold = s.gold
       for (let i = 0; i < goods.length; i++) {
         const qty = s.cargo[i] - reserved(s, i)
-        if (qty > 0 && s.cost[i] > 0 && quote(s, i).sell * s.cargo[i] > s.cost[i])
+        if (qty > 0 && s.cost[i] > 0 && E.lot(s, i, qty, false).value * s.cargo[i] > s.cost[i] * qty)
           trade(s, i, qty, false)
       }
       const earned = s.gold - gold
@@ -235,6 +235,7 @@ function createCompany({ W, F, ports, goods, log, quote, trade, total, routeDays
     init,
     staff,
     duty,
+    reserved,
     active,
     hired,
     charter,

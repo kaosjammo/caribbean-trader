@@ -101,6 +101,17 @@ async function play(browser) {
     await fit('title', 'button')
   }
   await snap('start')
+  await tap('difficulty')
+  await fit('difficulty')
+  await snap('difficulty')
+  await tap('level cutthroat')
+  await p.reload()
+  assert.equal((await read()).difficulty, 'cutthroat')
+  await tap('settings')
+  await tap('difficulty')
+  await tap('level captain')
+  assert.equal((await read()).difficulty, 'captain')
+  await tap('close')
   await tap('story')
   await fit('story')
   await snap('story')
@@ -347,6 +358,40 @@ async function play(browser) {
   await tap('ammo chain')
   await tap('turn press')
   assert.equal((await read()).battle.foes[0].chain, 2)
+  const bulk = G.start(3)
+  bulk.gold = 50000
+  bulk.dismissedLesson = true
+  bulk.day = 12
+  G.purchase(bulk, 2)
+  bulk.stock[0][2] = 180
+  await load(bulk)
+  await tap('market')
+  await p.getByLabel('Adjust cargo load').fill('80')
+  const cost = G.E.lot(bulk, 2, 80, true)
+  const buy = await p.locator('#prices [data-do=buy]').textContent()
+  assert.ok(buy.includes(cost.value.toLocaleString('en-AU') + ' gold'))
+  assert.ok(buy.includes('Avg ' + cost.average.toFixed(2)))
+  await tap('buy')
+  assert.equal((await read()).gold, bulk.gold - cost.value)
+  await tap('maxsell')
+  const sale = G.E.lot(await read(), 2, 80, false)
+  assert.ok((await p.locator('#prices [data-do=sell]').textContent()).includes(sale.fees + ' tax'))
+  await snap('bulk')
+  await tap('sell')
+  assert.equal((await read()).gold, bulk.gold - cost.value + sale.value)
+  assert.match(await p.locator('.order .hint').textContent(), /Flooded/)
+  await tap('planner')
+  assert.match(await p.locator('.price-table').textContent(), /≈/)
+  assert.match(await p.locator('.body').textContent(), /Wages .*6% arrival customs/)
+  for (const size of [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+  ]) {
+    await resize(...size)
+    await fit('estimates', '.controls button')
+  }
+  await snap('estimates')
   assert.deepEqual(errors, [])
   await context.close()
   console.log(

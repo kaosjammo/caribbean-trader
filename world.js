@@ -1,5 +1,6 @@
 // Systems shared by the campaign and open sea. Reading a forecast never rolls dice.
 function createWorld({
+  E,
   ports,
   goods,
   hulls,
@@ -37,7 +38,7 @@ function createWorld({
   ]
   const offices = [
     ['Warehouse', 380, 'Store 120 goods in this port.'],
-    ['Trading house', 1100, 'Earn 14 gold per day.'],
+    ['Trading house', 1100, 'Earn 14 gold per day and pay no local customs.'],
     ['Plantation', 860, 'Send two local exports to your warehouse daily.'],
     ['Informant', 320, 'Get reliable estimates for this port, plus new leads in your logbook.'],
     ['Tavern', 760, 'Earn 10 gold daily and restore 6 morale when you dock here.'],
@@ -268,7 +269,7 @@ function createWorld({
     s.gold -= offices[i][1]
     b.assets.push(i)
     log(s, offices[i][0] + ' established in ' + ports[s.port][0] + '.')
-    if (i === 3) listen(s)
+    if (i === 3) listen(s, false, true)
     return true
   }
   const room = (b) => 120 - b.store.reduce((a, n) => a + n, 0)
@@ -313,7 +314,7 @@ function createWorld({
   function factors(s, p, i) {
     const a = state(s.day)
     let amount = 1
-    if (s.day > 6 && p === a.rival && i === ports[p][5]) amount *= 0.96
+    if (s.day > 6 && p === a.rival && i === ports[p][5]) amount *= E.hard(s) ? 0.89 : 0.96
     if (s.day > 6 && p === a.harvest && i === ports[p][4]) amount *= 0.8
     if (a.war && p === a.blocked && i === ports[p][5]) amount *= 1.22
     return amount
@@ -327,10 +328,10 @@ function createWorld({
     const w = s.world,
       a = state(s.day)
     const i = ports[a.rival][4]
-    const taken = Math.min(s.stock[a.rival][i], 9)
+    const taken = Math.min(s.stock[a.rival][i], E.rules(s).rival)
     s.stock[a.rival][i] -= taken
     w.rivalGold += taken * 4
-    if (s.day % 3 === 1 && w.branches.some((b) => b.assets.includes(3))) listen(s)
+    if (s.day % 3 === 1 && w.branches.some((b) => b.assets.includes(3))) listen(s, false, true)
     if (w.job && s.day > w.job.end) {
       log(
         s,
@@ -339,31 +340,12 @@ function createWorld({
       w.job = null
     }
   }
-  function forecastBid(s, p, i, t) {
-    const at = { ...s, day: s.day + t.days }
-    const exact =
-      s.world.service[0] >= 5 ||
-      owned(s, 3, p) ||
-      has(s, 2) ||
-      s.visited.includes(p) ||
-      s.stats.voyages >= 12
-    const q = quote(at, i, p)
-    const error = exact ? 0 : Math.round(q.sell * 0.07 * Math.sin(p * 17 + i * 5 + at.day))
-    const bid = embargo(at, p, i) ? null : q.sell + error
-    return { bid, exact }
-  }
   function compare(s, p, mode = 'trade') {
     const t = plan(s, p, mode)
-    const rows = goods.map((_, i) => {
-      const { bid, exact } = forecastBid(s, p, i, t)
-      const buy = quote(s, i).buy
-      const margin = bid === null || embargo(s, s.port, i) ? null : bid - buy
-      const qty = Math.max(0, Math.min(limit(s, i, true), Math.floor((s.gold - t.bill) / buy)))
-      return { i, bid, buy, margin, exact, qty, net: margin === null ? null : qty * margin - t.bill }
-    })
+    const rows = goods.map((_, i) => E.estimate(s, p, i, t, limit))
     return { t, rows: rows.sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity)) }
   }
-  function listen(s, drink = false) {
+  function listen(s, drink = false, reportsOnly = false) {
     const w = s.world,
       ev = news(s),
       a = state(s.day)
@@ -377,7 +359,7 @@ function createWorld({
       if (w.rumours.some((r) => r.day === s.day && r.text === text)) return
       w.rumours.unshift({ source, p, i, text, day: s.day, end })
     }
-    const near = ports.map((v, p) => p).filter((p) => p !== s.port)
+    const near = ports.map((v, p) => p).filter((p) => (reportsOnly ? owned(s, 3, p) : p !== s.port))
     for (const p of near) {
       const item = ports[p][5]
       const source = owned(s, 3, p) ? 'Informant' : 'Dockmaster'
@@ -392,6 +374,10 @@ function createWorld({
           quote(s, item, p).sell +
           ' gold.'
       )
+    }
+    if (reportsOnly) {
+      w.rumours = w.rumours.slice(0, 35)
+      return true
     }
     add(
       'Merchant',
@@ -475,12 +461,13 @@ function createWorld({
     const a = state(s.day)
     const i = embargo(s, s.port, a.ban) ? a.ban : 5
     const qty = Math.min(s.cargo[i], 5)
-    const pay = qty * Math.floor(quote(s, i).sell * 1.4)
+    const pay = Math.floor(E.lot(s, i, qty, false).value * 1.4)
     return { i, qty, pay }
   }
   function offload(s) {
     const { i, qty, pay } = fence(s)
     if (!qty) return false
+    E.record(s, i, qty, false)
     remove(s, i, qty)
     s.gold += pay
     rep(s, -2)

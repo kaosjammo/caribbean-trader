@@ -144,7 +144,7 @@ const Adventure = (() => {
     const talks = [
       [
         'I knew that sandbar would move. It always does after a northerly.',
-        'Accurate bids in every port',
+        'Better estimates on unfamiliar routes',
       ],
       [
         'Listen to her creak. I can tell you which plank that is.',
@@ -315,7 +315,7 @@ const Adventure = (() => {
           'market',
           'Make room',
         ]
-      if (s.gold < G.quote(s, 2).buy * missing)
+      if (s.gold < E.lot(s, 2, missing, true).value)
         return [
           lessons[2][0],
           'Work a day at the tavern or sell spare cargo to pay for the missing rum.',
@@ -489,6 +489,7 @@ const Adventure = (() => {
     const { t, rows } = W.compare(s, target, mode)
     const ev = G.news(s)
     const best = rows.find((r) => r.net > 0 && r.qty)
+    const uncertainty = Math.round(100 * Math.max(...rows.map((r) => r.spread)))
     const resale = rows.filter((r) => s.cargo[r.i])
     return frame(
       'Trade planner',
@@ -496,19 +497,19 @@ const Adventure = (() => {
       <div class="destinations">${items(ports, ([name], i) => (i === s.port ? '' : button('compare ' + i, name, target === i ? 'active' : '')))}</div>
       <div class="summary"><h3>${port(target)} · Day ${s.day + t.days}</h3>
       <div class="modes">${button('method trade', 'Direct', mode === 'trade' ? 'active' : '')}${button('method safe', 'Cautious', mode === 'safe' ? 'active' : '')}</div></div>
-      <p>${weather[t.w][0]} · ${plural(t.days, 'day')} · ${t.risk}% risk · ${t.food} provisions · ${money(t.bill)} to restock</p>
+      <p>${weather[t.w][0]} · ${plural(t.days, 'day')} · ${t.risk}% current risk · ${t.food} provisions<br>Restock ${money(t.provisions)} · Wages ${money(t.wages)} · ${rows[0].rate}% arrival customs</p>
       ${ev.p === target && s.day + t.days > ev.end ? '<p class="negative">The current price surge ends before you arrive.</p>' : ''}
-      <div class="price-table"><div><span>Goods</span><span>Buy</span><span>Arrival</span><span>Gain/unit</span><span>Load</span></div>
+      <div class="price-table"><div><span>Goods</span><span>Avg buy</span><span>Avg bid</span><span>Gain/unit</span><span>Load</span></div>
       ${items(
         rows,
         (
           r
-        ) => `<div><b>${goods[r.i][0]}</b><span>${W.embargo(s, s.port, r.i) ? 'Banned' : r.buy}</span><span>${r.bid === null ? 'Banned' : (r.exact ? '' : '≈') + r.bid}</span>
+        ) => `<div><b>${goods[r.i][0]}</b><span>${W.embargo(s, s.port, r.i) ? 'Banned' : r.buy}</span><span>${r.bid === null ? 'Banned' : (r.exact ? '' : '≈') + r.bid}${r.source ? '<small class="bid-source">' + r.source + '</small>' : ''}</span>
       <span class="${r.margin > 0 ? 'positive' : 'negative'}">${r.margin == null ? '—' : signed(r.margin)}</span>${button('cargo ' + r.i, r.qty ? 'Buy ' + r.qty : 'View', 'link')}</div>`
       )}</div>
-      ${best ? `<p class="positive">A load of ${best.qty} ${good(best.i)} could earn ${money(best.net)} after restocking.</p>` : ''}
-      ${items(resale, (r) => `<p>${s.cargo[r.i]} ${good(r.i)} aboard · ${r.bid === null ? 'embargo on arrival' : signed(s.cargo[r.i] * r.bid - s.cost[r.i]) + ' gold at destination before expenses'}</p>`)}
-      <small>≈ Estimated bid. Visit a port, hire Tomás, recruit an informant there or finish 12 voyages for exact forecasts. Choose a load to review it before buying.</small>
+      ${best ? `<p class="positive">A load of ${best.qty} ${good(best.i)} could earn ${money(best.net)} after costs.</p>` : !resale.length && rows.some((r) => r.qty) ? '<p class="negative">No single load covers this crossing. Mix goods or try another port.</p>' : ''}
+      ${items(resale, (r) => `<p>${s.cargo[r.i]} ${good(r.i)} aboard · ${r.bid === null ? 'embargo on arrival' : (r.exact ? '' : '≈') + signed(r.resale - s.cost[r.i]) + ' gold after customs, before voyage costs'}</p>`)}
+      <small>${uncertainty ? '≈ Estimated bid (±' + uncertainty + '%). ' : ''}Fresh trade rumours cover one good. An informant covers their port and an active cartographer covers all ports. Tomás narrows the range. Loads stop when extra units lose money and leave departure costs aside.</small>
       ${actions(['chart', 'Review voyage', 'gold'], ['tavern', 'More rumours'])}`,
       'wide'
     )

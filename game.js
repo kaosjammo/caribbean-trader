@@ -3,6 +3,7 @@ const G = Trader
 const W = G.W
 const F = G.F
 const C = G.C
+const E = G.E
 const { ports, goods, weather, hulls, story } = G
 const game = document.querySelector('#game')
 const panel = document.querySelector('#panel')
@@ -213,6 +214,7 @@ function market() {
   const available = Math.max(max, G.limit(s, item, false))
   const delivery =
     campaignReady() && (s.stage === 0 || s.stage === 3) && item === (s.stage === 0 ? 2 : 1)
+  const proceeds = E.lot(s, item, held, false)
   const top = ports
     .map((_, p) => [p, W.embargo(s, p, item) ? 0 : G.quote(s, item, p).sell])
     .sort((a, b) => b[1] - a[1])[0]
@@ -236,14 +238,14 @@ function market() {
         .join('')}
     </div><div class="order">
       <div class="summary"><h3>${goods[item][0]}</h3><span>${s.stock[s.port][item]} in stock · ${held} aboard</span></div>
-      ${held ? `<small>Paid ${(s.cost[item] / held).toFixed(1)} each · ${banned ? 'Local trade banned' : (G.quote(s, item).sell * held >= s.cost[item] ? 'Gain ' : 'Loss ') + money(Math.abs(G.quote(s, item).sell * held - s.cost[item])) + ' on all'} </small>` : ''}
+      ${held ? `<small>Paid ${(s.cost[item] / held).toFixed(1)} each · ${banned ? 'Local trade banned' : (proceeds.value >= s.cost[item] ? 'Gain ' : 'Loss ') + money(Math.abs(proceeds.value - s.cost[item])) + ' on all'} </small>` : ''}
       <div class="qty">${stepper('less', 'Decrease quantity', 'minus', qty <= 1)}
       <input aria-label="Quantity" type="number" inputmode="numeric" min="1" max="9999" value="${qty}">
       <input type="range" aria-label="Adjust cargo load" min="1" max="${Math.max(available, 1)}" value="${qty}" ${available < 2 ? 'disabled' : ''}>
       ${stepper('more', 'Increase quantity', 'plus', qty >= available)}</div>
       <div class="limits">${button('maxbuy', 'Max buy · ' + max, 'link', !max)}${button('maxsell', 'Max sell · ' + G.limit(s, item, false), 'link', !G.limit(s, item, false))}</div>
       <div id="prices">${tradeButtons()}</div>
-      <p class="hint">${banned ? 'Local embargo. ' : ''}Best bid today · ${port(top[0])} pays ${top[1]} each.</p>
+      <p class="hint">${banned ? 'Local embargo. ' : ''}${proceeds.flooded ? 'Flooded · Let demand recover. ' : held && proceeds.demand !== null && !banned ? 'Full bid for the first ' + proceeds.demand + ' units. ' : proceeds.thin ? 'Thin supply · Larger loads cost more. ' : ''}${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>Best single bid today · ${port(top[0])} pays ${top[1]}.</p>
     </div></div>${bulletin()}`,
     'wide exchange',
     '',
@@ -255,10 +257,10 @@ function market() {
 function tradeButtons() {
   return [true, false]
     .map((buy) => {
-      const q = G.quote(s, item)
+      const q = E.lot(s, item, qty, buy)
       return button(
         buy ? 'buy' : 'sell',
-        `${buy ? 'Buy' : 'Sell'} ${qty} · ${money(qty * (buy ? q.buy : q.sell))}`,
+        `${buy ? 'Buy' : 'Sell'} ${qty} · ${money(q.value)}<small>Avg ${q.average.toFixed(2)}${buy ? ' each' : q.fees ? ' · ' + number(q.fees) + ' tax' : ' net'}</small>`,
         buy ? 'gold' : '',
         qty < 1 || qty > G.limit(s, item, buy)
       )
@@ -271,7 +273,7 @@ function supply() {
     `<div class="summary">${G.total(s, 'hands')} hands · ${Math.ceil(G.total(s, 'hands') / 8)} provisions daily ${gold()}</div>
   ${row('Provisions aboard · ' + s.food, button('food', 'Buy 5 · 20 gold', '', s.gold < 20))}
   ${repair()}
-  <p>Missing provisions are bought at departure for 4 gold each. Crew for each ship are included in its price.</p>
+  <p>Missing provisions are bought at departure for 4 gold each. Convoy wages today are ${money(E.wages(s))}. Dock work covers the crew’s pay.</p>
   ${dockWork()}<div class="actions end">${button('market', 'Market')}${button('chart', 'Plan voyage', 'gold')}</div>`
   )
 }
@@ -283,7 +285,7 @@ function repair() {
   )
 }
 function dockWork() {
-  return `<div class="inset">${row('Earn 35 gold, 2 provisions and 6 hull', button('work', 'Work a day'))}</div>`
+  return `<div class="inset">${row('Earn 35 gold, 2 provisions and 6 hull. Crew pay covered.', button('work', 'Work a day'))}</div>`
 }
 function yard() {
   return frame(
@@ -324,7 +326,7 @@ function fleet() {
   return frame(
     'Your fleet',
     `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.filter((b) => b.route).length} trading · ${s.ships.filter((b) => b.laidUp !== undefined).length} laid up ${gold()}</div>
-    <p>${G.free(s)} free cargo spaces · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
+    <p>${G.free(s)} free cargo spaces · ${money(E.wages(s))}/day wages · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
     <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}</div>
     <small>Three ships fight at once. Reserve ships add ${F.support(s)} power and fill gaps. Trading captains stay on their own routes.</small>${F.repairBill(s) ? repair() : ''}
     ${s.ships
@@ -409,12 +411,13 @@ function chart() {
     b = ports[target],
     t = G.plan(s, target, mode),
     w = weather[t.w]
+  const duty = E.tariff({ ...s, day: s.day + t.days }, target)
   const goodsHere = goods.flatMap(([name], i) =>
     s.cargo[i] ? [name + ' ' + G.quote(s, i, target).sell] : []
   )
   const stop =
     s.gold < t.bill
-      ? 'You need ' + money(t.bill - s.gold) + ' more for provisions.'
+      ? 'You need ' + money(t.bill - s.gold) + ' more to depart.'
       : s.hp <= t.damage + 10
         ? 'Repair your hull before sailing.'
         : ''
@@ -435,14 +438,17 @@ function chart() {
       ${row(icon(w[1], 17) + ' ' + w[0], plural(t.days, 'day') + ' · Day ' + (s.day + t.days))}
       ${row('Hull · ' + s.hp + '%', t.damage ? '−' + t.damage + ' in weather' : 'No storm loss')}
       ${row('Provisions · ' + s.food + ' aboard', t.food + ' needed')}
-      ${row('Encounter risk', t.risk + '%')}
+      ${row('Wages · ' + money(t.wages), duty + '% customs on arrival')}
+      ${row('Encounter risk' + (t.bonus ? ' · cargo +' + t.bonus + '%' : ''), t.risk + '%')}
+      ${t.level >= 2 ? '<strong>Hunter squadron possible</strong>' : ''}
+      ${t.stormRisk ? '<strong>Storm · ' + t.stormRisk + '% chance of lost cargo</strong>' : ''}
       ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.convoy && mode === 'raid' ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
       <p>${t.bait ? 'Kraken hunt · uses 5 salvage.' : t.deep ? 'Includes a 2% chance of the Kraken. Choose Cautious to avoid it.' : t.hunt ? 'Bounty · ' + F.hunt(s).name + ' awaits. Reward ' + money(F.hunt(s).price) + '.' : t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
-      <div class="chart-tools">${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day')}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
+      <div class="chart-tools">${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day' + (E.wages(s) ? ' · ' + money(E.wages(s)) : ''))}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
     </div></div>`,
     'chart',
     '',
-    `<span>${stop || (t.bill ? 'Restock for ' + money(t.bill) : 'Fully provisioned')}</span>${button('sail', icon('ship-wheel', 23) + ' Depart for ' + port(target), 'gold depart', !!stop)}`
+    `<span>${stop || (t.bill ? 'Departure · ' + money(t.bill) : 'Fully provisioned')}</span>${button('sail', icon('ship-wheel', 23) + ' Depart for ' + port(target), 'gold depart', !!stop)}`
   )
 }
 function arrival() {
@@ -452,6 +458,8 @@ function arrival() {
     `<div class="landfall ${ports[s.port][7]}"><h3>${port(s.port)} · Day ${s.day}</h3></div>
     <p>${detail}</p>
     ${row(weather[t.w][0] + ' · ' + plural(t.days, 'day'), t.food + ' provisions used')}
+    ${t.wages === undefined ? '' : row('Crew wages · ' + money(t.wages), E.tariff(s) + '% local customs')}
+    ${t.spoiled ? row('Storm losses', t.spoiled.n + ' ' + good(t.spoiled.i)) : ''}
     ${t.propertyIncome ? row('Island income', money(t.propertyIncome)) : ''}
     ${F.repairBill(s) ? repair() : row('Flagship hull', s.hp + '%')}
     ${t.hunt ? button('hunts', title === 'Victory' ? 'Next bounty' : 'Bounty board') : ''}
@@ -465,11 +473,30 @@ function arrival() {
         : button('market', 'Visit market', 'gold'))
   )
 }
+function difficulty() {
+  const descriptions = {
+    relaxed: 'Original prices, no wages or tariffs, and familiar pirate fleets.',
+    captain: 'Prices move with volume. Pay crew wages and 6% customs. Valuable cargo attracts hunters.',
+    cutthroat:
+      'Thinner markets, 10% customs and higher wages. Expect fiercer rivals, harsher storms and heavier losses.',
+  }
+  return frame(
+    'Difficulty',
+    `<div class="levels">${Object.entries(E.modes)
+      .map(
+        ([key, d]) =>
+          `<button data-do="level ${key}" aria-pressed="${E.mode(s) === key}"><b>${d.name}</b>${E.mode(s) === key ? icon('check') : ''}<small>${descriptions[key]}</small></button>`
+      )
+      .join('')}</div>
+ <p>Change this any time in port. The tutorial always uses Relaxed rules. Your first six crew work for free through day 10.</p>`
+  )
+}
 function settings() {
   return frame(
     'Game menu',
     `<h3>${s.ships[0].name} · Day ${s.day}</h3><p>${saved ? 'Progress saves automatically in this browser.' : 'Local saves are unavailable.'} Export a copy before moving the game or clearing browser data.</p>
     <div class="actions">${button('export', icon('download') + ' Export save')}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}${document.fullscreenEnabled ? button('fullscreen', document.fullscreenElement ? 'Exit full screen' : 'Full screen') : ''}</div>
+    ${row('Difficulty', button('difficulty', E.modes[E.mode(s)].name + ' · Change'))}
     <h3>Audio</h3>
     <small>The Sea Wren · Harbour theme &nbsp; / &nbsp; Black Reef · Battle theme</small>
     <div class="audio-controls">
@@ -484,6 +511,7 @@ function settings() {
     ${tutorial.fresh() && s.world.mode === 'classic' ? '' : '<small>Practice keeps your current game safe. Return to it at any time.</small>'}
     <p>Buy rum at the market in Port Royal. Choose Set Sail, select Havana on the chart, then depart. Keep four casks for the governor’s quest and sell the rest. Open Quests to collect your reward.</p>
     <p>Each port sells a local export cheaply. Prices change every three days. Check the forecast and stock up before you leave. If you run short, work a day at the tavern.</p>
+    <p>Bulk orders move prices on Captain and Cutthroat. Mix cargo or store surplus until demand recovers. The trade planner keeps voyage costs aside. A trading house or +8 standing waives local customs. Lay up unused ships to save wages. Dock work covers the day’s wages.</p>
     <p>Buy ships at the shipyard. The flagship and first two escorts fight with their own hulls. Further ships contribute reserve power. Choose Refit & rename for cannons and specialist equipment. Find bounties in Quests. In Fleet, assign spare ships to trade routes. Captains trade while you travel, work or wait.</p>
     <p>Raid to take on merchant escorts. At wanted level 3, Crown patrols will pursue you. Pay for a pardon at the governor’s office or let your notoriety fade by one every five days.</p>`
   )
@@ -513,6 +541,7 @@ const views = {
   hunts: Sea.board,
   arrival,
   settings,
+  difficulty,
   reset: confirmChange,
 }
 function draw(next = '', message = '') {
@@ -695,6 +724,9 @@ function action(command, automatic = false) {
         music.toggleEffects()
         chime('on')
         break
+      case 'level':
+        if (E.change(s, arg)) next = trail.at(-1)?.page || ''
+        break
       case 'dismiss':
         s.dismissedLesson = true
         break
@@ -765,7 +797,10 @@ function action(command, automatic = false) {
       case 'wait': {
         const before = s.gold
         G.advance(s, 3)
-        msg = 'Three days passed · ' + money(s.gold - before) + ' earned'
+        msg =
+          'Three days passed · ' +
+          money(Math.abs(s.gold - before)) +
+          (s.gold < before ? ' spent' : ' earned')
         break
       }
       case 'accept':

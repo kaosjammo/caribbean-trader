@@ -15,13 +15,14 @@ test('a legacy save acquires a new world and rejects untrusted text', () => {
 test('compare arrival, not departure, without advancing a clock or rolling dice', () => {
   const s = G.start(41)
   s.gold = 2000
+  const line = (s) => W.compare(s, 1, 'safe').rows.find((r) => r.i === 2)
+  assert.equal(line(s).exact, false)
   W.listen(s)
   const n = s.world.rumours.length
   W.listen(s)
   assert.equal(s.world.rumours.length, n)
   const saved = structuredClone(s)
-  const line = (s) => W.compare(s, 1, 'safe').rows.find((r) => r.i === 2)
-  assert.equal(line(s).exact, false)
+  assert.equal(line(s).source, 'Rumour')
   assert.deepEqual(s, saved)
   G.hire(s, 2)
   const forecast = line(s)

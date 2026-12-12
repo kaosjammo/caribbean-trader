@@ -55,7 +55,7 @@ const Trader = (() => {
   const officers = [
     ['Amara Reid', 'Navigator', 360, 'Shortens voyages by one day, down to a minimum of one.'],
     ['Kit Bell', 'Shipwright', 420, 'Halves storm damage and repairs 8 hull on arrival.'],
-    ['Tomás Vale', 'Merchant', 640, 'Improves prices on sales you make at market.'],
+    ['Tomás Vale', 'Merchant', 640, 'Improves market sale prices and narrows forecast errors.'],
     ['Elias Cole', 'First mate', 550, 'Adds 6 strength in battle and improves your chance of escape.'],
   ]
   const weather = [
@@ -145,6 +145,7 @@ const Trader = (() => {
   function start(seed = Date.now() >>> 0) {
     return {
       version: 1,
+      difficulty: 'captain',
       world: W.init(),
       admiralty: F.init(),
       company: C.init(),
@@ -214,7 +215,7 @@ const Trader = (() => {
     ]
     return { p, item, reason: events[item], end: (cycle + 1) * 6 }
   }
-  function quote(s, i, p = s.port, auto = false) {
+  function base(s, i, p = s.port, auto = false) {
     const cycle = Math.floor((s.day - 1) / 3)
     const demand = ports[p][5] === i ? 1.46 : ports[p][4] === i ? 0.67 : 1
     const event = news(s)
@@ -233,9 +234,9 @@ const Trader = (() => {
       sell: Math.floor(price * Math.min(1.05, (has(s, 2) && !auto ? 1.02 : 0.95) + premium + standing)),
     }
   }
-  function limit(s, i, buy) {
-    if (W.embargo(s, s.port, i, s.ships[0])) return 0
-    return buy ? Math.min(free(s), s.stock[s.port][i], Math.floor(s.gold / quote(s, i).buy)) : s.cargo[i]
+  function limit(s, i, buy, budget = s.gold) {
+    if (W.embargo(s, s.port, i)) return 0
+    return buy ? E.affordable(s, i, Math.min(free(s), s.stock[s.port][i]), budget) : s.cargo[i]
   }
   function remove(s, i, n) {
     s.cost[i] = Math.round((s.cost[i] * (s.cargo[i] - n)) / s.cargo[i])
@@ -243,7 +244,8 @@ const Trader = (() => {
   }
   function trade(s, i, n, buy) {
     if (!goods[i] || !count(n) || n > limit(s, i, buy)) return false
-    const price = quote(s, i)[buy ? 'buy' : 'sell'] * n
+    const { value: price, fees } = E.lot(s, i, n, buy)
+    E.record(s, i, n, buy)
     if (buy) {
       s.cost[i] += price
       s.cargo[i] += n
@@ -260,7 +262,7 @@ const Trader = (() => {
         price +
         ' gold in ' +
         ports[s.port][0] +
-        '.'
+        (fees ? ' after ' + fees + ' gold customs.' : '.')
     )
     return true
   }
@@ -401,9 +403,11 @@ const Trader = (() => {
     log(s, b.name + ' rejoined your convoy. The trading bond was returned.')
     return true
   }
-  function advance(s, days) {
+  function advance(s, days, prepaid = false) {
     for (let d = 0; d < days; d++) {
+      if (!prepaid) s.gold = Math.max(0, s.gold - E.wages(s))
       s.day++
+      E.recover(s)
       W.daily(s)
       C.daily(s)
       if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
@@ -455,7 +459,8 @@ const Trader = (() => {
     s.gold += 35
     s.food += 2
     F.restoreHull(s, 6)
-    advance(s, 1)
+    // On dock shifts the crew earn their own pay in addition to the captain’s share.
+    advance(s, 1, true)
     log(s, 'Worked the docks for 35 gold and two provisions.')
   }
   function supply(s, kind) {
@@ -521,7 +526,10 @@ const Trader = (() => {
         (mode === 'safe' ? 2 : 0)
     )
     const food = days * Math.ceil(total(s, 'hands') / 8)
-    const bill = Math.max(0, food - s.food) * 4
+    const provisions = Math.max(0, food - s.food) * 4
+    const wages = E.wages(s, days)
+    const bill = provisions + wages
+    const { cargo, bonus, level } = E.danger(s)
     const boss =
       s.world.mode !== 'free' &&
       !s.bossWin &&
@@ -530,24 +538,30 @@ const Trader = (() => {
     const hunt = !boss && mode !== 'raid' && s.admiralty.to === to
     const deep = !hunt && !boss && mode === 'trade' && F.deep(s)
     const bait = deep && s.admiralty.lure && s.admiralty.salvage >= 5
-    const risk =
-      bait || hunt || boss || mode === 'raid'
-        ? 100
-        : Math.min(
-            90,
-            Math.max(
-              deep ? 2 : 0,
-              ports[to][6] +
-                s.heat * 6 -
-                (W.gear(s.ships[0], 6) ? 10 : 0) +
-                (blockade ? 30 : 0) +
-                (W.influence(s, W.flag[to]) <= -4 ? 12 : 0) -
-                (mode === 'safe' ? 35 : 0)
-            )
+    const forced = bait || hunt || boss || mode === 'raid'
+    const risk = forced
+      ? 100
+      : Math.min(
+          90,
+          Math.max(
+            deep ? 2 : 0,
+            ports[to][6] +
+              bonus +
+              s.heat * 6 -
+              (W.gear(s.ships[0], 6) ? 10 : 0) +
+              (blockade ? 30 : 0) +
+              (W.influence(s, W.flag[to]) <= -4 ? 12 : 0) -
+              (mode === 'safe' ? 35 : 0)
           )
+        )
     const damage = Math.max(
       0,
-      Math.ceil(weather[w][3] * (has(s, 1) ? 0.5 : 1) * (mode === 'safe' ? 0.4 : 1)) - W.armour(s)
+      Math.ceil(
+        weather[w][3] *
+          (E.hard(s) && w === 4 ? 1.4 : 1) *
+          (has(s, 1) ? 0.5 : 1) *
+          (mode === 'safe' ? 0.4 : 1)
+      ) - W.armour(s)
     )
     return {
       to,
@@ -555,6 +569,12 @@ const Trader = (() => {
       days,
       food,
       bill,
+      wages,
+      provisions,
+      cargo,
+      bonus: forced ? 0 : bonus,
+      level: forced ? 0 : level,
+      stormRisk: E.stormRisk(s, w, mode),
       boss,
       hunt,
       deep,
@@ -601,7 +621,8 @@ const Trader = (() => {
     s.hp -= t.damage
     const landIncome = s.world.officeGold + s.company.interest
     const before = s.stats.profit
-    advance(s, t.days)
+    advance(s, t.days, true)
+    E.spoil(s, t, C.reserved)
     t.earnings = s.stats.profit - before
     t.propertyIncome = s.world.officeGold + s.company.interest - landIncome
     s.stats.voyages++
@@ -613,7 +634,7 @@ const Trader = (() => {
       s.admiralty.lure = false
     }
     if (roll >= t.risk) {
-      arrive(s, t, 'Safe passage', 'Your cargo is intact.')
+      arrive(s, t, 'Safe passage', t.spoiled ? 'The storm damaged some cargo.' : 'Your cargo is intact.')
       return true
     }
     const raid = !t.boss && mode === 'raid'
@@ -635,7 +656,9 @@ const Trader = (() => {
             ? 'Merchant escort'
             : patrol
               ? 'Crown patrol'
-              : 'Black Reef pirates'
+              : t.level >= 2
+                ? 'Marlin hunters'
+                : 'Black Reef pirates'
     const max = t.boss ? (s.stage === 2 ? 88 : 195) : raid ? 65 : patrol ? 86 : 48 + 3 * to
     s.battle = {
       trip: t,
@@ -713,7 +736,7 @@ const Trader = (() => {
       }
       if (F.line(s).length) return true
     }
-    const loss = Math.min(s.gold, order === 'yield' ? 90 : 200)
+    const loss = E.loss(s, order === 'yield')
     s.gold -= loss
     const lost = hold(s)
     s.cargo.forEach((n, i) => {
@@ -748,6 +771,11 @@ const Trader = (() => {
         place(t.to) &&
         int(t.w, 0, 4) &&
         (t.propertyIncome === undefined || int(t.propertyIncome)) &&
+        ['wages', 'provisions', 'cargo', 'bonus', 'stormRisk'].every(
+          (k) => t[k] === undefined || int(t[k])
+        ) &&
+        (t.level === undefined || int(t.level, 0, 6)) &&
+        (t.spoiled === undefined || (int(t.spoiled.i, 0, goods.length - 1) && int(t.spoiled.n, 1))) &&
         fields(t, ['days', 'food', 'bill', 'risk', 'damage', 'earnings']) &&
         typeof t.boss === 'boolean' &&
         ['trade', 'safe', 'raid'].includes(t.mode)
@@ -817,13 +845,30 @@ const Trader = (() => {
           s.prize.name.length <= 24 &&
           ((b && !b.trip.kraken) || (s.report?.title === 'Victory' && !s.report.trip.kraken))
       )
+    E.validate(s, check, int, list)
     W.validate(s, check, int, list, place, str)
     F.validate(s, check, int, str)
     C.validate(s, check, int, place)
     return s
   }
+  const economy = typeof module !== 'undefined' ? require('./economy') : createEconomy
+  const E = economy({
+    base,
+    goods,
+    ports,
+    hulls,
+    convoy,
+    total,
+    has,
+    news,
+    world: () => W,
+    remove,
+    random,
+  })
+  const { quote } = E
   const create = typeof module !== 'undefined' ? require('./world') : createWorld
   const W = create({
+    E,
     ports,
     goods,
     hulls,
@@ -842,8 +887,9 @@ const Trader = (() => {
   const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
   const F = naval({ W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
-  const C = company({ W, F, ports, goods, log, quote, trade, total, routeDays, bond })
+  const C = company({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond })
   return {
+    E,
     W,
     F,
     C,

@@ -165,6 +165,22 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
           kind === 4 ? 'Tender' : 'Cutter'
         )
       )
+    // Hunters only join ordinary encounters. The campaign, raids and bounty
+    // fleet compositions remain authored encounters, independent of wealth.
+    const rank = b.trip.level || 0
+    if (rank && !b.trip.kraken && !b.trip.boss && !contract && !b.raid) {
+      flagship.type = rank >= 3 ? 4 : rank >= 2 ? 2 : 1
+      while (b.foes.length < Math.min(3, 1 + rank)) {
+        b.foes.push(
+          b.foes.length === 1 ? foe('Iron Wake', 1, 32, 'Guard') : foe('Scourge', 3, 38, 'Cutter')
+        )
+      }
+      for (const [i, v] of b.foes.entries()) {
+        if (i === 1) v.type = rank >= 3 ? 4 : 1
+        v.max += rank * (i === 0 ? 30 : 14)
+        v.hp = v.max
+      }
+    }
     if (b.trip.kraken) {
       b.foes = [
         foe('Kraken', 2, 360 + Math.min(10, s.admiralty.krakens) * 40),
@@ -177,7 +193,7 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
     b.mark = 0
     b.record = b.trip.kraken
       ? 'Defeat the head to win. Each arm grants a bonus.'
-      : extra
+      : b.foes.length > 1
         ? 'Tap an enemy ship to choose your target.'
         : 'Watch the next order. Brace against a heavy assault.'
   }
@@ -224,6 +240,7 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
       (b.trip.kraken
         ? [24, 46, 12][threat] + (rage ? 12 : 0) + (enemies.some((f) => f.role === 'Lash') ? 9 : 0)
         : [12, 29, 5][threat]) +
+      (!b.trip.kraken ? (b.trip.level || 0) * 3 : 0) +
       (b.trip.boss ? 6 : 0) +
       (b.trip.hunt ? 3 + 2 * hunt(s).kind : 0) +
       3 * (enemies.length - 1) +

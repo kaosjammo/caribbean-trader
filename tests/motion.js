@@ -68,6 +68,21 @@ const { chromium } = require('playwright'),
     await tap('turn yield')
     assert.equal((await read()).ships.at(-1).hull, 15)
     console.log('2.2 import, boarding, prize reload and capture OK')
+    await tap('close')
+    // Captured with the unmodified 2.3 engine at the prize decision.
+    await p.locator('#import').setInputFiles('tests/fixtures/prize-2.3.json')
+    await tap('replace')
+    await p.reload()
+    const prize = require('./fixtures/prize-2.3.json')
+    assert.deepEqual(await read(), prize)
+    await tap('settle ransom')
+    assert.equal((await read()).admiralty.salvage, prize.admiralty.salvage + 2)
+    await tap('turn yield')
+    await tap('close')
+    await p.locator('#game [data-do=settings]').last().tap()
+    assert.match(await p.locator('dialog[open] [data-do=difficulty]').textContent(), /Captain/)
+    await tap('close')
+    console.log('2.3 prize import, reload, ransom and default difficulty OK')
     s = G.start(8)
     s.gold = 100000
     s.stats.voyages = 20

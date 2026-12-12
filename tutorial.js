@@ -123,7 +123,7 @@ const tutorial = (() => {
   function offer() {
     if (!fresh() || step() || s.dismissedLesson) return ''
     return `<section class="opening">
-      <div class="tools">${speaker()}${tool('settings', 'Game menu', 'settings')}</div>
+      <div class="tools">${button('difficulty', 'Difficulty · ' + E.modes[E.mode(s)].name, 'difficulty')}${speaker()}${tool('settings', 'Game menu', 'settings')}</div>
       <div class="masthead">
         <div class="ornament"><i></i></div>
         <h1>Caribbean <span>Trader</span></h1>

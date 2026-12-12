@@ -176,7 +176,7 @@ const Sea = (() => {
      .map((v) => row(v.name + ' · ' + F.hp(s, v) + ' hull', '+' + F.strength(v) + ' power'))
      .join('')}
    <p>Three ships fight at once. Reserves add one quarter of their combined power, rounded down, and fill gaps. Trade captains stay on their routes.</p>
-   <p>Disabled ships return with 15 hull. Surrender costs up to 90 gold and a quarter of each good, rounded up. Defeat costs up to 200 gold and half your cargo.</p>
+   <p>Disabled ships return with 15 hull. Surrender costs ${money(E.loss(s, true))} and a quarter of each good, rounded up. Defeat costs ${money(E.loss(s, false))} and half your cargo.</p>
    ${button('brief', 'Back to battle', 'gold')}</div>`
     )
     root.querySelector('.sea-guide button').focus()

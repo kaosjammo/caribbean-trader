@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.3.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.4.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 2.2 retain their mode and any unfinished battle. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 2.3 retain their mode and any unfinished battle. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -33,18 +33,33 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
 
+## Difficulty and trading in 2.4
+
+Choose **Difficulty** on the opening screen or change it in **Game menu** while in port. Older saves start on Captain. You can switch without starting again. The guided first voyage uses Relaxed rules until you finish or leave the tutorial.
+
+| Difficulty | Market | Daily convoy wages per hand | Standard customs | At sea |
+| --- | --- | --- | --- | --- |
+| Relaxed | Original flat prices | Free | None | Original encounters and losses |
+| Captain | Demand recovers by 7 units a day | 0.75 gold | 6% | Valuable cargo attracts hunters |
+| Cutthroat | Demand recovers by 5 units a day, stronger Marlin Line competition | 1.25 gold | 10% | Stronger hunters, bigger losses and harsher storms |
+
+- The first six hands sail free through day 10. During this time a lone starting sloop also pays no customs. Daily pay rounds up across the convoy. Captains on independent routes cover their own crew and laid-up ships cost nothing. **Work a day** at the tavern pays the crew and earns you 35 gold, two provisions and six hull repairs.
+- On Captain and Cutthroat, bulk orders raise purchase prices and lower bids, even at a festival. The slider shows the total and average for the whole order. Splitting it at the same port on the same day gives the same total. Mix your load, change ports or leave surplus in a warehouse while buyers return.
+- Sale proceeds include customs. Local standing of +5 cuts the rate by three percentage points. A trading house or +8 standing waives it. The planner reserves enough gold for provisions and wages and stops adding units when the next one would lose money.
+- Check the chart after loading. Cargo value changes encounter risk. Wealth and fleet strength affect ordinary pirate and patrol encounters. Losing a fight or surrendering can cost a share of your gold as well as cargo. **Cautious** takes two extra days and prevents storm spoilage.
+
 ## Your first trade
 
 In Story mode, make your first decision and choose **Ask Amara**. Her ten lessons follow your progress from reading a tip to earning money through a hired captain. You can pause them or read the syllabus in the game menu.
 
 1. Visit the **Tavern**. A festival in Havana is driving up the price of rum until day six. Choose **Plan trade** and compare arrival dates. The pilot still wants four casks after the festival ends.
-2. Choose **Cautious** and select the rum load. Confirm the quantity and buy at the market. Leave enough gold for provisions. The planner allows for the cost of restocking.
+2. Choose **Cautious** and select the rum load. Confirm the quantity and buy at the market. Leave enough gold for provisions. The planner allows for the cost of restocking and crew pay.
 3. Choose **Plan voyage**, check Havana and the forecast, then depart. Missing provisions are bought on departure if you can afford them.
 4. In Havana, open **Quests** and deliver four casks before selling any surplus. Hire Amara at the tavern and plan a trade to Nassau. If money runs short, a day of dock work earns gold, supplies and repairs.
 
 ## Find a buyer
 
-**Logbook → Rumour book** keeps your recent tips, including sources and expiry dates. Buy a round for a private lead. A confirmed report describes conditions when it was heard. Prices, bans and weather can change before you reach port. The planner marks estimated bids with ≈. Hire Tomás or recruit an informant at the destination for better information.
+**Logbook → Rumour book** keeps your recent tips, including sources and expiry dates. Buy a round for a private lead. A confirmed report describes conditions when it was heard. Prices, bans and weather can change before you reach port. The planner marks estimates with ≈. On Captain and Cutthroat, visiting a port or completing a dozen voyages leaves bids uncertain. Estimates can vary by about 17% on Captain and 20% on Cutthroat. Tomás narrows the range. A fresh market tip confirms one good, an informant confirms their port and an active cartographer confirms all ports.
 
 Try **Tavern → Side jobs** to race the Marlin Line, meet the chartmaker or smuggle silk. Gather chart fragments to reveal expedition sites. Sea encounters can change your plans, cost supplies or reveal new leads.
 
@@ -65,7 +80,7 @@ Try **Tavern → Side jobs** to race the Marlin Line, meet the chartmaker or smu
 | Grace, purser | Profitable surplus cargo sales after you choose **Start sales**. She reserves active contract, race and campaign goods. |
 | Mateo, estate agent | Automatic sales of the day’s harvest. Existing warehouse stock stays put. |
 | Isaac, dispatcher | Chooses new destinations by estimated daily profit after each automatic delivery. Fixed cargo orders keep their routes. |
-| Rose, cartographer | Fresh rumours at each landfall and a chart fragment every fourth crossing on duty |
+| Rose, cartographer | Confirmed bids across all ports, fresh rumours at each landfall and a chart fragment every fourth crossing on duty |
 | Ana, commodore | Optional **Auto** command during a battle. Tap **Stop** to take over. She hands back command if every active ship in the line falls below 32 hull. |
 | Walter, banker | Daily interest of one gold per thousand, capped at 25 gold daily |
 
@@ -116,7 +131,7 @@ The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and 
 
 ## Development
 
-[engine.js](engine.js), [world.js](world.js), [company.js](company.js) and [naval.js](naval.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js), [action.js](action.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
+[engine.js](engine.js), [economy.js](economy.js), [world.js](world.js), [company.js](company.js) and [naval.js](naval.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js), [action.js](action.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
 
 Run the following from the repository root with Node.js 22 and npm. Installing development dependencies and test browsers requires a connection.
 
@@ -135,5 +150,15 @@ npm run test:mobile
 BROWSER=webkit npm run test:mobile
 node tests/motion.js
 ```
+
+Run `node tests/curve.js` to replay the day 60 trading check. Each run chooses one good with the highest forecast net return, buys as many units as possible after setting aside the fare, sells on arrival and reinvests in staff and ships. Eight fixed seeds on Direct crossings gave these cash balances after purchases in 2.4.
+
+| Difficulty | Day 60 cash | Example cargo capacity (seed 1) |
+| --- | --- | --- |
+| Relaxed | 114,507–116,109 | 432 |
+| Captain | 2,318–5,286 | 132 |
+| Cutthroat | 3,786–4,130 | 72 |
+
+These figures exclude the ships’ resale value. The test also runs Cautious crossings when invoked from the command line. The unit suite checks the 70,000 gold threshold and uses Relaxed as a control.
 
 The simulations include full campaigns from the original sloop and a separate 365-day, 60-ship scenario. Playwright opens local files with networking disabled. It exercises trades, guidance, music, quests, save transfers, combat, fleet orders and multiple viewport sizes. The touch suite also checks rotation, button visibility and narrow screens in emulated mobile browsers. Screenshots go to `test-results/`.

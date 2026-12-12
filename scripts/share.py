@@ -28,6 +28,21 @@ the load. Review the total before you buy or sell. Tap the back arrow
 to retrace your steps, or the cross to return to the harbour.
 You can turn the phone sideways during a voyage.
 
+Choose your difficulty
+----------------------
+Choose Difficulty on the title screen or in the gear menu in port.
+Captain is the default for new games and older saves. Try Relaxed
+for the original prices and no wages or customs. Cutthroat brings
+fiercer rivals, bigger losses and slower market recovery.
+The tutorial uses Relaxed rules until you finish or leave it.
+
+On Captain and Cutthroat, check the average price as you drag the
+slider. Mix goods or store surplus in a warehouse if demand falls.
+The planner marks estimates with ≈. Visit the tavern for fresh tips.
+Keep gold for wages and provisions. Lay up idle ships to save wages.
+Dock work covers the crew and pays you 35 gold. Valuable cargo
+attracts hunters. Cautious crossings prevent storm damage to cargo.
+
 Your first voyage
 -----------------
 Start tutorial walks you through a trade using highlighted controls.
