@@ -2,6 +2,33 @@ const Guild = (() => {
   const group = (i) => (i >= 14 ? 2 : i >= 6 ? 1 : 0)
   const list = () => G.D.indices(s).filter((i) => group(i) === group(item))
   const place = () => (s.home?.away ? 7 : s.port)
+  const cue = (label, show, desc) =>
+    show
+      ? label + '<span class="signal" role="img" aria-label="' + desc + '" title="' + desc + '"></span>'
+      : label
+  function stock(p = place()) {
+    if (!s.industry || !G.D.warehouse(s, p)) return 0
+    const stored = G.D.bay(s, p).store
+    return s.industry.known.reduce((total, i) => total + stored[i], 0)
+  }
+  const charter = () =>
+    s.company.name &&
+    !s.home?.away &&
+    s.world.standing[s.port] >= 3 &&
+    s.gold >= 1800 &&
+    !G.D.concession(s, s.port)?.charter
+  function notices() {
+    const count = stock()
+    if (!count && !charter()) return ''
+    return (
+      '<div class="dispatch">' +
+      (count
+        ? button('collectcargo', icon('anchor', 16) + plural(count, 'luxury crate') + ' in store')
+        : '') +
+      (charter() ? button('rivalry', 'Charter available · waive customs') : '') +
+      '</div>'
+    )
+  }
   function tabs() {
     if (!s.industry?.known.length) return ''
     return (
@@ -9,9 +36,15 @@ const Guild = (() => {
       ['Staples', 'Refined', 'Exotic']
         .map((label, k) => {
           const first = G.D.indices(s).find((i) => group(i) === k)
+          const inventory = screen === 'storage' ? G.D.bay(s, place()).store : s.cargo
+          const total = inventory.reduce((n, v, i) => (group(i) === k ? n + v : n), 0)
           return first === undefined
             ? ''
-            : button('item ' + first, label, group(item) === k ? 'active' : '')
+            : button(
+                'item ' + first,
+                label + (total ? ' · ' + total : ''),
+                group(item) === k ? 'active' : ''
+              )
         })
         .join('') +
       '</div>'
@@ -23,13 +56,13 @@ const Guild = (() => {
       ? `<i class="goods-art" style="background-position:${(i % 3) * 50}% ${i > 2 ? 100 : 0}%"></i>`
       : `<i class="goods-art fine" style="background-position:${((j % 4) * 100) / 3}% ${(Math.floor(j / 4) * 100) / 3}%"></i>`
   }
-  const supplies = (p, i) =>
-    G.D.recipes[i - 6][3]
-      .map(
-        ([j, n]) =>
-          `<span class="${G.D.resource(s, j, p) < n ? 'negative' : 'positive'}">${n} ${j < 0 ? G.D.materials[-j - 1] : goods[j][0]} (${G.D.resource(s, j, p)})</span>`
-      )
-      .join(' · ')
+  function needs(j, n, have) {
+    const name = j < 0 ? G.D.materials[-j - 1] : goods[j][0]
+    return `<span class="${have < n ? 'negative' : 'positive'}">${name} ${have}/${n} ${have < n ? '· need ' + (n - have) : '✓'}</span>`
+  }
+  function supplies(p, i) {
+    return G.D.recipes[i - 6][3].map(([j, n]) => needs(j, n, G.D.resource(s, j, p))).join('')
+  }
   const header = (p) => `<div class="summary">${G.D.location(s, p)} · Day ${s.day} ${gold()}</div>`
   function workshops() {
     const p = place(),
@@ -44,7 +77,7 @@ const Guild = (() => {
     const d = s.industry,
       line = d.works[p]
     function recipe(i, work) {
-      return `<div class="recipe">${image(i)}<div><b>${goods[i][0]}</b> · ${port(D.recipes[i - 6][2])}<br><small>${supplies(p, i)}</small></div>${work ? button('make ' + (i >= 14 ? 8 : i - 6) + '-' + i, work.product === i ? 'Pause' : 'Start', work.product === i ? '' : 'gold') : ''}</div>`
+      return `<div class="recipe">${image(i)}<div><b>${goods[i][0]}</b> · ${port(D.recipes[i - 6][2])}<small class="needs">${supplies(p, i)}</small>${work?.product === i ? '<strong class="batch">' + (D.recipes[i - 6][3].every(([j, n]) => D.resource(s, j, p) >= n) ? 'Ready to refine' : 'Waiting for supplies') + '</strong>' : ''}</div>${work ? button('make ' + (i >= 14 ? 8 : i - 6) + '-' + i, work.product === i ? 'Pause' : 'Start', work.product === i ? '' : 'gold') : ''}</div>`
     }
     function shop(id) {
       const r = line.find((v) => v.id === id),
@@ -80,8 +113,8 @@ const Guild = (() => {
     return frame(
       'Workshops',
       header(p) +
-        `<p>One crate per workshop each morning. Stock on hand appears in brackets. A missing ingredient pauses production.</p>
-      ${line.map((r) => shop(r.id)).join('')}<h3>Expand the yard</h3>${D.guilds.map((_, i) => (line.some((r) => r.id === i) ? '' : shop(i))).join('')}`,
+        `<p>One crate each morning. Ingredients show stock / required.</p>${stock(p) ? button('collectcargo', plural(stock(p), 'luxury crate') + ' in store · Load cargo', 'collection') : ''}
+      ${line.map((r) => shop(r.id)).join('')}${line.length < D.guilds.length ? '<h3>Expand the yard</h3>' : ''}${D.guilds.map((_, i) => (line.some((r) => r.id === i) ? '' : shop(i))).join('')}`,
       '',
       '',
       button('storage', 'Warehouse') +
@@ -205,6 +238,10 @@ const Guild = (() => {
       D = G.D
     let ok
     switch (cmd) {
+      case 'collectcargo':
+        item = s.industry.known.find((i) => D.bay(s, p).store[i]) ?? 0
+        qty = 1
+        return { next: 'storage' }
       case 'guild':
         ok = D.build(s, p, i)
         break
@@ -213,9 +250,14 @@ const Guild = (() => {
         ok = D.produce(s, p, id, s.industry.works[p].find((r) => r.id === id).product === v ? null : v)
         break
       }
-      case 'shift':
+      case 'shift': {
+        const before = s.industry.made
         G.work(s)
-        return { next: screen, msg: 'Day ' + s.day + ' · ' + s.industry.made + ' crates made to date' }
+        return {
+          next: screen,
+          msg: 'Day ' + s.day + ' · ' + plural(s.industry.made - before, 'crate') + ' made today',
+        }
+      }
       case 'linkto':
         ok = D.link(s, p, i, Number(panel.querySelector('#freight').value))
         break
@@ -231,7 +273,19 @@ const Guild = (() => {
       default:
         return
     }
-    return { next: screen, msg: ok ? 'Orders confirmed.' : 'Check stock, space and funds.' }
+    return { next: screen, msg: ok ? '' : 'Check stock, space and funds.' }
   }
-  return { tabs, image, list, group, act, views: { workshops, links, rivalry, storage } }
+  return {
+    cue,
+    needs,
+    stock,
+    charter,
+    notices,
+    tabs,
+    image,
+    list,
+    group,
+    act,
+    views: { workshops, links, rivalry, storage },
+  }
 })()

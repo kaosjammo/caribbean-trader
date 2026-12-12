@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.0.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.1.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 2.4 retain their mode and any unfinished battle. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.0 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -33,13 +33,20 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
 
-## The eighth island · 3.0
+## Finding your way in 3.1
+
+- A dot on **Fleet** points to luxury goods in the local warehouse or an available harbour charter. An exclamation mark means you have a ship deed to recover. Choose **Track deed** for the destination.
+- **Market** counts the cargo aboard on each tab. **Warehouse** counts the crates ashore. Change the quantity to see the average price, total and tax. When you cross the full local bid, the market shows how many crates still fetch the top price.
+- A gold dot beside **Host** means you have everything for at least one gathering. A dot beside **Stores** marks refined or exotic cargo ashore. At the Velvet Room, each reply shows your current chance of success.
+- The shop's **Ready** filter shows what you can afford with the supplies on hand. **Owned** lets you find a piece in either room or place a stored piece for free. Tap **+** with a piece selected to zoom towards it. **Fit** keeps it selected.
+
+## The eighth island
 
 ### Start a supply chain
 
 In **Fleet → Your company → Workshops**, buy a warehouse and a distillery. Put two sugar and two rum into the warehouse. Work a day or sail. On the next morning the distillery uses the ingredients and puts one Spiced Reserve into storage. Load it from **Warehouse → Refined**, then check the bids in Nassau. The six original goods remain under **Staples**.
 
-Each workshop produces up to one crate per day. Check the numbers in brackets before leaving the island. An empty shelf pauses production. To keep shipments moving, hire Isaac Grey in **Crew → Hire specialists**. At the sending warehouse, choose **Dispatcher**, the good and the destination. Isaac moves up to two crates per link each morning at 4 gold per crate, before workshops run. Pause his duties to suspend all links. Independent trading captains still deal in the six original goods.
+Each workshop produces up to one crate per day. The first number is the stock on hand and the second is the amount required. A red line shows the shortfall. Tap the luxury crate count to open the warehouse on the relevant tab. To keep shipments moving, hire Isaac Grey in **Crew → Hire specialists**. At the sending warehouse, choose **Dispatcher**, the good and the destination. Isaac moves up to two crates per link each morning at 4 gold per crate, before workshops run. Pause his duties to suspend all links. Independent trading captains still deal in the six original goods.
 
 | Workshop | Output | Preferred buyer |
 | --- | --- | --- |
@@ -70,7 +77,7 @@ Complete eight voyages, finish an expedition or defeat a sea boss. Choose **Flee
 
 ### Play for stakes
 
-Try **Tavern → Tavern games** for small purses. At the Stronghold, **Games** lets you invite a Marlin skipper or defeated Ledger rivals. There are three matches per day. All stakes use in-game assets. The winner keeps their stake and earns the displayed purse. A tie, loss or forfeit gives your stake to the rival. Closing the game during a match preserves the match.
+Try **Tavern → Tavern games** for small purses. At the Stronghold, **Games** lets you invite a Marlin skipper or defeated Ledger rivals. There are three matches per day. All stakes use in-game assets. You can review any asset wager or bet of 500 gold or more before committing. The winner keeps their stake and earns the displayed purse. A tie, loss or forfeit gives your stake to the rival. Closing the game during a match preserves the match.
 
 - **Pirate darts** gives you three throws. Aim against the moving gold bead. Buying a round increases the sway and the bullseye bonus.
 - **Liar’s dice** uses two cups of five dice. Bid how many dice across both cups show a face. Ones are wild. Raise the count, raise the face at the same count or call a bluff. Win two challenges to take the match.
@@ -176,6 +183,8 @@ The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and 
 
 ## Development
 
+The standalone build stores each painting, song and compass in a single inert data block. [scripts/pack.js](scripts/pack.js) derives the image selectors from the stylesheets. The first matching view creates a local blob URL that CSS and canvas can share. The game releases the base64 block at that point. Only the chosen track gets a source when playback starts. All bytes still travel inside the one HTML file.
+
 [craft.js](craft.js) handles production and trade concessions. [haven.js](haven.js) and [tables.js](tables.js) handle island and match rules. [guild.js](guild.js), [island.js](island.js), [cove.js](cove.js) and [salon.js](salon.js) draw their screens.
 
 [engine.js](engine.js), [economy.js](economy.js), [world.js](world.js), [company.js](company.js) and [naval.js](naval.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js), [action.js](action.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
@@ -187,18 +196,15 @@ npm ci
 npm test
 npm run build
 npx playwright install chromium firefox webkit
-npm run test:ui
-BROWSER=firefox npm run test:ui
-npm run test:guided
-BROWSER=firefox npm run test:guided
-npm run test:adventure
-BROWSER=firefox npm run test:adventure
-npm run test:mobile
-BROWSER=webkit npm run test:mobile
-npm run test:island
-BROWSER=webkit npm run test:island
-node tests/motion.js
+for browser in chromium firefox webkit; do
+  for suite in portable adventure guided browser motion island gestures mobile; do
+    BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
+  done
+done
+node tests/timing.js "dist/Caribbean Trader.html"
 ```
+
+The timing script accepts multiple standalone HTML paths and alternates between them. It reports local Chromium medians over five fresh contexts at 390 × 844. The slider check times handler work for 240 synthetic input events. Firefox uses touch input and viewport resizing because Playwright does not support its mobile layout flag.
 
 Run `node tests/curve.js` to replay the day 60 trading check. Each run chooses one good with the highest forecast net return, buys as many units as possible after setting aside the fare, sells on arrival and reinvests in staff and ships. Eight fixed seeds on Direct crossings gave these cash balances after purchases in 2.4.
 

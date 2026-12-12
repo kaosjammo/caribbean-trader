@@ -242,7 +242,12 @@ const Sea = (() => {
     source.connect(ctx.destination)
     source.start(ctx.currentTime + delay)
   }
-  let playing = false
+  let playing = false,
+    animation
+  function cancel() {
+    cancelAnimationFrame(animation)
+    playing = false
+  }
   function play(prev, order, end) {
     const canvas = panel.querySelector('canvas')
     const c = canvas?.getContext('2d')
@@ -376,15 +381,16 @@ const Sea = (() => {
         c.strokeText(text, p.x, y)
         c.fillText(text, p.x, y)
       }
-      if (time < (s.battle ? respond + 0.69 : 0.84)) requestAnimationFrame(render)
+      if (time < (s.battle ? respond + 0.69 : 0.84)) animation = requestAnimationFrame(render)
       else {
         playing = false
         end()
       }
     }
-    requestAnimationFrame(render)
+    animation = requestAnimationFrame(render)
   }
   return {
+    cancel,
     view,
     prize,
     sprite,

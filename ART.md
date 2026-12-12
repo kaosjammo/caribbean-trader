@@ -106,3 +106,9 @@ The built-in image generator supplied the paintings and sprite sheets below. The
 - `assets/artisan.webp` illustrates the sixteen refined and exotic goods. The warehouse, market and workshop recipes use the same painted cargo icons.
 - `assets/buildings.webp`, `assets/furnish.webp` and `assets/revel.webp` supply the buildings, furniture, pets, trophies, instruments and ornaments. Each sheet holds sixteen cut-outs. Framed officer portraits reuse `assets/portraits.webp`.
 - `assets/guests.webp` supplies sixteen full-length figures for gatherings. The game moves guests between places in the hall and draws their dialogue above them.
+
+## Portable artwork · 3.1
+
+The full harbour paintings retain their native dimensions. The four-column sprite sheets use 1,024 × 1,024 pixels, the three-column portrait sheets use 1,080 × 1,080 and the ship sheets use 1,296 × 864. The six alternate settings retain their original 1,881 × 836 grid. The new files preserve the source aspect ratios and the existing sprite positions.
+
+To prepare another size, start from the artwork in commit `30b8928` to avoid repeated lossy encoding. The 3.1 WebP export uses ImageMagick with method 6, alpha quality 95 and quality 79, raised to 84 for the themes, sundown and cargo sheets. The retired encounter painting remains in the source tree. Only the 26 WebP files referenced by the game ship in the ZIP.

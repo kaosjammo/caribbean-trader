@@ -1,19 +1,18 @@
 // Use real touch input in offline browser contexts. These are not device tests.
-const { chromium, webkit } = require('playwright')
+const { engine, launch } = require('./launch')
 const { resolve } = require('node:path')
 const { pathToFileURL } = require('node:url')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 
 const file = pathToFileURL(resolve(process.argv[2] || 'dist/Caribbean Trader.html')).href
-const engine = process.env.BROWSER === 'webkit' ? webkit : chromium
 const out = 'test-results/' + engine.name()
 fs.mkdirSync(out, { recursive: true })
 
 async function touch(browser) {
   const context = await browser.newContext({
     hasTouch: true,
-    isMobile: true,
+    isMobile: engine.name() !== 'firefox',
     deviceScaleFactor: 2,
     offline: true,
     reducedMotion: 'reduce',
@@ -83,15 +82,25 @@ async function touch(browser) {
     await p.setViewportSize({ width, height })
     await p.waitForFunction((w) => innerWidth === w, width)
   }
-  const snap = async (tag) => p.screenshot({ path: out + '/' + tag + '.jpg', quality: 88, scale: 'css' })
+  const snap = async (tag) => {
+    // CSS backgrounds and the resize observer may land a frame after layout.
+    await p.evaluate(async () => {
+      const map = document.querySelector('.map')
+      if (map) {
+        const chart = new Image()
+        chart.src = getComputedStyle(map).backgroundImage.slice(5, -2)
+        await chart.decode()
+      }
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+    })
+    await p.screenshot({ path: out + '/' + tag + '.jpg', quality: 88, scale: 'css' })
+  }
   await p.goto(file)
   return { p, context, read, load, fit, tap, resize, snap, errors }
 }
 function run(play) {
   ;(async () => {
-    const browser = await engine.launch({
-      executablePath: engine === webkit ? process.env.WK_TEST_RUNNER : undefined,
-    })
+    const browser = await launch()
     try {
       await play(browser)
     } finally {

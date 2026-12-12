@@ -3,6 +3,18 @@ const { touch, run, engine, assert } = require('./touch')
 async function play(browser) {
   const { p, context, read, load, fit, tap, resize, snap, errors } = await touch(browser)
 
+  if (await p.evaluate(() => !!window.Portable)) {
+    assert.equal(await p.locator('audio[src], img[id^=atlas-][src]').count(), 0)
+    assert.equal(
+      await p.locator('#media-themes,#media-kraken,#media-black-reef,#media-artisan').count(),
+      4
+    )
+    assert.ok(
+      await p
+        .locator('.opening')
+        .evaluate((el) => getComputedStyle(el, '::before').backgroundImage.includes('blob:'))
+    )
+  }
   const sizes = [
     [320, 480],
     [320, 568],
@@ -20,6 +32,11 @@ async function play(browser) {
   }
   await snap('start')
   await tap('difficulty')
+  if (await p.evaluate(() => !!window.Portable)) {
+    assert.deepEqual(await p.locator('audio[src]').evaluateAll((a) => a.map((t) => t.id)), [
+      'harbour-track',
+    ])
+  }
   await fit('difficulty')
   await snap('difficulty')
   await tap('level cutthroat')
@@ -284,6 +301,14 @@ async function play(browser) {
   bulk.stock[0][2] = 180
   await load(bulk)
   await tap('market')
+  const retained = await p.locator('#prices [data-do=buy]').elementHandle()
+  await p.locator('.qty input[type=range]').evaluate((el) => {
+    for (let i = 1; i <= 80; i++) {
+      el.value = i
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  })
+  assert.ok(await retained.evaluate((el) => el.isConnected))
   await p.getByLabel('Adjust cargo load').fill('80')
   const cost = G.E.lot(bulk, 2, 80, true)
   const buy = await p.locator('#prices [data-do=buy]').textContent()
@@ -294,6 +319,7 @@ async function play(browser) {
   await tap('maxsell')
   const sale = G.E.lot(await read(), 2, 80, false)
   assert.ok((await p.locator('#prices [data-do=sell]').textContent()).includes(sale.fees + ' tax'))
+  assert.match(await p.locator('.depth').textContent(), /Lower bids/)
   await snap('bulk')
   await tap('sell')
   assert.equal((await read()).gold, bulk.gold - cost.value + sale.value)

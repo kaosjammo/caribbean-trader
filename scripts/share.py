@@ -63,8 +63,13 @@ Choose Crew, then Hire specialists to automate supplies, repairs,
 trade, harvests and more. Pay once. Pause any duty you like.
 The purser waits for you to choose Start sales.
 
-New in 3.0
-----------
+Trading and decorating in 3.1
+-----------------------------
+Fleet flags lost deeds, luxury cargo ashore and available charters.
+Recipes show current stock / required stock and any shortfall.
+The Market shows how many crates earn the full local bid.
+The numbers on the cargo tabs count crates in your hold or warehouse.
+
 Choose Fleet, Your company, then Workshops. Open a warehouse, build
 a distillery and store sugar and rum there. Each day it consumes two
 of each to make one Spiced Reserve. Check Refined in the Warehouse.
@@ -77,10 +82,13 @@ paid up front. Drag to pan or move a piece. Pinch to zoom, or tap
 the zoom buttons and Fit. Use Build to place pieces, Style to change
 your banner, and Postcard to save a picture. Choose Island for the
 vault, workshops and other services. Host a rum night with four rum.
+In Build, Ready filters the shop to pieces you can buy now. Owned
+finds a piece in either room or lets you place a stored piece for free.
 
 Play darts, liar's dice and the rum contest at the tavern. Choose
 Games at the Stronghold to invite rivals. All stakes are in-game.
-Losing or forfeiting an asset wager costs that asset. To recover
+Review asset bets and bets of 500 gold or more before playing.
+A loss, tie or forfeit costs your stake. To recover
 a lost ship, choose Fleet and Track deed, then board the lead ship.
 
 Battle orders

@@ -1,4 +1,4 @@
-const { chromium, firefox } = require('playwright')
+const { launch } = require('./launch')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
@@ -213,6 +213,8 @@ async function run(browser, name) {
   assert.equal((await read()).cargo[2], 2)
   await click('deposit 2')
   await esc()
+  assert.equal(await p.locator('.frame').getAttribute('data-view'), 'company')
+  await click('close')
   await click('fleet')
   await click('outfit 0')
   await layout('ship')
@@ -243,7 +245,7 @@ async function run(browser, name) {
   console.log('PASS story, ten lessons, shanties, free play, business, narrow views', name)
 }
 ;(async () => {
-  const browser = await (process.env.BROWSER === 'firefox' ? firefox : chromium).launch()
+  const browser = await launch()
   try {
     await run(browser, process.argv[2] || 'dist/Caribbean Trader.html')
   } finally {

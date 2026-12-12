@@ -123,7 +123,7 @@ def render(name, score, tempo, battle):
     mix *= .88/np.abs(mix).max()
     print(name, 'seconds', round(duration, 1), 'RMS', np.sqrt(np.mean(mix**2)))
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(RATE),
-                    '-ac', '2', '-i', '-', '-b:a', '160k', str(Path('assets') / (name+'.mp3'))],
+                    '-ac', '2', '-i', '-', '-compression_level', '0', '-b:a', '112k', str(Path('assets') / (name+'.mp3'))],
                    input=mix.tobytes(), check=True)
 
 

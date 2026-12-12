@@ -45,7 +45,7 @@ let s = G.start(),
   sound = true,
   saved = true,
   pending
-let ctx, timer, lastFocus
+let ctx, timer, lastFocus, focusedCommand
 try {
   const data = localStorage.getItem(key)
   if (data) s = G.restore(data)
@@ -165,7 +165,7 @@ function harbour() {
       'flagship'
     )}
     <nav aria-label="Ship commands">
-      ${early ? nav('supply', 'Supplies', 2) + nav('tavern', 'Rumours', 10) : nav('fleet', 'Fleet', 4) + nav('crew', 'Crew', 5)}
+      ${early ? nav('supply', 'Supplies', 2) + nav('tavern', 'Rumours', 10) : nav('fleet', 'Fleet', 4, s.club?.lost ? '!' : Guild.stock() || Guild.charter() ? '•' : '') + nav('crew', 'Crew', 5)}
       ${button('chart', '<span>' + art(15) + '</span><b>Set sail</b>', 'set-sail')}
       ${nav('quests', 'Quests', 6, campaignReady() || jobReady() ? '!' : quests || '')}
       ${nav('log', 'Logbook', 7)}
@@ -211,7 +211,8 @@ function frame(title, body, cls = '', back = '', foot = '') {
 function market() {
   const held = s.cargo[item]
   const max = G.limit(s, item, true)
-  const available = Math.max(max, G.limit(s, item, false))
+  const sell = G.limit(s, item, false)
+  const available = Math.max(max, sell)
   const delivery =
     campaignReady() && (s.stage === 0 || s.stage === 3) && item === (s.stage === 0 ? 2 : 1)
   const proceeds = E.lot(s, item, held, false)
@@ -245,8 +246,8 @@ function market() {
       <input type="range" aria-label="Adjust cargo load" min="1" max="${Math.max(available, 1)}" value="${qty}" ${available < 2 ? 'disabled' : ''}>
       ${stepper('more', 'Increase quantity', 'plus', qty >= available)}</div>
       <div class="limits">${button('maxbuy', 'Max buy · ' + max, 'link', !max)}${button('maxsell', 'Max sell · ' + G.limit(s, item, false), 'link', !G.limit(s, item, false))}</div>
-      <div id="prices">${tradeButtons()}</div>
-      <p class="hint">${item >= 6 ? 'Collectors · ' + port(G.D.recipes[item - 6][2]) + '. ' : ''}${G.D.festival(s, s.port, item) ? 'Festival · ' : ''}${banned ? 'Local embargo. ' : ''}${proceeds.flooded ? 'Flooded · Let demand recover. ' : held && proceeds.demand !== null && !banned ? 'Full bid for the first ' + proceeds.demand + ' units. ' : proceeds.thin ? 'Thin supply · Larger loads cost more. ' : ''}${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>Best single bid today · ${port(top[0])} pays ${top[1]}.</p>
+      <div id="prices" data-buy="${max}" data-sell="${sell}">${tradeButtons(max, sell)}</div>
+      <p class="hint"><strong class="depth">${marketDepth(proceeds)}</strong>${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>${item >= 6 ? 'Collectors · ' + port(G.D.recipes[item - 6][2]) + '. ' : ''}${G.D.festival(s, s.port, item) ? 'Festival · ' : ''}${banned ? 'Local embargo. ' : ''}Best single bid today · ${port(top[0])} pays ${top[1]}.</p>
     </div></div>${bulletin()}`,
     'wide exchange',
     '',
@@ -255,18 +256,52 @@ function market() {
       button('chart', 'Plan voyage ' + icon('arrow-right', 17), 'gold')
   )
 }
-function tradeButtons() {
+function marketDepth(q) {
+  if (q.flooded) return 'Flooded · wait for demand to recover'
+  if (q.demand !== null && qty > q.demand && s.cargo[item])
+    return 'Lower bids after ' + plural(q.demand, 'crate')
+  if (q.thin) return 'Thin supply · larger orders cost more'
+  return q.demand !== null && s.cargo[item] ? 'Full price for ' + plural(q.demand, 'crate') : ''
+}
+function offer(buy, limit) {
+  const q = E.lot(s, item, qty, buy)
+  return {
+    title: (buy ? 'Buy ' : 'Sell ') + qty + ' · ' + money(q.value),
+    detail:
+      'Avg ' +
+      q.average.toFixed(2) +
+      (buy ? ' each' : q.fees ? ' · ' + number(q.fees) + ' tax' : ' net'),
+    disabled: qty < 1 || qty > limit,
+    q,
+  }
+}
+function tradeButtons(max, sell) {
   return [true, false]
     .map((buy) => {
-      const q = E.lot(s, item, qty, buy)
+      const a = offer(buy, buy ? max : sell)
       return button(
         buy ? 'buy' : 'sell',
-        `${buy ? 'Buy' : 'Sell'} ${qty} · ${money(q.value)}<small>Avg ${q.average.toFixed(2)}${buy ? ' each' : q.fees ? ' · ' + number(q.fees) + ' tax' : ' net'}</small>`,
+        '<span>' + a.title + '</span><small>' + a.detail + '</small>',
         buy ? 'gold' : '',
-        qty < 1 || qty > G.limit(s, item, buy)
+        a.disabled
       )
     })
     .join('')
+}
+function updateQuantity(source) {
+  const prices = panel.querySelector('#prices')
+  const { buy, sell } = prices.dataset
+  for (const input of panel.querySelectorAll('.qty input')) if (input !== source) input.value = qty
+  panel.querySelector('[data-do=less]').disabled = qty <= 1
+  panel.querySelector('[data-do=more]').disabled = qty >= Math.max(+buy, +sell)
+  for (const b of prices.children) {
+    const buying = b.dataset.do === 'buy'
+    const a = offer(buying, buying ? +buy : +sell)
+    b.disabled = a.disabled
+    b.firstElementChild.textContent = a.title
+    b.lastElementChild.textContent = a.detail
+    if (!buying) panel.querySelector('.depth').textContent = marketDepth(a.q)
+  }
 }
 function supply() {
   return frame(
@@ -328,7 +363,7 @@ function fleet() {
     'Your fleet',
     `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.filter((b) => b.route).length} trading · ${s.ships.filter((b) => b.laidUp !== undefined).length} laid up ${gold()}</div>
     <p>${G.free(s)} free cargo spaces · ${money(E.wages(s))}/day wages · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
-    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}${button('passage', 'Stronghold')}</div>${Island.chase()}
+    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}${button('passage', 'Stronghold')}</div>${Island.chase()}${Guild.notices()}
     ${s.industry?.known.includes(19) ? row('Masterwork flagship · +8 power', s.ships[0].master ? 'Fitted' : button('masterfit', '1 astrolabe + 2 brass', '', !s.cargo[19] || s.cargo[11] < 2)) : ''}
     <small>Three ships fight at once. Reserve ships add ${F.support(s)} power and fill gaps. Trading captains stay on their own routes.</small>${F.repairBill(s) ? repair() : ''}
     ${s.ships
@@ -549,10 +584,24 @@ const views = {
   difficulty,
   reset: confirmChange,
 }
+// WebKit can keep the document inert until the closing dialog has left
+// the top layer. Retry once without taking focus from a later interaction.
+function focusControl(el) {
+  if (!el) return
+  el.focus({ preventScroll: true })
+  if (document.activeElement !== el)
+    requestAnimationFrame(() => {
+      if (el.isConnected && document.activeElement === document.body) el.focus({ preventScroll: true })
+    })
+}
 function draw(next = '', message = '') {
+  Cove.unmount()
+  Salon.unmount()
+  Sea.cancel()
   const old = screen
   const choosingOrder = panel.querySelector('[data-view=route] details')?.open
-  const focus = document.activeElement?.dataset.do
+  const focus = focusedCommand || document.activeElement?.dataset.do
+  focusedCommand = null
   const scroll = panel.querySelector('.body')?.scrollTop || 0
   if (!G.D.valid(s, item)) item = ports[s.port][4]
   if (s.club?.game && next !== 'concession') next = 'match'
@@ -599,19 +648,23 @@ function draw(next = '', message = '') {
     )
       body.querySelector('details').open = true
     body.scrollTop = old === screen ? scroll : returning?.scroll || 0
+    if (
+      old === screen &&
+      (focus?.startsWith('shelf ') || focus?.startsWith('browse ') || focus?.startsWith('contest '))
+    )
+      body.scrollTop = 0
     Island.mount()
     Salon.mount()
   } else {
     panel.close()
     panel.replaceChildren()
     const restore = lastFocus || focus
-    if (restore)
-      [...game.querySelectorAll('button')]
-        .find((b) => b.dataset.do === restore)
-        ?.focus({ preventScroll: true })
+    if (restore && !tutorial.step())
+      focusControl([...game.querySelectorAll('button')].find((b) => b.dataset.do === restore))
     lastFocus = null
   }
   tutorial.show()
+  window.Portable?.paint()
   note(tutorial.step() ? '' : message)
 }
 function bulletin() {
@@ -704,7 +757,24 @@ function action(command, automatic = false) {
   const lesson = tutorial.step()
   if (lesson && !s.battle && !['audio', 'endlesson'].includes(act) && lesson[1] !== command) return
   if (!['audio', 'effects'].includes(act))
-    chime(['buy', 'sell', 'hire', 'ship', 'complete', 'claim'].includes(act) ? 'trade' : act)
+    chime(
+      [
+        'buy',
+        'sell',
+        'hire',
+        'ship',
+        'complete',
+        'claim',
+        'place',
+        'unpack',
+        'host',
+        'guild',
+        'withdraw',
+        'deposit',
+      ].includes(act)
+        ? 'trade'
+        : act
+    )
   if (act in views) {
     next = act
     if (act === 'companynight') Salon.reset()
@@ -919,6 +989,11 @@ function action(command, automatic = false) {
         ;({ next, msg } = result)
       }
     }
+  if (screen === 'market' && !lesson && ['less', 'more', 'maxbuy', 'maxsell'].includes(act)) {
+    updateQuantity()
+    music.sync(false, sound)
+    return
+  }
   if (lesson && lesson[1] === command && act !== 'finish') {
     s.lesson++
     next = tutorial.restore()
@@ -929,6 +1004,12 @@ function action(command, automatic = false) {
   Adventure.learn()
   music.sync(Boolean(s.battle), sound)
   save()
+  // Editing a piece or moving the camera leaves the canvas and pointer handlers intact.
+  if (screen === 'cove' && next === 'cove' && act !== 'room' && act !== 'audio') {
+    Cove.refresh()
+    note(msg)
+    return
+  }
   if (act === 'sail' && next !== 'chart' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     passage(from, next)
     return
@@ -946,8 +1027,11 @@ document.addEventListener('fullscreenchange', () => {
 })
 document.addEventListener('click', (e) => {
   const button = e.target.closest('[data-do]')
-  if (button && !button.disabled) action(button.dataset.do)
-  else if (e.target === panel && !s.battle) action('close')
+  if (button && !button.disabled) {
+    focusedCommand = button.dataset.do
+    action(button.dataset.do)
+    focusedCommand = null
+  } else if (e.target === panel && !s.battle) action('close')
 })
 panel.addEventListener('cancel', (e) => {
   e.preventDefault()
@@ -955,6 +1039,14 @@ panel.addEventListener('cancel', (e) => {
     Sea.guide()
     return
   }
+  if (screen === 'concession') return action('match')
+  if (screen === 'cove' && Cove.selected >= 0) return action('release')
+  if (
+    trail.length &&
+    (s.home?.away ||
+      ['workshops', 'links', 'storage', 'rivalry', 'review', 'companynight'].includes(screen))
+  )
+    return action('back')
   if (crossing || !s.battle) action(tutorial.step() ? 'endlesson' : 'close')
 })
 panel.addEventListener('input', (e) => {
@@ -967,14 +1059,7 @@ panel.addEventListener('input', (e) => {
   if (!e.target.closest('.qty')) return
   const value = e.target.valueAsNumber
   qty = Number.isInteger(value) && value >= 1 && value <= 9999 ? value : 0
-  const linked = panel.querySelector(
-    e.target.type === 'number' ? '.qty input[type=range]' : '.qty input[type=number]'
-  )
-  linked.value = qty
-  panel.querySelector('[data-do=less]').disabled = qty <= 1
-  panel.querySelector('[data-do=more]').disabled =
-    qty >= Math.max(G.limit(s, item, false), G.limit(s, item, true))
-  panel.querySelector('#prices').innerHTML = tradeButtons()
+  updateQuantity(e.target)
 })
 file.addEventListener('change', async () => {
   if (!file.files[0]) return

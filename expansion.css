@@ -74,6 +74,10 @@
   background: #082635;
   color: #ffdfa1;
 }
+.builder .title .cash {
+  color: #ffdb89;
+  flex-shrink: 0;
+}
 .builder .title h2 {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -329,8 +333,6 @@
   }
   .builder .title .cash {
     font-size: 14px;
-    flex-shrink: 0;
-    color: #ffdb89;
   }
   .builder .title .cash .art {
     display: none;
@@ -497,6 +499,12 @@
   min-height: 32px;
   padding: 4px;
 }
+.body .stock:has(.fine) {
+  align-content: start;
+}
+.exchange:has(.fine) .order {
+  align-self: start;
+}
 .body .stock:has(.fine) .commodity small {
   max-width: 100%;
   white-space: normal;
@@ -508,5 +516,240 @@
   }
   .body .stock:has(.fine) .commodity b {
     font-size: 14px;
+  }
+}
+
+/* The same brass marker calls out available actions on the island. */
+.signal {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffdb83;
+  box-shadow: 0 0 0 2px #082635;
+  margin-inline-start: 3px;
+}
+.dispatch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.dispatch button,
+.body .collection {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding-inline: 7px;
+}
+.body .collection {
+  width: 100%;
+}
+.body .needs,
+.terms {
+  display: grid;
+  gap: 3px;
+}
+.needs span {
+  font-weight: 600;
+}
+.batch,
+.depth:not(:empty) {
+  display: block;
+  font-weight: 700;
+  color: #753812;
+  font-size: 15px;
+}
+.terms {
+  background: #fff2ce;
+  border: 1px solid #aa7640;
+  border-left: 4px solid #8a3f21;
+  border-radius: 5px;
+  padding: 12px;
+  margin-block: 10px;
+}
+.body .reply {
+  display: flex;
+  justify-content: space-between;
+  text-align: start;
+  gap: 12px;
+}
+.reply b {
+  font-variant-numeric: tabular-nums;
+  color: #ffdf91;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.body .browse {
+  margin: 10px 0;
+  display: grid;
+  gap: 8px;
+}
+.switches,
+.departments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.departments {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.browse button {
+  min-height: 44px;
+  padding: 5px 2px;
+}
+.body .departments button {
+  font-size: 16px;
+  border-radius: 22px;
+}
+.bazaar .piece {
+  width: min(100%, 104px);
+}
+.body .bazaar button:not(:disabled):active {
+  box-shadow: inset 0 0 0 3px #ae6928;
+}
+#bench,
+.camera,
+.builder .stage {
+  user-select: none;
+  overscroll-behavior: none;
+}
+.builder .stage {
+  contain: layout paint;
+}
+.builder #island {
+  transform: translateZ(0);
+}
+.builder .toolgrid button,
+.camera button {
+  touch-action: manipulation;
+  min-height: 44px;
+}
+.order #prices {
+  font-variant-numeric: tabular-nums;
+}
+.body .shelf button {
+  line-height: 1.1;
+}
+@media (max-width: 660px) {
+  .departments {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .body .shelf button {
+    font-size: 15px;
+  }
+  .body .recipe button {
+    min-width: 55px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .body .browse {
+    margin-block: 4px;
+    gap: 4px;
+  }
+  .departments {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .body .departments button {
+    font-size: 14px;
+    min-height: 42px;
+  }
+  .bazaar .piece {
+    width: 70px;
+  }
+  .body .bazaar {
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  }
+  .body .bazaar button {
+    font-size: 15px;
+  }
+  .playing,
+  .rival-intro {
+    margin-block: 6px;
+  }
+  .playing .opponent,
+  .rival-intro .opponent {
+    width: 70px;
+  }
+  .companion {
+    margin: 0;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 94px 1fr;
+  }
+  .companion .guest-art {
+    width: 90px;
+    grid-row: span 2;
+  }
+  .companion p {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toolgrid button:active,
+  .camera button:active,
+  .tactics button:enabled:active,
+  .body .reply:active,
+  .body .bazaar button:enabled:active {
+    transform: scale(0.96);
+    transition: transform 65ms ease-out;
+  }
+}
+@media (min-height: 620px) and (orientation: portrait) {
+  .theatre .tactics button {
+    min-height: 44px;
+  }
+}
+@media (min-height: 370px) and (orientation: landscape) {
+  .theatre .tactics button {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 430px) and (orientation: portrait) {
+  .body .stock:has(.fine) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .body .stock:has(.fine) .commodity {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    padding: 4px 3px;
+    align-content: center;
+    min-height: 68px;
+  }
+  .stock:has(.fine) .goods-art {
+    width: 38px;
+  }
+  .body .stock:has(.fine) .commodity b {
+    text-align: left;
+    font-size: 14px;
+  }
+  .body .stock:has(.fine) .commodity small {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .stock:has(.fine) .commodity em {
+    top: 1px;
+    left: 1px;
+    right: auto;
+    font-size: 12px;
+    padding: 2px 5px;
+  }
+  .companion {
+    margin-block: 10px;
+  }
+  .companion .guest-art {
+    width: 94px;
+  }
+  .body .reply {
+    padding: 9px;
+  }
+}
+@media (max-width: 350px) {
+  .body .stock:has(.fine) .commodity {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  .stock:has(.fine) .goods-art {
+    width: 30px;
   }
 }

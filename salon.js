@@ -9,6 +9,7 @@ const Salon = (() => {
   const rivalArt = (i) =>
     `<i class="guest-art opponent" style="background-position:${[100, 33.333, 0, 66.667, 0][i]}% ${i === 3 ? 0 : i === 4 ? 33.333 : 100}%"></i>`
   const dice = (a) => a.map((n) => '<b>' + String.fromCodePoint(0x267f + n) + '</b>').join('')
+  const reviewNeeded = (key) => !key.startsWith('g') || Number(key.slice(1)) >= 500
   function salon() {
     const c = s.club
     const rivals = T.rivalsFor(s)
@@ -25,13 +26,13 @@ const Salon = (() => {
     <div class="tabs">${T.games.map((n, i) => button('contest ' + i, n, i === kind ? 'gold' : '')).join('')}</div>
     <div class="rival-intro">${rivalArt(rival)}<div><b>${rivals[rival]}</b><p>${['Tap the board to land three throws. Each dart drifts with the moving marker. A round adds sway and a 65-point bullseye.', 'Bid on both cups together. Ones are wild. Raise the count or face, or call a bluff. First to two challenges wins.', 'Tap when the moving bead crosses the gold centre. Three rounds.'][kind]}</p></div></div>
     ${s.home?.away ? '<h3>Invite a rival</h3><div class="tabs">' + rivals.map((n, i) => button('invite ' + i, n, i === rival ? 'gold' : '')).join('') + '</div><small>Ledger rivals join as you defeat them. Darts and dice accept deeds, contracts, cargo and businesses.</small>' : '<p>Red Nell accepts small purses here. Invite rivals to your Stronghold to play for larger stakes.</p>'}
-    ${a ? `<label>Your stake<select id="stake">${offers.map((v) => '<option value="' + v.key + '" ' + (a === v ? 'selected' : '') + '>' + v.label + '</option>').join('')}</select></label><div class="inset"><b>Win ${money(T.payout(a.worth, rival))}</b><br>Lose or forfeit and ${rivals[rival]} takes ${a.label}. Ties go to the rival.</div>` : '<p>Bring at least 20 gold or an eligible stake.</p>'}
+    ${a ? `<label>Your stake<select id="stake">${offers.map((v) => '<option value="' + v.key + '" ' + (a === v ? 'selected' : '') + '>' + v.label + '</option>').join('')}</select></label><div class="terms"><b class="positive">Win · +${money(T.payout(a.worth, rival))}</b><b class="negative">Risk · ${a.label}</b>Lose, tie or forfeit and ${rivals[rival]} takes your stake.</div>` : '<p>Bring at least 20 gold or an eligible stake.</p>'}
     ${s.home?.party === 2 ? button('companynight', 'Meet the guests') : ''}`,
       '',
       '',
       button(
         'beginmatch',
-        a ? (a.key.startsWith('g') ? 'Bet ' + a.label : 'Review stake') : 'Stake & play',
+        a ? (reviewNeeded(a.key) ? 'Review stake' : 'Bet ' + a.label) : 'Stake & play',
         'gold',
         !remain || !a
       )
@@ -41,6 +42,7 @@ const Salon = (() => {
     const a = T.stakes(s, kind).find((v) => v.key === chosen)
     if (!a) return salon()
     const terms = {
+      g: 'This gold will come from your purse.',
       s: 'The ship will leave your fleet. Track the rival from Fleet and board the lead ship to take it back.',
       w: 'These crates will leave your warehouse immediately.',
       p: 'You will lose this business and its income.',
@@ -50,8 +52,7 @@ const Salon = (() => {
     }
     return frame(
       'Confirm wager',
-      `<div class="rival-intro">${rivalArt(rival)}<div>${T.games[kind]} against ${T.rivals[rival]}</div></div><h3>${a.label}</h3>
-    <p>Win and keep your stake plus ${money(T.payout(a.worth, rival))}.</p><p class="negative">Lose, tie or forfeit and the rival takes your stake. ${terms[chosen[0]]}</p>`,
+      `<div class="rival-intro">${rivalArt(rival)}<div>${T.games[kind]} against ${T.rivals[rival]}</div></div><div class="terms"><b class="positive">Win · Keep your stake and earn ${money(T.payout(a.worth, rival))}</b><b class="negative">Lose, tie or forfeit · Give up ${a.label}</b>${terms[chosen[0]]}</div>`,
       '',
       '',
       button('salon', 'Cancel') + button('acceptbet', 'Stake & play', 'gold')
@@ -99,14 +100,15 @@ const Salon = (() => {
           ' · +3 fleet power and +6 charisma. Return tomorrow.</p>'
         : (c.attempt === s.day
             ? '<p>Try your luck again tomorrow.</p>'
-            : `<p>Read the room. A good reply may earn a private invitation and a secret.</p>
-      ${['Charm · “A quiet walk by the water?”', 'Swagger · “I raced the governor’s fleet backwards.”', 'Wit · “My parrot handles all my negotiations.”'].map((l, i) => button('talk ' + i, l, 'reply')).join('')}`) +
-          button('talk 4', 'Share Spiced Reserve · +12', '', !glass || c.glass === s.day) +
+            : `<p>One free attempt today. A successful reply earns an invitation and a secret.</p>
+      ${['Charm · “A quiet walk by the water?”', 'Swagger · “I raced the governor’s fleet backwards.”', 'Wit · “My parrot handles all my negotiations.”'].map((l, i) => button('talk ' + i, '<span>' + l + '</span><b>' + Math.round(H.chance(s, i)) + '%</b>', 'reply')).join('')}`) +
+          button('talk 4', 'Share Spiced Reserve · +12 charisma', '', !glass || c.glass === s.day) +
           button('talk 3', 'Book an evening · 85 gold', 'gold', s.gold < 85)
     }`
     )
   }
-  let offset = [0, 0]
+  let offset = [0, 0],
+    animation
   function mount() {
     if (screen !== 'match' && screen !== 'concession') {
       count = 1
@@ -117,6 +119,7 @@ const Salon = (() => {
       select.onchange = () => {
         chosen = select.value
         draw('salon')
+        panel.querySelector('#stake').focus({ preventScroll: true })
       }
     const canvas = panel.querySelector('#aim')
     if (!canvas) return
@@ -124,9 +127,10 @@ const Salon = (() => {
       g = s.club.game,
       rum = g.kind === 2
     const start = performance.now()
+    let board
     function render(now) {
       if (!canvas.isConnected) return
-      requestAnimationFrame(render)
+      animation = requestAnimationFrame(render)
       const t = (now - start) / 1000 + g.round * 1.6
       ctx.clearRect(0, 0, 640, 640)
       if (rum) {
@@ -147,41 +151,47 @@ const Salon = (() => {
       offset = [sway * Math.sin(t * 3.6), sway * Math.cos(t * 2.85)]
       ctx.save()
       ctx.translate(320, 320)
-      for (const [r, colour] of [
-        [315, '#472412'],
-        [300, '#d5a957'],
-        [290, '#153d38'],
-        [238, '#e1b663'],
-        [230, '#971f20'],
-        [140, '#e2b863'],
-        [132, '#184540'],
-        [73, '#fff2c1'],
-        [28, '#bd3526'],
-      ]) {
-        ctx.beginPath()
-        ctx.arc(0, 0, r, 0, Math.PI * 2)
-        ctx.fillStyle = colour
-        ctx.fill()
-      }
-      ctx.strokeStyle = '#d7b572'
-      ctx.lineWidth = 2
-      for (let i = 0; i < 20; i++) {
-        ctx.rotate(Math.PI / 10)
-        ctx.beginPath()
-        ctx.moveTo(0, 73)
-        ctx.lineTo(0, 295)
-        ctx.stroke()
-      }
-      ctx.font = 'bold 23px Source'
-      ctx.textAlign = 'center'
-      ctx.fillStyle = '#fff6ca'
-      for (let i = 0; i < 10; i++) {
-        ctx.save()
-        ctx.rotate((Math.PI * (i + 0.25)) / 5)
-        ctx.fillText('5', 0, -255)
-        ctx.fillText('12', 0, -180)
-        ctx.fillText('22', 0, -95)
-        ctx.restore()
+      if (board) ctx.drawImage(board, -320, -320)
+      else {
+        for (const [r, colour] of [
+          [315, '#472412'],
+          [300, '#d5a957'],
+          [290, '#153d38'],
+          [238, '#e1b663'],
+          [230, '#971f20'],
+          [140, '#e2b863'],
+          [132, '#184540'],
+          [73, '#fff2c1'],
+          [28, '#bd3526'],
+        ]) {
+          ctx.beginPath()
+          ctx.arc(0, 0, r, 0, Math.PI * 2)
+          ctx.fillStyle = colour
+          ctx.fill()
+        }
+        ctx.strokeStyle = '#d7b572'
+        ctx.lineWidth = 2
+        for (let i = 0; i < 20; i++) {
+          ctx.rotate(Math.PI / 10)
+          ctx.beginPath()
+          ctx.moveTo(0, 73)
+          ctx.lineTo(0, 295)
+          ctx.stroke()
+        }
+        ctx.font = 'bold 23px Source'
+        ctx.textAlign = 'center'
+        ctx.fillStyle = '#fff6ca'
+        for (let i = 0; i < 10; i++) {
+          ctx.save()
+          ctx.rotate((Math.PI * (i + 0.25)) / 5)
+          ctx.fillText('5', 0, -255)
+          ctx.fillText('12', 0, -180)
+          ctx.fillText('22', 0, -95)
+          ctx.restore()
+        }
+        board = document.createElement('canvas')
+        board.width = board.height = 640
+        board.getContext('2d').drawImage(canvas, 0, 0)
       }
       ctx.fillStyle = '#ffdc63'
       ctx.strokeStyle = '#171003'
@@ -226,7 +236,7 @@ const Salon = (() => {
         rival = i
         break
       case 'beginmatch':
-        if (!chosen.startsWith('g')) {
+        if (reviewNeeded(chosen)) {
           next = 'review'
           break
         }
@@ -266,9 +276,15 @@ const Salon = (() => {
     return { next, msg }
   }
   function concession() {
+    const g = s.club.game
+    const a = T.stakes(s, g.kind).find((v) => v.key === g.key)
     return frame(
       'Leave the table?',
-      '<p>Forfeiting gives your stake to the rival.</p>' +
+      '<p>Forfeiting gives <b>' +
+        (a?.label || 'your stake') +
+        '</b> to ' +
+        T.rivals[g.rival] +
+        '.</p>' +
         button('forfeit', 'Give up stake') +
         button('match', 'Keep playing', 'gold')
     )
@@ -276,6 +292,7 @@ const Salon = (() => {
   return {
     views: { salon, review, match, concession, companynight },
     mount,
+    unmount: () => cancelAnimationFrame(animation),
     act,
     reset: () => {
       story = ''

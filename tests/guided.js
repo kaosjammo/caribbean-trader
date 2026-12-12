@@ -1,4 +1,4 @@
-const { chromium, firefox } = require('playwright')
+const { launch } = require('./launch')
 const { pathToFileURL } = require('node:url')
 const { resolve } = require('node:path')
 const assert = require('node:assert/strict')
@@ -78,8 +78,10 @@ async function run(browser, name, width, height) {
       'Next action obscured at ' + width + ' step ' + i
     )
     if ([0, 1, 5, 6, 11, 16].includes(i)) await shot(i)
-    if (i === 0) await p.keyboard.press('Enter')
-    else await goal.click()
+    if (i === 0) {
+      await p.waitForFunction(() => document.activeElement?.classList.contains('guided'))
+      await p.keyboard.press('Enter')
+    } else await goal.click()
   }
   await p.goto(pathToFileURL(resolve(name)).href)
   await p.evaluate(() => document.fonts.ready)
@@ -150,7 +152,7 @@ async function run(browser, name, width, height) {
 }
 
 ;(async () => {
-  const browser = await (process.env.BROWSER === 'firefox' ? firefox : chromium).launch()
+  const browser = await launch()
   try {
     await run(browser, process.argv[2] || 'index.html', 1280, 740)
     await run(browser, process.argv[2] || 'dist/Caribbean Trader.html', 390, 844)

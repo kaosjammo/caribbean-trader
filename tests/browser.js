@@ -1,4 +1,4 @@
-const { chromium, firefox } = require('playwright')
+const { launch } = require('./launch')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
@@ -155,9 +155,12 @@ async function test(browser, name) {
   )
 }
 ;(async () => {
-  const browser = await (process.env.BROWSER === 'firefox' ? firefox : chromium).launch()
+  const browser = await launch()
   try {
-    for (const name of ['index.html', 'dist/Caribbean Trader.html']) await test(browser, name)
+    for (const name of process.argv[2]
+      ? [process.argv[2]]
+      : ['index.html', 'dist/Caribbean Trader.html'])
+      await test(browser, name)
   } finally {
     await browser.close()
   }

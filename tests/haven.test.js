@@ -228,3 +228,25 @@ test('losing a captain contract refunds the cargo bond and keeps the hull', () =
   assert.equal(s.ships[1].route, undefined)
   assert.deepEqual(reload(s), s)
 })
+
+test('3.0 stored game preserves an unfinished wager, ship, workshop and decorations', () => {
+  const wager = require('./fixtures/wager-3.0.json')
+  const restored = reload(wager)
+  assert.deepEqual(restored, wager)
+  assert.equal(restored.club.game.key, 's1')
+  assert.ok(T.forfeit(restored))
+  assert.equal(restored.club.lost.ship.id, 1)
+  assert.ok(H.leave(restored))
+  assert.equal(restored.home.store[6], 1)
+})
+test('the displayed speech odds follow the daily guest, charisma and shared drink', () => {
+  const s = home()
+  const i = H.companions[H.companion(s)][2]
+  const before = H.chance(s, i)
+  assert.equal(before, 58 + H.charisma(s) * 0.65)
+  assert.equal(H.chance(s, (i + 1) % 3), 8 + H.charisma(s) * 0.65)
+  s.home.party = 2
+  s.cargo[6] = 1
+  assert.ok(H.converse(s, 4))
+  assert.ok(H.chance(s, i) > before)
+})

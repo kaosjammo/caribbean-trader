@@ -35,6 +35,7 @@ const music = (() => {
     }
     if (current.paused) {
       const track = current
+      window.Portable?.load(track)
       track.volume = 0
       if (track === battle) track.currentTime = 0
       track.play().catch((error) => {

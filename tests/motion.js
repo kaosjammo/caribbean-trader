@@ -1,13 +1,13 @@
-const { chromium } = require('playwright'),
+const { engine, launch } = require('./launch'),
   assert = require('node:assert/strict'),
   G = require('../engine'),
   { pathToFileURL } = require('node:url')
 ;(async () => {
-  const browser = await chromium.launch()
+  const browser = await launch()
   try {
     const p = await browser.newPage({
       viewport: { width: 390, height: 844 },
-      isMobile: true,
+      isMobile: engine.name() !== 'firefox',
       hasTouch: true,
       reducedMotion: 'no-preference',
       offline: true,

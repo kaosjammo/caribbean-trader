@@ -196,7 +196,7 @@ const tutorial = (() => {
       if (el !== goal && !['audio', 'endlesson'].includes(el.dataset.do)) el.disabled = true
     })
     goal.classList.add('guided')
-    goal.focus({ preventScroll: true })
+    focusControl(goal)
     if (screen && !done) {
       const box = panel.querySelector('.body')
       const rect = goal.getBoundingClientRect()

@@ -1,7 +1,9 @@
 const Island = (() => {
   const { H, D } = Trader
   let section = 0,
-    swap = -1
+    swap = -1,
+    availableOnly = false,
+    previous = 0
   const lost = () => s.club?.lost
   function chase() {
     const l = lost()
@@ -24,7 +26,9 @@ const Island = (() => {
     )
   }
   function imageSrc(n) {
-    return document.getElementById('atlas-' + n).src
+    const a = document.getElementById('atlas-' + n)
+    window.Portable?.load(a)
+    return a.src
   }
   function thumb(id) {
     if (id >= 70) return '<i class="flagicon">⚑</i>'
@@ -34,37 +38,50 @@ const Island = (() => {
   }
   function catalog() {
     const h = s.home
-    const offered =
-      section === 5
-        ? h.items.flatMap((o, k) => (o.room === -1 ? [k] : []))
-        : H.names.flatMap((_, i) => (Math.floor(i / 16) === section ? [i] : []))
+    const owned = section === 5
+    const offered = owned
+      ? h.items
+          .flatMap((o, k) => (o.room === -1 || swap < 0 ? [k] : []))
+          .sort((a, b) => h.items[a].room - h.items[b].room)
+      : H.names.flatMap((_, i) =>
+          Math.floor(i / 16) === section && (!availableOnly || !H.gate(s, i)) ? [i] : []
+        )
+    const count = h.items.filter((o) => o.room === -1).length
     return frame(
       swap < 0 ? 'Outfit your island' : 'Swap a piece',
       `<div class="summary">${h.room ? 'Great Hall' : 'Cove'} · ${H.prestige(s)} prestige ${gold()}</div>
-     <div class="tabs">${['Island', 'Furnish', 'Leisure', 'Curios', 'Banners', 'Stored'].map((n, i) => button('shelf ' + i, n, section === i ? 'gold' : '')).join('')}</div>
-     <small>${swap < 0 ? 'Tap to place in view. Drag to move, tap to edit.' : 'Your current piece will go into storage.'} Materials come from stores first, then your hold.</small>
+     <div class="browse">
+     <div class="switches">${button('browse shop', 'Shop', !owned ? 'gold' : '')}${button('shelf 5', swap >= 0 ? 'Stored · ' + count : 'Owned · ' + h.items.length, owned ? 'gold' : '')}</div>
+     ${owned ? '' : '<div class="departments">' + ['Island', 'Furnish', 'Leisure', 'Curios', 'Banners'].map((n, i) => button('shelf ' + i, n, section === i ? 'active' : '')).join('') + button('browse ready', availableOnly ? '✓ Ready' : 'Ready', availableOnly ? 'active' : '') + '</div>'}
+     </div>
+     <small>${swap >= 0 ? 'Your old piece goes into storage.' : owned ? 'Place stored pieces for free or find one in use.' : 'Tap to buy and place. Materials come from stores first.'}</small>
      <div class="bazaar">${
        offered
          .map((k) => {
-           const stored = section === 5,
-             id = stored ? h.items[k].id : k,
-             locked = stored ? '' : H.gate(s, id),
+           const stored = owned && h.items[k].room === -1,
+             id = owned ? h.items[k].id : k,
+             locked = owned ? '' : H.gate(s, id),
              i = H.ingredient(id)
            return button(
-             (stored ? 'unpack ' : 'place ') + k,
+             (stored ? 'unpack ' : owned ? 'locate ' : 'place ') + k,
              thumb(id) +
                '<b>' +
                H.names[id] +
                '</b><small>' +
                (stored
-                 ? 'Place'
-                 : locked || money(H.price(id)) + (i === null ? '' : ' + 1 ' + goods[i][0])) +
+                 ? 'Place · Free'
+                 : owned
+                   ? 'Find · ' + (h.items[k].room ? 'Hall' : 'Cove')
+                   : locked || money(H.price(id)) + (i === null ? '' : ' + 1 ' + goods[i][0])) +
                '</small>',
              '',
              !!locked
            )
          })
-         .join('') || '<p>No stored pieces.</p>'
+         .join('') ||
+       (owned
+         ? '<p>No stored pieces.</p>'
+         : '<p>Nothing ready here. Tap Ready to see what you need.</p>')
      }</div>`,
       'wide'
     )
@@ -114,11 +131,10 @@ const Island = (() => {
       'Gather in the hall',
       `<div class="summary">Renown ${s.club?.renown || 0} · Charisma ${H.charisma(s)} ${gold()}</div><p>Host once a day. Ingredients come from the island warehouse and your hold. Your officers and staff join the crew.</p>
       ${s.home.party === 2 ? button('companynight', 'Meet the guests', 'gold') : ''}
-      ${H.events.map(([name, needs, morale, fame], i) => `<div class="inset"><h3>${name}</h3><p>${needs.map(([j, n]) => n + ' ' + good(j) + ' (' + H.amount(s, j) + ')').join(' · ')}</p>${i === 2 ? '<small>Invite companions, the madam and port brokers.</small>' : ''}${row('+' + morale + ' morale · +' + fame + ' renown', button('host ' + i, H.partyGate(s, i) || 'Host', 'gold', !!H.partyGate(s, i)))}</div>`).join('')}`,
+      ${H.events.map(([name, needs, morale, fame], i) => `<div class="inset"><h3>${name}</h3><p class="needs">${needs.map(([j, n]) => Guild.needs(j, n, H.amount(s, j))).join('')}</p>${i === 2 ? '<small>Invite companions, the madam and port brokers.</small>' : ''}${row('+' + morale + ' morale · +' + fame + ' renown', button('host ' + i, H.partyGate(s, i) || 'Host', 'gold', !!H.partyGate(s, i)))}</div>`).join('')}`,
       '',
       '',
-      button('cove', 'Return to hall'),
-      button('salon', 'Invite a rival')
+      button('cove', 'Return to hall') + button('salon', 'Invite a rival')
     )
   }
   function act(cmd, arg, i) {
@@ -159,11 +175,26 @@ const Island = (() => {
         h.room = 1 - h.room
         Cove.reset()
         break
+      case 'locate': {
+        const piece = h.items[i]
+        h.room = piece.room
+        Cove.reset(false)
+        Object.assign(Cove.cam, { x: piece.x, y: piece.y, z: 3 })
+        Cove.select(i)
+        next = 'cove'
+        break
+      }
+      case 'browse':
+        if (arg === 'ready') availableOnly = !availableOnly
+        else section = previous
+        break
       case 'shelf':
+        if (i < 5) previous = i
         section = i
         break
       case 'showbuild':
-        section = 0
+        section = previous = 0
+        availableOnly = false
         swap = -1
         next = 'catalog'
         break
@@ -209,11 +240,12 @@ const Island = (() => {
         Cove.select(-1)
         break
       case 'fitcove':
-        Cove.reset(false)
+        Cove.fit()
         break
       case 'in':
       case 'out':
         Cove.manual()
+        if (o && cmd === 'in') Object.assign(Cove.cam, { x: o.x, y: o.y })
         Cove.cam.z = Math.min(6, Math.max(1, Cove.cam.z * (cmd === 'in' ? 1.4 : 1 / 1.4)))
         break
       case 'flag':
@@ -249,7 +281,10 @@ const Island = (() => {
   }
   function mount() {
     Cove.mount()
-    if (screen === 'cove') swap = -1
+    if (screen === 'cove') {
+      swap = -1
+      if (section === 5) section = previous
+    }
     if (screen === 'design')
       Cove.flag(panel.querySelector('#flag').getContext('2d'), s.home.flag, 130, 95, 190)
   }

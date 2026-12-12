@@ -343,6 +343,10 @@ function createHaven({
     ['Celeste', 'I prefer a quiet word to a tall tale.', 0],
   ]
   const companion = (s) => (s.day + s.port) % 3
+  function chance(s, approach) {
+    const match = approach === companions[companion(s)][2]
+    return Math.min(98, (match ? 58 : 8) + charisma(s) * 0.65)
+  }
   function converse(s, approach) {
     if (
       !(s.home?.away ? s.home.party === 2 : W.owned(s, 5)) ||
@@ -367,9 +371,7 @@ function createHaven({
     } else {
       if (c.attempt === s.day) return false
       c.attempt = s.day
-      const match = approach === companions[companion(s)][2]
-      if (random(s) * 100 >= Math.min(98, (match ? 58 : 8) + charisma(s) * 0.65))
-        return '“Try that line on your parrot, Captain.”'
+      if (random(s) * 100 >= chance(s, approach)) return '“Try that line on your parrot, Captain.”'
     }
     c.met = s.day
     c.charmed = s.day + 3
@@ -442,6 +444,7 @@ function createHaven({
     host,
     companions,
     companion,
+    chance,
     converse,
     validate,
   }

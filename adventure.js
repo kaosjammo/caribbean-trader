@@ -565,6 +565,7 @@ const Adventure = (() => {
     ${s.company.name ? `<div class="inset"><h3>${s.company.name}</h3><strong>${region.title} · ${region.n}/7 ports</strong><br>Based in ${port(s.company.home)} · ${region.rate} gold per port daily${region.next ? ' · Next rank at ' + region.next + ' ports' : ''}</div>` : '<p>Found a trading company to collect a daily dividend from every port with property.</p>'}
     <div class="actions">${button('charter', s.company.name ? 'Charter' : 'Found a company', 'gold')}${button('branch', 'Port business')}${button('specialists', 'Specialists')}</div>
     <div class="person">${face(6)}<div><small>${W.guild[W.flag[s.port]]} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
+    ${Guild.notices()}
     ${actions(['storage', 'Warehouse'], ['survey', 'Expeditions'], ['jobs', 'Side jobs'])}
     ${actions(['workshops', 'Workshops'], ['rivalry', 'Harbour charters'])}<h3>Trading report</h3>
     ${row('Fixed daily income', money(ports.reduce((n, _, p) => n + C.rent(s, p), 0)))}

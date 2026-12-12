@@ -8,13 +8,25 @@ async function play(browser) {
   const rotate = async (label, sel = '') => {
     for (const size of [
       [320, 480],
+      [360, 640],
+      [768, 1024],
+      [1366, 768],
       [568, 320],
       [844, 390],
       [390, 844],
     ]) {
       await resize(...size)
       await fit(label, sel)
-      if (size[0] === 568 || size[0] === 390) await snap(label + size[0])
+      if (sel.includes('#bench'))
+        await p.waitForFunction(() => {
+          const c = document.querySelector('#island')
+          return (
+            c.width === Math.round(c.clientWidth * Math.min(devicePixelRatio, 2)) &&
+            c.height === Math.round(c.clientHeight * Math.min(devicePixelRatio, 2)) &&
+            c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0
+          )
+        })
+      if ([390, 568, 1366, 768, 360].includes(size[0])) await snap(label + size[0])
     }
   }
   await tap('dismiss')
@@ -41,8 +53,15 @@ async function play(browser) {
   await tap('guild 0')
   await rotate('workshops')
   await tap('shift')
+  assert.match(await p.locator('.collection').textContent(), /1 luxury crate/)
+  await tap('links')
+  await rotate('links')
+  await tap('back')
   await tap('storage')
-  await tap('item 6')
+  await rotate('storage')
+  await tap('back')
+  await tap('collectcargo')
+  assert.ok(await p.locator('[data-do="withdraw 6"]').isVisible())
   await tap('withdraw 6')
   assert.equal((await read()).cargo[6], 1)
   await tap('close')
@@ -52,7 +71,13 @@ async function play(browser) {
   await fit('planner')
   await tap('close')
   await tap('fleet')
+  await tap('company')
+  await tap('rivalry')
+  await rotate('charters')
+  await tap('back')
+  await tap('back')
   await tap('passage')
+  await rotate('passage')
   await p.locator('#island-name').fill('Opal Cay')
   await tap('found')
   await tap('visit')
@@ -85,11 +110,17 @@ async function play(browser) {
   await tap('catalog')
   await tap('shelf 1')
   await rotate('catalog')
+  await tap('browse ready')
+  assert.equal(await p.locator('[data-do="place 17"]').count(), 0)
+  await tap('browse ready')
   await tap('place 21')
+  const firstCanvas = await p.locator('#island').elementHandle()
   await tap('spin')
   await tap('mirror')
   await tap('snap')
   await tap('larger')
+  await rotate('selected', '#bench button,.camera button')
+  assert.ok(await firstCanvas.evaluate((el) => el.isConnected))
   const island = p.locator('#island')
   const area = await island.boundingBox()
   const x = area.x + area.width / 2,
@@ -107,8 +138,15 @@ async function play(browser) {
   await tap('shelf 5')
   await tap('unpack 4')
   await tap('release')
+  await tap('catalog')
+  await tap('shelf 5')
+  await tap('locate 4')
+  await tap('fitcove')
+  assert.ok(await p.locator('[data-do=release]').count())
+  await tap('release')
   await tap('room')
   await tap('design')
+  await rotate('design')
   await tap('flag 0')
   await tap('stylehall 1')
   await tap('mood 1')
@@ -121,7 +159,7 @@ async function play(browser) {
   assert.equal((await read()).home.room, 1)
   assert.equal((await read()).home.style, 1)
   await tap('estate')
-  await fit('estate')
+  await rotate('estate')
   await tap('cove')
   await tap('departcove')
   assert.equal((await read()).home.away, false)
@@ -160,6 +198,7 @@ async function play(browser) {
   }
   await load(home)
   await tap('parties')
+  await rotate('parties')
   await tap('host 0')
   await rotate('banquet', '#bench button,.camera button')
   const download = p.waitForEvent('download')
@@ -170,10 +209,15 @@ async function play(browser) {
   assert.ok(fs.statSync(out + '/postcard.png').size > 200000)
   await tap('salon')
   await tap('invite 1')
+  await p.selectOption('#stake', 'g500')
+  await tap('beginmatch')
+  assert.match(await p.locator('.terms').textContent(), /500 gold/)
+  await tap('salon')
   await p.selectOption('#stake', 's1')
   await rotate('stakes')
   await tap('beginmatch')
   assert.equal((await read()).club.game, null)
+  await rotate('review')
   await tap('acceptbet')
   await p.reload()
   assert.equal((await read()).club.game.key, 's1')
@@ -181,6 +225,7 @@ async function play(browser) {
   await p.locator('#aim').tap()
   assert.equal((await read()).club.game.round, 2)
   await tap('concede')
+  await rotate('forfeit')
   await tap('forfeit')
   assert.equal((await read()).club.lost.ship.id, 1)
   await tap('contest 1')
@@ -198,6 +243,8 @@ async function play(browser) {
   await tap('departcove')
   await tap('tavern')
   await tap('companynight')
+  await rotate('speech')
+  assert.equal(await p.locator('.reply b').count(), 3)
   await tap('talk 3')
   assert.ok((await read()).club.charmed)
   await tap('close')
@@ -235,6 +282,11 @@ async function play(browser) {
   await tap('replace')
   assert.deepEqual(await read(), require('./fixtures/raid-2.4.json'))
   await tap('turn yield')
+  await p.locator('#import').setInputFiles('tests/fixtures/wager-3.0.json')
+  await tap('replace')
+  await p.reload()
+  assert.deepEqual(await read(), require('./fixtures/wager-3.0.json'))
+  assert.equal(await p.locator('.dice-row').count(), 1)
   assert.deepEqual(errors, [])
   await context.close()
   console.log('PASS workshops, Stronghold, party, PNG, wagers, speech, deed pursuit · ' + engine.name())

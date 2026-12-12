@@ -5,11 +5,15 @@ const Cove = (() => {
   const colours = ['#182232', '#ae2725', '#06656a', '#47347b', '#90450e', '#f0d79c']
   const motifs = ['☠', '⚓︎', '✦', '☾', '◆', '♛']
   const sheets = ['buildings', 'furnish', 'revel', 'artisan', 'portraits']
-  const image = (name) => document.getElementById('atlas-' + name)
+  const image = (name) => {
+    const a = document.getElementById('atlas-' + name)
+    window.Portable?.load(a)
+    return a
+  }
   const cam = { x: 600, y: 400, z: 1 }
   let selected = -1,
     scale = 1,
-    frameId,
+    dispose,
     autoFit = true
   const world = (x, y, w, h) => [cam.x + (x - w / 2) / scale, cam.y + (y - h / 2) / scale]
   function reset(initial = true) {
@@ -208,7 +212,7 @@ const Cove = (() => {
     ctx.rect(0, 0, 1200, 800)
     ctx.clip()
     const skin = h.room ? h.style : h.biome
-    const scenes = image('themes')
+    const scenes = skin && image('themes')
     if (skin && scenes.naturalWidth) {
       const w = scenes.naturalWidth / 3,
         hgt = scenes.naturalHeight / 2
@@ -234,10 +238,21 @@ const Cove = (() => {
     if (h.room && h.party !== null) guests(ctx, t)
     ctx.restore()
   }
+  // Request just this room's sheets together. Even an immediate export
+  // must wait for all of them, including the backdrop and guests.
+  function roomImages() {
+    const h = s.home
+    const names = new Set([h.room ? 'great-hall' : 'haven'])
+    if (h.room ? h.style : h.biome) names.add('themes')
+    if (h.room && h.party !== null) names.add('guests')
+    for (const { id } of visible()) if (id < 70) names.add(sheets[Math.floor(id / 16)])
+    return Array.from(names, image)
+  }
   async function postcard() {
     const owner = s.home
-    await Promise.all([...document.querySelectorAll('img[id^=atlas-]')].map((a) => a.decode()))
-    if (s.home !== owner) return
+    const room = owner.room
+    await Promise.all(roomImages().map((a) => a.decode()))
+    if (s.home !== owner || room !== owner.room || !owner.away) return
     const card = document.createElement('canvas')
     card.width = 1860
     card.height = 1332
@@ -262,7 +277,7 @@ const Cove = (() => {
   function tools() {
     const o = s.home.items[selected]
     return o
-      ? `<div class="selected-name">${H.names[o.id]}</div><div class="toolgrid">${[
+      ? `<div class="selected-name">${H.names[o.id]} · ${o.size}% · Drag to move</div><div class="toolgrid">${[
           ['spin', 'Rotate'],
           ['mirror', 'Flip'],
           ['larger', 'Bigger'],
@@ -272,9 +287,23 @@ const Cove = (() => {
           ['storepiece', 'Store'],
           ['release', 'Done'],
         ]
-          .map(([a, l]) => button(a, l, a === 'release' ? 'gold' : ''))
+          .map(([a, l]) =>
+            button(
+              a,
+              l,
+              a === 'release' ? 'gold' : a === 'snap' && s.home.snap ? 'active' : '',
+              (a === 'larger' && o.size === 170) || (a === 'smaller' && o.size === 50)
+            )
+          )
           .join('')}</div>`
-      : `<div class="selected-name">${s.home.party !== null && s.home.room ? H.events[s.home.party][0] : 'Drag to explore · Tap a piece to edit'}</div><div class="toolgrid">${button('catalog', 'Build', 'gold')}${button('design', 'Style')}${button('estate', 'Island')}${button('parties', 'Host')}${button('salon', 'Games')}${button('storage', 'Stores')}${button('postcard', 'Postcard')}${button('departcove', 'Sail back')}</div>`
+      : `<div class="selected-name">${s.home.party !== null && s.home.room ? H.events[s.home.party][0] : 'Drag to explore · Tap a piece to edit'}</div><div class="toolgrid">${button('catalog', 'Build', 'gold')}${button('design', 'Style')}${button('estate', 'Island')}${button(
+          'parties',
+          Guild.cue(
+            'Host',
+            H.events.some((_, i) => !H.partyGate(s, i)),
+            'Gathering available'
+          )
+        )}${button('salon', 'Games')}${button('storage', Guild.cue('Stores', Guild.stock(), 'Finished goods in store'))}${button('postcard', 'Postcard')}${button('departcove', 'Sail back')}</div>`
   }
   function view() {
     const h = s.home
@@ -285,8 +314,13 @@ const Cove = (() => {
      <aside id="bench">${tools()}</aside></div></div>`
   }
   let redraw = () => {}
+  function unmount() {
+    dispose?.()
+    dispose = undefined
+    redraw = () => {}
+  }
   function mount() {
-    cancelAnimationFrame(frameId)
+    unmount()
     const canvas = panel.querySelector('#island')
     if (!canvas) return
     const ctx = canvas.getContext('2d'),
@@ -296,36 +330,58 @@ const Cove = (() => {
       start,
       drag = false,
       multi = false,
-      dirty = true,
-      last = 0
+      frameId,
+      timerId
+    const controller = new AbortController()
+    const animated = () =>
+      (s.home.room && s.home.party !== null) ||
+      s.home.items.some(
+        (o) =>
+          o.room === s.home.room &&
+          ([15, 21].includes(o.id) || (s.home.mood && [0, 7, 41].includes(o.id)))
+      )
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     function size() {
+      if (w === canvas.clientWidth && h === canvas.clientHeight) return
       w = canvas.clientWidth
       h = canvas.clientHeight
       if (autoFit && w && h)
         cam.z = clip(Math.max(w / 1200, h / 800) / Math.min(w / 1200, h / 800), 1, 2.38)
-      const pixel = Math.min(devicePixelRatio, 2)
-      canvas.width = w * pixel
-      canvas.height = h * pixel
-      dirty = true
+      invalidate()
     }
+    const observer = new ResizeObserver(size)
+    function invalidate() {
+      clearTimeout(timerId)
+      if (!frameId && canvas.isConnected) frameId = requestAnimationFrame(render)
+    }
+    dispose = () => {
+      observer.disconnect()
+      controller.abort()
+      clearTimeout(timerId)
+      cancelAnimationFrame(frameId)
+    }
+    observer.observe(canvas)
     size()
     const constrain = () => {
       scale = Math.min(w / 1200, h / 800) * cam.z
-      canvas.dataset.zoom = cam.z.toFixed(2)
+
       const x = Math.min(600, w / (2 * scale)),
         y = Math.min(400, h / (2 * scale))
       cam.x = clip(cam.x, x, 1200 - x)
       cam.y = clip(cam.y, y, 800 - y)
     }
     function render(now) {
-      if (!canvas.isConnected) return
-      frameId = requestAnimationFrame(render)
-      if (w !== canvas.clientWidth || h !== canvas.clientHeight) size()
-      if (!w || !h || (!dirty && (reduced || now - last < 50))) return
-      dirty = false
-      last = now
+      frameId = 0
+      if (!canvas.isConnected || !w || !h) return
+      // Resizing erases the backing buffer. Resize and paint in the same frame.
+      const pixel = Math.min(devicePixelRatio, 2)
+      const width = Math.round(w * pixel),
+        height = Math.round(h * pixel)
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       constrain()
+      const z = cam.z.toFixed(2)
+      if (canvas.dataset.zoom !== z) canvas.dataset.zoom = z
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
       ctx.clearRect(0, 0, w, h)
       ctx.save()
@@ -334,14 +390,21 @@ const Cove = (() => {
       ctx.translate(-cam.x, -cam.y)
       paint(ctx, reduced ? 0 : now / 1000)
       ctx.restore()
+      if (!reduced && animated()) timerId = setTimeout(invalidate, 35)
     }
     redraw = () => {
-      dirty = true
-      if (canvas.isConnected) panel.querySelector('#bench').innerHTML = tools()
+      invalidate()
+      const bench = panel.querySelector('#bench')
+      const key = document.activeElement?.dataset.do
+      bench.innerHTML = tools()
+      if (key && canvas.isConnected && !panel.querySelector('.camera :focus'))
+        (
+          bench.querySelector('[data-do="' + key + '"]:enabled') || bench.querySelector('button:enabled')
+        )?.focus({ preventScroll: true })
     }
-    for (const a of document.querySelectorAll('img[id^=atlas-]'))
-      if (!a.complete) a.addEventListener('load', () => (dirty = true), { once: true })
-    render(performance.now())
+    for (const a of roomImages())
+      if (!a.complete) a.addEventListener('load', invalidate, { once: true, signal: controller.signal })
+    constrain()
     const pos = (e) => {
       const r = canvas.getBoundingClientRect()
       return [e.clientX - r.x, e.clientY - r.y]
@@ -357,18 +420,24 @@ const Cove = (() => {
       cam.x = anchor[0] - (x - w / 2) / scale
       cam.y = anchor[1] - (y - h / 2) / scale
       constrain()
-      dirty = true
+      invalidate()
     }
     canvas.onwheel = (e) => {
       e.preventDefault()
       zoom(cam.z * Math.exp(-e.deltaY * 0.0015), ...pos(e))
     }
     canvas.onpointerdown = (e) => {
-      if (!scale) return
+      if (!scale || points.size >= 2 || e.button !== 0) return
       canvas.setPointerCapture(e.pointerId)
       const [x, y] = pos(e)
       points.set(e.pointerId, [x, y])
       if (points.size > 1) {
+        // If the second finger arrived late, undo any tentative piece move.
+        if (drag && start.hit) {
+          Object.assign(start.hit, { x: start.ox, y: start.oy })
+          selected = start.previous
+          invalidate()
+        }
         const [cx, cy, d] = pair()
         start = { d, z: cam.z, anchor: world(cx, cy, w, h) }
         multi = true
@@ -383,7 +452,7 @@ const Cove = (() => {
             Math.abs(a - o.x) < Math.max(width(o) * 0.48, 16 / scale) &&
             Math.abs(b - o.y) < Math.max(width(o) * 0.48, 16 / scale)
         )
-      start = { x, y, cx: cam.x, cy: cam.y, hit, ox: hit?.x, oy: hit?.y }
+      start = { previous: selected, x, y, cx: cam.x, cy: cam.y, hit, ox: hit?.x, oy: hit?.y }
       drag = false
     }
     canvas.onpointermove = (e) => {
@@ -398,7 +467,7 @@ const Cove = (() => {
       if (multi) return
       const dx = x - start.x,
         dy = y - start.y
-      if (!drag && Math.hypot(dx, dy) < 5) return
+      if (!drag && Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 9 : 4)) return
       drag = true
       autoFit = false
       if (start.hit) {
@@ -409,11 +478,20 @@ const Cove = (() => {
         cam.y = start.cy - dy / scale
         constrain()
       }
-      dirty = true
+      invalidate()
     }
     canvas.onpointerup = canvas.onpointercancel = (e) => {
       if (!points.delete(e.pointerId) || points.size) return
-      if (!multi && !drag) {
+      if (e.type === 'pointercancel') {
+        if (!multi && drag && start.hit) {
+          Object.assign(start.hit, { x: start.ox, y: start.oy })
+          selected = start.previous
+        }
+        redraw()
+        return
+      }
+      if (multi || (drag && !start.hit)) return
+      if (!drag) {
         selected = s.home.items.indexOf(start.hit)
         const id = start.hit?.id
         if (id >= 29 && id <= 31)
@@ -425,7 +503,7 @@ const Cove = (() => {
             ][id - 29]
           )
       }
-      save()
+      if (drag) save()
       redraw()
     }
     canvas.onkeydown = (e) => {
@@ -439,14 +517,20 @@ const Cove = (() => {
         cam.x += d[0] * 40
         cam.y += d[1] * 40
       }
-      save()
-      dirty = true
+      if (o) save()
+      invalidate()
     }
   }
   return {
     reset,
     view,
     mount,
+    unmount,
+    refresh: () => redraw(),
+    fit: () => {
+      autoFit = false
+      Object.assign(cam, { x: 600, y: 400, z: 1 })
+    },
     postcard,
     cam,
     manual: () => (autoFit = false),
@@ -456,7 +540,6 @@ const Cove = (() => {
     },
     select: (i) => {
       selected = i
-      redraw()
     },
   }
 })()
