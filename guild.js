@@ -222,21 +222,6 @@ const Guild = (() => {
       case 'unlink':
         ok = s.industry.links.splice(i, 1).length
         break
-      case 'withdraw':
-      case 'deposit': {
-        if (p !== 7) return
-        const store = D.bay(s, p).store,
-          deposit = cmd === 'deposit'
-        const n = deposit ? Math.min(D.room(s, p), s.cargo[i]) : Math.min(G.free(s), store[i])
-        if (n && deposit) {
-          s.cost[i] = Math.round((s.cost[i] * (s.cargo[i] - n)) / s.cargo[i])
-          s.cargo[i] -= n
-        }
-        if (!deposit) s.cargo[i] += n
-        store[i] += deposit ? n : -n
-        ok = n
-        break
-      }
       case 'rival':
         ok = D.compete(s, arg, Number(panel.querySelector('#festival')?.value))
         break

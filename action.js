@@ -61,11 +61,12 @@ const Sea = (() => {
   function prize() {
     const { name, type } = s.prize
     return frame(
-      'Prize taken',
+      s.prize.deed ? 'Deed recovered' : 'Prize taken',
       `<div class="ocean prize-scene"><span class="afloat"><i class="foam"></i>${sprite(type)}</span></div>
     <div class="prize-text"><h3>${name}</h3><small>${hulls[type].name} · ${hulls[type].space} cargo · ${s.ships.length}/60 ships</small>
     ${row('Capture', '15 hull at landfall')}
     ${row('Ransom', money(F.ransom(type)) + ' + 2 salvage')}
+    ${s.prize.deed ? '<p>Capture to recover the original ship and its upgrades. A ransom gives up the deed.</p>' : ''}
     <p>${s.battle ? 'A captured ship sits out this battle.' : 'Repair a captured ship at the shipyard.'}</p></div>`,
       '',
       '',

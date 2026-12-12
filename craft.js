@@ -186,7 +186,8 @@ function createCraft({ goods, ports, log, free, remove, world, company }) {
       s.cost,
       ...s.stock,
       ...s.world.branches.map((b) => b.store),
-      ...Object.values(s.marketDepth || {}).flat(),
+      ...(s.marketDepth?.sold || []),
+      ...(s.marketDepth?.bought || []),
     ]) {
       while (row.length < catalogue.length) row.push(0)
     }

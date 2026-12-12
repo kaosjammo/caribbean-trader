@@ -96,3 +96,13 @@ Use case: game-art asset sheet for an original Caribbean trading adventure circa
 Built-in image generator with assets/squadron.webp as the reference, encoded as WebP.
 
 Replace all six ships with six different new original ship sprites following the same game-art style and 3 column by 2 row layout of the reference. Transparent background, wide canvas 3:2, no grid lines, no shadows or seascape. All six vessels sailing towards the right, three-quarter view. Include generous clear margins all round each sprite so no clipping or touching. Top row left an agile graceful two-mast narrow schooner with tall triangular ivory sails and teal stripes, top centre a long low navy blue frigate with golden trims and three masts of ivory square sails, top right a very broad East Indiaman with ornate forest-green merchant hull and tall raised castle stern, many ivory sails and orange striped pennants. Bottom row repeat the three designs from the top in the same order and direction but in the enemy livery, deep crimson sails and black and gold hulls with red pennants. Dramatic golden sunlight, beautifully detailed maritime oil paintings like the reference. No letters, text, extra objects or labels.
+
+## Stronghold and trade artwork · 3.0
+
+The built-in image generator supplied the paintings and sprite sheets below. The game uses local WebP copies and assembles each postcard from the player's room, banner, furnishings, guests and lighting.
+
+- `assets/haven.webp` and `assets/great-hall.webp` provide the empty building sites. A high view over the cove leaves the sand between the waterfall and the jetty clear. Sunlight falls across the compass rose in the timber hall.
+- `assets/themes.webp` contains six alternate settings. Ivory arches, moonlit Gothic stonework and a silk palace change the hall. Autumn foliage, ruins and amethyst cliffs change the island.
+- `assets/artisan.webp` illustrates the sixteen refined and exotic goods. The warehouse, market and workshop recipes use the same painted cargo icons.
+- `assets/buildings.webp`, `assets/furnish.webp` and `assets/revel.webp` supply the buildings, furniture, pets, trophies, instruments and ornaments. Each sheet holds sixteen cut-outs. Framed officer portraits reuse `assets/portraits.webp`.
+- `assets/guests.webp` supplies sixteen full-length figures for gatherings. The game moves guests between places in the hall and draws their dialogue above them.

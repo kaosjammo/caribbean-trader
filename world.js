@@ -205,7 +205,9 @@ function createWorld({
   const armour = (s) =>
     Math.min(9, 3 * s.ships.filter((b) => !b.route && b.laidUp === undefined && gear(b, 1)).length)
   const crewBonus = (s) =>
-    (s.world.service[3] >= 5 ? 2 : 0) + (s.world.morale >= 85 ? 4 : s.world.morale < 35 ? -3 : 0)
+    (s.club?.charmed >= s.day ? 3 : 0) +
+    (s.world.service[3] >= 5 ? 2 : 0) +
+    (s.world.morale >= 85 ? 4 : s.world.morale < 35 ? -3 : 0)
   const owned = (s, i, p = s.port) => s.world.branches[p].assets.includes(i)
   const loyalty = (s, n) => (s.world.morale = Math.max(0, Math.min(100, s.world.morale + n)))
   function rep(s, n, p = s.port) {
@@ -274,11 +276,11 @@ function createWorld({
     if (i === 3) listen(s, false, true)
     return true
   }
-  const room = (b) => 120 - b.store.reduce((a, n) => a + n, 0)
   function transfer(s, i, deposit) {
-    if (!owned(s, 0) || !D.valid(s, i)) return false
-    const b = s.world.branches[s.port]
-    const n = deposit ? Math.min(room(b), s.cargo[i]) : Math.min(free(s), b.store[i])
+    const p = s.home?.away ? 7 : s.port
+    if (!D.warehouse(s, p) || !D.valid(s, i)) return false
+    const b = D.bay(s, p)
+    const n = deposit ? Math.min(D.room(s, p), s.cargo[i]) : Math.min(free(s), b.store[i])
     if (n <= 0) return false
     if (deposit) remove(s, i, n)
     else s.cargo[i] += n
@@ -290,7 +292,7 @@ function createWorld({
         ' ' +
         D.catalogue[i][0].toLowerCase() +
         ' in ' +
-        ports[s.port][0] +
+        D.location(s, p) +
         '.'
     )
     return true

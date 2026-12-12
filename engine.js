@@ -331,10 +331,16 @@ const Trader = (() => {
   }
   function settle(s, choice) {
     if (!s.prize || !['capture', 'ransom'].includes(choice)) return false
-    const { type, name } = s.prize
+    const { type, name, deed } = s.prize
+    const reclaimed = deed ? s.club.lost.ship : null
+    if (deed) s.club.lost = null
     delete s.prize
     if (choice === 'capture' && s.ships.length < 60) {
-      s.ships.push({ id: s.next++, type, name, prize: true, hull: s.battle ? 0 : 15 })
+      s.ships.push(
+        reclaimed
+          ? { ...reclaimed, hull: s.battle ? 0 : 15 }
+          : { id: s.next++, type, name, prize: true, hull: s.battle ? 0 : 15 }
+      )
       log(s, name + ' taken as a prize. Repair at the shipyard.')
     } else {
       const gold = F.ransom(type)
@@ -549,9 +555,16 @@ const Trader = (() => {
       ((s.stage === 2 && to === 3) ||
         (s.stage === 6 && to === 6 && s.ships.filter((v) => v.laidUp === undefined).length >= 5))
     const hunt = !boss && mode !== 'raid' && s.admiralty.to === to
-    const deep = !hunt && !boss && mode === 'trade' && F.deep(s)
+    const pursuit = !!(
+      !boss &&
+      !hunt &&
+      mode === 'trade' &&
+      s.club?.lost?.track &&
+      s.club.lost.to === to
+    )
+    const deep = !pursuit && !hunt && !boss && mode === 'trade' && F.deep(s)
     const bait = deep && s.admiralty.lure && s.admiralty.salvage >= 5
-    const forced = bait || hunt || boss || mode === 'raid'
+    const forced = pursuit || bait || hunt || boss || mode === 'raid'
     const risk = forced
       ? 100
       : Math.min(
@@ -561,6 +574,7 @@ const Trader = (() => {
             ports[to][6] +
               bonus +
               s.heat * 6 -
+              (H.installed(s, 1) ? 6 : 0) -
               (W.gear(s.ships[0], 6) ? 10 : 0) +
               (blockade ? 30 : 0) +
               (W.influence(s, W.flag[to]) <= -4 ? 12 : 0) -
@@ -586,6 +600,7 @@ const Trader = (() => {
       provisions,
       cargo,
       bonus: forced ? 0 : bonus,
+      pursuit,
       level: forced ? 0 : level,
       stormRisk: E.stormRisk(s, w, mode),
       boss,
@@ -601,6 +616,7 @@ const Trader = (() => {
   }
   function arrive(s, trip, title, detail) {
     s.port = trip.to
+    if (s.club?.lost?.to === s.port) s.club.lost.to = (s.port + 2) % 7
     if (!s.visited.includes(s.port)) {
       s.visited.push(s.port)
       if (s.world.career === 3) {
@@ -621,6 +637,8 @@ const Trader = (() => {
       s.world.event !== null ||
       s.battle ||
       s.prize ||
+      s.home?.away ||
+      s.club?.game ||
       !ports[to] ||
       to === s.port ||
       !['trade', 'safe', 'raid'].includes(mode)
@@ -651,28 +669,40 @@ const Trader = (() => {
       return true
     }
     const raid = !t.boss && mode === 'raid'
-    const patrol = !t.kraken && !t.boss && !t.hunt && !raid && s.heat >= 3
+    const patrol = !t.pursuit && !t.kraken && !t.boss && !t.hunt && !raid && s.heat >= 3
     if (raid) {
       s.heat = Math.min(10, s.heat + 4)
       s.stats.raids++
       W.rep(s, -2, to)
     }
-    const name = t.kraken
-      ? 'The Kraken'
-      : t.hunt
-        ? F.hunt(s).name
-        : t.boss
-          ? s.stage === 2
-            ? 'The Shrike'
-            : 'Admiral Voss'
-          : raid
-            ? 'Merchant escort'
-            : patrol
-              ? 'Crown patrol'
-              : t.level >= 2
-                ? 'Marlin hunters'
-                : 'Black Reef pirates'
-    const max = t.boss ? (s.stage === 2 ? 88 : 195) : raid ? 65 : patrol ? 86 : 48 + 3 * to
+    const name = t.pursuit
+      ? T.rivals[s.club.lost.rival]
+      : t.kraken
+        ? 'The Kraken'
+        : t.hunt
+          ? F.hunt(s).name
+          : t.boss
+            ? s.stage === 2
+              ? 'The Shrike'
+              : 'Admiral Voss'
+            : raid
+              ? 'Merchant escort'
+              : patrol
+                ? 'Crown patrol'
+                : t.level >= 2
+                  ? 'Marlin hunters'
+                  : 'Black Reef pirates'
+    const max = t.pursuit
+      ? 75 + 15 * s.club.lost.ship.type
+      : t.boss
+        ? s.stage === 2
+          ? 88
+          : 195
+        : raid
+          ? 65
+          : patrol
+            ? 86
+            : 48 + 3 * to
     s.battle = {
       trip: t,
       name,
@@ -865,6 +895,9 @@ const Trader = (() => {
     F.validate(s, check, int, str)
     C.validate(s, check, int, place)
     D.validate(s, check, int, list)
+    H.validate(s, check, int, list)
+    T.validate(s, check, int, list, str)
+    if (s.prize?.deed) check(s.club?.lost && s.prize.name === s.club.lost.ship.name)
     return s
   }
   const createIndustry = typeof module !== 'undefined' ? require('./craft') : createCraft
@@ -909,7 +942,13 @@ const Trader = (() => {
   const F = naval({ W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
   const C = company({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond })
+  const haven = typeof module !== 'undefined' ? require('./haven') : createHaven
+  const H = haven({ D, E, F, W, C, ports, advance, log, remove, convoy, officers, random, free, hulls })
+  const tables = typeof module !== 'undefined' ? require('./tables') : createTables
+  const T = tables({ H, D, W, C, ports, officers, hulls, yard, recall, log, random })
   return {
+    H,
+    T,
     D,
     catalogue,
     E,

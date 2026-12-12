@@ -63,6 +63,26 @@ Choose Crew, then Hire specialists to automate supplies, repairs,
 trade, harvests and more. Pay once. Pause any duty you like.
 The purser waits for you to choose Start sales.
 
+New in 3.0
+----------
+Choose Fleet, Your company, then Workshops. Open a warehouse, build
+a distillery and store sugar and rum there. Each day it consumes two
+of each to make one Spiced Reserve. Check Refined in the Warehouse.
+Use the Dispatcher to supply workshops from other islands. Eight
+crafted crates and an expedition or boss win unlock the master atelier.
+
+After eight voyages, an expedition or a boss victory, choose Fleet,
+then Stronghold. Claim your island for 950 gold. The round trip is
+paid up front. Drag to pan or move a piece. Pinch to zoom, or tap
+the zoom buttons and Fit. Use Build to place pieces, Style to change
+your banner, and Postcard to save a picture. Choose Island for the
+vault, workshops and other services. Host a rum night with four rum.
+
+Play darts, liar's dice and the rum contest at the tavern. Choose
+Games at the Stronghold to invite rivals. All stakes are in-game.
+Losing or forfeiting an asset wager costs that asset. To recover
+a lost ship, choose Fleet and Track deed, then board the lead ship.
+
 Battle orders
 -------------
 Your flagship and first two escorts fight. Reserves add power and

@@ -26,7 +26,7 @@ function style(file) {
   )
 }
 const html = read('index.html')
-  .replace(/src="(assets\/[\w-]+\.mp3)"/g, (_, file) => 'src="' + embed(file) + '"')
+  .replace(/src="(assets\/[\w-]+\.(?:mp3|webp))"/g, (_, file) => 'src="' + embed(file) + '"')
   .replace('assets/compass.svg', () => embed('assets/compass.svg'))
   .replace(
     /<link rel="stylesheet" href="([\w.-]+\.css)"\s*\/?>/g,

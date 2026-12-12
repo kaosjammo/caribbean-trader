@@ -155,6 +155,7 @@ async function run(browser, name) {
   await p.selectOption('#colour', '2')
   await click('rename 0')
   await click('fit 0')
+  assert.ok((await read()).ships[0].gear.includes(0))
   await shot('ship')
   await esc()
   await click('crew')

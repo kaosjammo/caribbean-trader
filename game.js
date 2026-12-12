@@ -202,11 +202,11 @@ const pageArt = {
   survey: 13,
 }
 function frame(title, body, cls = '', back = '', foot = '') {
-  const parent = trail.length ? 'back' : back
+  const parent = s.club?.game ? '' : trail.length ? 'back' : back
   const badge = pageArt[screen]
   return `<div class="frame ${cls}" data-view="${screen}"><div class="title">
   ${parent && !tutorial.step() && cls !== 'passage' ? tool(parent, 'Back', 'arrow-left') : badge == null ? '' : art(badge)}<h2 id="panel-title">${title}</h2>
-  ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
+  ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || s.club?.game || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${s.home?.away || s.club?.game ? '' : Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
 }
 function market() {
   const held = s.cargo[item]
@@ -328,7 +328,7 @@ function fleet() {
     'Your fleet',
     `<div class="summary">${G.convoy(s).length} in convoy · ${s.ships.filter((b) => b.route).length} trading · ${s.ships.filter((b) => b.laidUp !== undefined).length} laid up ${gold()}</div>
     <p>${G.free(s)} free cargo spaces · ${money(E.wages(s))}/day wages · ${F.power(s)} battle strength · ${money(s.stats.profit)} earned by captains</p>
-    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}</div>
+    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}${button('passage', 'Stronghold')}</div>${Island.chase()}
     ${s.industry?.known.includes(19) ? row('Masterwork flagship · +8 power', s.ships[0].master ? 'Fitted' : button('masterfit', '1 astrolabe + 2 brass', '', !s.cargo[19] || s.cargo[11] < 2)) : ''}
     <small>Three ships fight at once. Reserve ships add ${F.support(s)} power and fill gaps. Trading captains stay on their own routes.</small>${F.repairBill(s) ? repair() : ''}
     ${s.ships
@@ -445,8 +445,8 @@ function chart() {
       ${t.level >= 2 ? '<strong>Hunter squadron possible</strong>' : ''}
       ${t.stormRisk ? '<strong>Storm · ' + t.stormRisk + '% chance of lost cargo</strong>' : ''}
       ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.convoy && mode === 'raid' ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
-      <p>${t.bait ? 'Kraken hunt · uses 5 salvage.' : t.deep ? 'Includes a 2% chance of the Kraken. Choose Cautious to avoid it.' : t.hunt ? 'Bounty · ' + F.hunt(s).name + ' awaits. Reward ' + money(F.hunt(s).price) + '.' : t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
-      <div class="chart-tools">${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day' + (E.wages(s) ? ' · ' + money(E.wages(s)) : ''))}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
+      <p>${t.pursuit ? 'Lost deed · board the lead ship to recover ' + s.club.lost.ship.name + '.' : t.bait ? 'Kraken hunt · uses 5 salvage.' : t.deep ? 'Includes a 2% chance of the Kraken. Choose Cautious to avoid it.' : t.hunt ? 'Bounty · ' + F.hunt(s).name + ' awaits. Reward ' + money(F.hunt(s).price) + '.' : t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
+      <div class="chart-tools">${G.H.available(s) ? button('passage', 'Stronghold', 'gold') : ''}${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day' + (E.wages(s) ? ' · ' + money(E.wages(s)) : ''))}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
     </div></div>`,
     'chart',
     '',
@@ -532,6 +532,8 @@ const views = {
   crew,
   ...Adventure.views,
   ...Guild.views,
+  ...Island.views,
+  ...Salon.views,
   quests,
   governor: quests,
   fleet,
@@ -553,10 +555,20 @@ function draw(next = '', message = '') {
   const focus = document.activeElement?.dataset.do
   const scroll = panel.querySelector('.body')?.scrollTop || 0
   if (!G.D.valid(s, item)) item = ports[s.port][4]
+  if (s.club?.game && next !== 'concession') next = 'match'
+  if (s.home?.away && !next) next = 'cove'
   screen = s.prize ? 'prize' : s.battle ? 'battle' : s.world.event !== null ? 'incident' : next
 
   let returning
-  if (!screen || tutorial.step() || ['arrival', 'battle', 'prize', 'incident', 'reset'].includes(screen))
+  if (
+    !screen ||
+    screen === 'cove' ||
+    s.club?.game ||
+    old === 'match' ||
+    old === 'concession' ||
+    tutorial.step() ||
+    ['arrival', 'battle', 'prize', 'incident', 'reset'].includes(screen)
+  )
     trail.length = 0
   else if (old !== screen) {
     const found = trail.findIndex((v) => v.page === screen)
@@ -587,6 +599,8 @@ function draw(next = '', message = '') {
     )
       body.querySelector('details').open = true
     body.scrollTop = old === screen ? scroll : returning?.scroll || 0
+    Island.mount()
+    Salon.mount()
   } else {
     panel.close()
     panel.replaceChildren()
@@ -693,6 +707,7 @@ function action(command, automatic = false) {
     chime(['buy', 'sell', 'hire', 'ship', 'complete', 'claim'].includes(act) ? 'trade' : act)
   if (act in views) {
     next = act
+    if (act === 'companynight') Salon.reset()
     Adventure.open(act, i)
     if (act === 'market') {
       item = s.cargo.findIndex((n) => n > 0)
@@ -895,7 +910,11 @@ function action(command, automatic = false) {
         next = initialScreen()
         break
       default: {
-        const result = Guild.act(act, arg, i) || Adventure.act(act, arg, i)
+        const result =
+          Island.act(act, arg, i) ||
+          Salon.act(act, arg, i) ||
+          Guild.act(act, arg, i) ||
+          Adventure.act(act, arg, i)
         if (!result) return
         ;({ next, msg } = result)
       }
@@ -904,6 +923,7 @@ function action(command, automatic = false) {
     s.lesson++
     next = tutorial.restore()
   }
+  if (next === 'companynight') G.H.club(s)
   if (next === 'workshops' && G.D.warehouse(s, s.home?.away ? 7 : s.port)) G.D.unlock(s)
   if (!s.prize && next !== 'arrival' && next !== 'incident') s.report = null
   Adventure.learn()
@@ -968,6 +988,11 @@ file.addEventListener('change', async () => {
   file.value = ''
 })
 function initialScreen() {
+  if (s.club?.game) return 'match'
+  if (s.home?.away) {
+    Cove.reset()
+    return 'cove'
+  }
   if (s.battle) return 'battle'
   if (s.world.event !== null) return 'incident'
   if (tutorial.step()) return tutorial.restore()

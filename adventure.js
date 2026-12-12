@@ -164,10 +164,15 @@ const Adventure = (() => {
       : `<details><summary>Talk to your officers</summary><p>Officers become loyal after five voyages together.</p>${items(s.staff, (i) => `<p><b>${G.officers[i][0]} · ${s.world.service[i]}/5</b><br>“${talks[i][0]}”<small>${s.world.service[i] >= 5 ? 'Active' : 'At 5 voyages'} · ${talks[i][1]}</small></p>`)}</details>`
   }
   function islands() {
-    return items(
-      s.world.found,
-      (i) =>
-        `<button class="marker discovery" style="left:${[29, 64, 74][i]}%;top:${[37, 42, 91][i]}%" data-do="survey" title="${W.places[i]}" aria-label="Explore ${W.places[i]}">${icon('star', 15)}</button>`
+    return (
+      (G.H.available(s)
+        ? `<button class="marker discovery hideout" data-do="passage" aria-label="Visit the eighth island">${icon('flag', 18)}</button>`
+        : '') +
+      items(
+        s.world.found,
+        (i) =>
+          `<button class="marker discovery" style="left:${[29, 64, 74][i]}%;top:${[37, 42, 91][i]}%" data-do="survey" title="${W.places[i]}" aria-label="Explore ${W.places[i]}">${icon('star', 15)}</button>`
+      )
     )
   }
 
@@ -436,7 +441,8 @@ const Adventure = (() => {
       `${status()}
       ${W.owned(s, 4) ? '<small>Your tavern · 10 gold daily and 6 morale on arrival</small>' : ''}
       <div class="person">${face(5)}<div><small>Word on the quay</small><h3>${ev[0]}</h3>${ev[1]}</div>${button('compare ' + ev[2], 'Plan trade', 'gold')}</div>
-      ${actions(['crew', 'Hire crew'], ['jobs', 'Side jobs'], ['songbook', 'Sea songs'], ['work', 'Work a day'])}
+      ${actions(['crew', 'Hire crew'], ['jobs', 'Side jobs'], ['songbook', 'Sea songs'], ['work', 'Work a day'], ['salon', 'Tavern games'])}
+    ${W.owned(s, 5) ? button('companynight', 'The Velvet Room', 'gold') : ''}${Island.chase()}
       <h3>Tavern rumours</h3>
       ${row('Buy a round for a private tip and +3 morale.', button('drink', w.round === s.day ? 'Round bought' : '12 gold', '', w.round === s.day || s.gold < 12))}
       ${w.round === s.day || W.owned(s, 3) ? button('jobs', 'Speak to the stranger', 'gold') : ''}
@@ -604,6 +610,7 @@ const Adventure = (() => {
         '<div class="actions">' +
         button('workshops', 'Workshops') +
         button('rivalry', 'Marlin Line') +
+        (W.owned(s, 5) ? button('companynight', 'The Velvet Room') : '') +
         '</div><h3>Across the islands</h3>' +
         items(s.world.branches, (b, p) =>
           row(

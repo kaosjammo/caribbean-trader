@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-2.4.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.0.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 2.3 retain their mode and any unfinished battle. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 2.4 retain their mode and any unfinished battle. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -33,7 +33,52 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
 
-## Difficulty and trading in 2.4
+## The eighth island · 3.0
+
+### Start a supply chain
+
+In **Fleet → Your company → Workshops**, buy a warehouse and a distillery. Put two sugar and two rum into the warehouse. Work a day or sail. On the next morning the distillery uses the ingredients and puts one Spiced Reserve into storage. Load it from **Warehouse → Refined**, then check the bids in Nassau. The six original goods remain under **Staples**.
+
+Each workshop produces up to one crate per day. Check the numbers in brackets before leaving the island. An empty shelf pauses production. To keep shipments moving, hire Isaac Grey in **Crew → Hire specialists**. At the sending warehouse, choose **Dispatcher**, the good and the destination. Isaac moves up to two crates per link each morning at 4 gold per crate, before workshops run. Pause his duties to suspend all links. Independent trading captains still deal in the six original goods.
+
+| Workshop | Output | Preferred buyer |
+| --- | --- | --- |
+| Distillery | Spiced Reserve | Nassau |
+| Silk mill | Fine Velvet | Havana |
+| Roastery | Roast Gold | Port Royal |
+| Seasoning yard | Seasoned Oak | Cartagena |
+| Perfumery | Island Perfume | San Juan |
+| Brass foundry | Naval Brass | Willemstad |
+| Apothecary | Botanical Elixir | Santo Domingo |
+| Chart house | Pilot Charts | Nassau |
+
+Make eight crates and complete an expedition or defeat a boss to build a **Master atelier**. Choose one recipe at a time. New recipes appear as you discover the inputs. Expeditions supply relics, named bosses and bounties supply Ledger seals, and the Kraken yields essence. Your old expedition and boss records count when you open Workshops in an imported save.
+
+The **Exotic** shelf includes Kraken Ink, Gilded Contraband, Captain’s Reserve, Sovereign Curios, Royal Brocade, Star Astrolabes, Rosewood Violins and Siren Pearls. Luxury buyers pay a premium for small quantities. On Captain and Cutthroat, demand recovers by two refined crates or one exotic crate per day. Bring one astrolabe and two brass aboard for a masterwork flagship refit in **Fleet**.
+
+After founding a company, open **Harbour charters**. Offer eight goods the port wants to undercut Marlin for ten days. A raid costs hull and standing and raises your wanted level. Buying a branch ends local competition permanently. A charter waives customs and a festival boosts bids for one good for five days.
+
+### Build a Stronghold
+![A banquet at Opal Cay, exported from the Great Hall](docs/stronghold.jpg)
+
+Complete eight voyages, finish an expedition or defeat a sea boss. Choose **Fleet → Stronghold** or the flag on the chart. Name the island and claim it for 950 gold. The secret passage takes one day each way. Pay once for both crossings. **Sail back** returns to the port you left.
+
+- Tap **Build** and select a piece. Drag it into place. Tap it to rotate, flip, resize, store or swap it. Tap **Done** to return to the main controls. The cove and Great Hall share storage.
+- Drag empty ground to pan. Pinch or use **+** and **−** to zoom. **Fit** shows the whole scene. **Style** changes the scenery, lighting, hall architecture and flag. **Postcard** saves a framed PNG of the current room in the standalone game.
+- Choose **Island** to run workshops, connect a 300-crate warehouse or use buildings. A vault shelters gold from defeat. The beach repairs ships, the fence buys silk without raising heat and a sea fort reduces encounter risk. Store a building to suspend its benefits.
+- Tap **Host** for the four gatherings. The hall draws from island stores first and then your hold. A rum night costs four rum. A Velvet Gala requires a waterfront brothel and luxury cargo. Meet guests via **Host → Meet the guests** or visit **The Velvet Room** at a port where you own a brothel. Read the guest’s hint before choosing a reply. Prestige, renown and a shared Spiced Reserve improve charisma. A successful evening grants a secret, morale and a temporary fleet bonus.
+
+### Play for stakes
+
+Try **Tavern → Tavern games** for small purses. At the Stronghold, **Games** lets you invite a Marlin skipper or defeated Ledger rivals. There are three matches per day. All stakes use in-game assets. The winner keeps their stake and earns the displayed purse. A tie, loss or forfeit gives your stake to the rival. Closing the game during a match preserves the match.
+
+- **Pirate darts** gives you three throws. Aim against the moving gold bead. Buying a round increases the sway and the bullseye bonus.
+- **Liar’s dice** uses two cups of five dice. Bid how many dice across both cups show a face. Ones are wild. Raise the count, raise the face at the same count or call a bluff. Win two challenges to take the match.
+- **Rum contest** rewards timing. Tap when the bead is closest to the centre.
+
+Darts and dice at the Stronghold accept spare ship deeds, warehouse stock, officer and specialist contracts, trading captain contracts and eligible properties. Losing a captain ends their route and returns your bond. Losing a deed opens **Fleet → Track deed**. Sail Direct to the indicated port, board the leader and choose **Capture** to reclaim the ship with its upgrades. Campaign and bounty encounters take priority. Only one lost deed can be outstanding at a time.
+
+## Difficulty and trading
 
 Choose **Difficulty** on the opening screen or change it in **Game menu** while in port. Older saves start on Captain. You can switch without starting again. The guided first voyage uses Relaxed rules until you finish or leave the tutorial.
 
@@ -131,6 +176,8 @@ The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and 
 
 ## Development
 
+[craft.js](craft.js) handles production and trade concessions. [haven.js](haven.js) and [tables.js](tables.js) handle island and match rules. [guild.js](guild.js), [island.js](island.js), [cove.js](cove.js) and [salon.js](salon.js) draw their screens.
+
 [engine.js](engine.js), [economy.js](economy.js), [world.js](world.js), [company.js](company.js) and [naval.js](naval.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js), [action.js](action.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
 
 Run the following from the repository root with Node.js 22 and npm. Installing development dependencies and test browsers requires a connection.
@@ -148,6 +195,8 @@ npm run test:adventure
 BROWSER=firefox npm run test:adventure
 npm run test:mobile
 BROWSER=webkit npm run test:mobile
+npm run test:island
+BROWSER=webkit npm run test:island
 node tests/motion.js
 ```
 

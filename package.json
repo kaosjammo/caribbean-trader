@@ -1,6 +1,6 @@
 {
   "name": "caribbean-trader",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "description": "An offline trading adventure on the Caribbean Sea",
   "private": true,
   "scripts": {
@@ -10,7 +10,8 @@
     "test:guided": "node tests/guided.js",
     "share": "npm run build && python3 scripts/share.py",
     "test:adventure": "node tests/adventure.js",
-    "test:mobile": "node tests/mobile.js"
+    "test:mobile": "node tests/mobile.js",
+    "test:island": "node tests/island.js"
   },
   "devDependencies": {
     "@fontsource-variable/cinzel": "^5.3.1",

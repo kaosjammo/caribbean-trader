@@ -144,7 +144,7 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
               : b.raid || contract
                 ? 1
                 : 0
-    const flagship = foe(b.name, type, contract?.hp ?? b.hp)
+    const flagship = foe(b.name, b.trip.pursuit ? s.club.lost.ship.type : type, contract?.hp ?? b.hp)
     b.foes = [flagship]
     if (extra) {
       const medic = kind === 1 || kind === 5
@@ -294,7 +294,10 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
         ]
         const title = titles[primary.type]
         const name = s.ships.some((v) => v.name === title) ? title + ' ' + (s.next + 1) : title
-        s.prize = { type: primary.type, name }
+        s.prize =
+          b.trip.pursuit && b.mark === 0 && s.club?.lost
+            ? { type: primary.type, name: s.club.lost.ship.name, deed: true }
+            : { type: primary.type, name }
         b.hp -= primary.hp
         primary.hp = 0
         action = 'Prize secured.'
