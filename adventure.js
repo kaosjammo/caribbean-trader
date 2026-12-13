@@ -387,6 +387,8 @@ const Adventure = (() => {
     return l
   }
   function goal() {
+    if (s.seas?.unrest)
+      return ['Mutiny on deck', 'Hear your crew before sailing', 'bonds', 'Settle dispute']
     const w = s.world
     if (w.mode === 'story' && s.stage < 7 && w.decisions[s.stage] == null)
       return ['The Free Sea', chapters[s.stage][1], 'tale', 'Read chapter']
@@ -401,6 +403,15 @@ const Adventure = (() => {
     if (w.job) return ['Special delivery', port(w.job.to) + ' by day ' + w.job.end, 'jobs', 'Details']
     if (w.mode !== 'free' && s.stage < 7) return ['The Free Sea', story[s.stage][2], 'quests', 'Details']
     if (s.job) return ['Freight contract', port(s.job.to) + ' by day ' + s.job.end, 'quests', 'Details']
+    if (s.seas?.rivals.some((r) => r.status === 'captive'))
+      return ['Prisoner aboard', 'Decide a captain’s fate', 'nemeses', 'Rivals']
+    if (s.seas?.war)
+      return [
+        'War · day ' + s.seas.war.end + ' deadline',
+        'Siege of ' + port(s.seas.war.blocked),
+        'colours',
+        'View orders',
+      ]
     return ['Open waters', 'Find a profitable voyage', 'tavern', 'Rumours']
   }
   function objective() {
@@ -442,6 +453,7 @@ const Adventure = (() => {
       ${W.owned(s, 4) ? '<small>Your tavern · 10 gold daily and 6 morale on arrival</small>' : ''}
       <div class="person">${face(5)}<div><small>Word on the quay</small><h3>${ev[0]}</h3>${ev[1]}</div>${button('compare ' + ev[2], 'Plan trade', 'gold')}</div>
       ${actions(['crew', 'Hire crew'], ['jobs', 'Side jobs'], ['songbook', 'Sea songs'], ['work', 'Work a day'], ['salon', 'Tavern games'])}
+    ${s.seas ? actions(['bonds', 'Companions'], ['nemeses', 'Rival captains']) : ''}
     ${W.owned(s, 5) ? button('companynight', 'The Velvet Room', 'gold') : ''}${Island.chase()}
       <h3>Tavern rumours</h3>
       ${row('Buy a round for a private tip and +3 morale.', button('drink', w.round === s.day ? 'Round bought' : '12 gold', '', w.round === s.day || s.gold < 12))}
@@ -557,14 +569,14 @@ const Adventure = (() => {
   }
   function company() {
     const w = s.world,
-      a = W.state(s.day),
+      a = W.state(s.day, s),
       region = C.territory(s)
     return frame(
       'Your company',
       `${status()}
     ${s.company.name ? `<div class="inset"><h3>${s.company.name}</h3><strong>${region.title} · ${region.n}/7 ports</strong><br>Based in ${port(s.company.home)} · ${region.rate} gold per port daily${region.next ? ' · Next rank at ' + region.next + ' ports' : ''}</div>` : '<p>Found a trading company to collect a daily dividend from every port with property.</p>'}
     <div class="actions">${button('charter', s.company.name ? 'Charter' : 'Found a company', 'gold')}${button('branch', 'Port business')}${button('specialists', 'Specialists')}</div>
-    <div class="person">${face(6)}<div><small>${W.guild[W.flag[s.port]]} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
+    <div class="person">${face(6)}<div><small>${Trader.L.banner(s, s.port)} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
     ${Guild.notices()}
     ${actions(['storage', 'Warehouse'], ['survey', 'Expeditions'], ['jobs', 'Side jobs'])}
     ${actions(['workshops', 'Workshops'], ['rivalry', 'Harbour charters'])}<h3>Trading report</h3>
@@ -575,7 +587,8 @@ const Adventure = (() => {
     ${row('Bank interest', money(s.company.interest))}
     <p>The Marlin Line has made ${money(w.rivalGold)}. ${G.D.blocked(s, a.rival) ? 'You control the market for' : 'Marlin is buying up'} ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>
     <h3>Flags and favours</h3>
-    <p>${a.war ? 'The Crown and Spanish Council are at war. A blockade at ' + port(a.blocked) + ' adds 30% risk and bans ' + good(a.ban) + ' through day ' + a.end + '.' : 'The Crown and Spanish Council are at peace. The Free Ports remain neutral.'}</p>
+    ${s.seas ? button('colours', 'War & governors') : ''}
+    <p>${s.seas ? (a.war ? W.guild[s.seas.war.attack] + ' blockades ' + port(a.blocked) + ' through day ' + a.end + '. Embargo on ' + good(a.ban) + '.' : 'A truce holds across the islands.') : a.war ? 'The Crown and Spanish Council are at war. A blockade at ' + port(a.blocked) + ' adds 30% risk and bans ' + good(a.ban) + ' through day ' + a.end + '.' : 'The Crown and Spanish Council are at peace. The Free Ports remain neutral.'}</p>
     ${items(W.guild, (g, i) => row(g, signed(W.influence(s, i))))}
     <small>Honour contracts to improve standing. At +5 local standing you get better bids. At −4 with a faction, encounters rise by 12 percentage points in its ports.</small>`,
       '',
@@ -634,7 +647,7 @@ const Adventure = (() => {
     return frame(
       'Expeditions',
       status() +
-        `<p>${w.fragments} chart fragments · ${w.expeditions} expeditions</p><p>Find fragments at sea or ferry a chartmaker from the tavern. Each pair reveals another destination. Expeditions take three days, four provisions and 70 gold. Each recovers salvage and an expedition relic for the master atelier.</p>
+        `${s.seas ? button('treasure', 'Treasure charts · ' + G.L.fragments(s) + ' pieces', 'gold') : ''}<p>${w.fragments} chart fragments · ${w.expeditions} expeditions</p><p>Find fragments at sea or ferry a chartmaker from the tavern. Each pair reveals another destination. Expeditions take three days, four provisions and 70 gold. Each recovers salvage and an expedition relic for the master atelier.</p>
     ${items(W.places, (name, i) => (w.found.includes(i) ? row('<b>' + name + '</b><br>' + ['Dive for pearls · 230 gold', 'Search the lost temple · 400 gold and 10 morale', 'Visit a pirate settlement · 660 gold and 2 wanted levels'][i], button('explore ' + i, 'Explore', '', s.food < 4 || s.gold < 70)) : row('Uncharted island ' + (i + 1), 2 * i + 2 + ' fragments')))}
     ${actions(['supply', 'Supplies'], ['tavern', 'Find the chartmaker'])}`,
       '',

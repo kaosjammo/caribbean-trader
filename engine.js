@@ -426,6 +426,7 @@ const Trader = (() => {
       W.daily(s)
       C.daily(s)
       D.daily(s)
+      L.daily(s)
       if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
       for (const row of s.stock)
         row.forEach((q, i) => {
@@ -436,7 +437,9 @@ const Trader = (() => {
         if (!r || --r.days > 0) continue
         b.miles = (b.miles || 0) + 1
         const mishap =
-          random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) || W.embargo(s, r.to, r.good, b)
+          random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) ||
+          W.embargo(s, r.to, r.good, b) ||
+          L.intercept(s, r)
         const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty
         const payout = mishap
           ? 0
@@ -445,6 +448,7 @@ const Trader = (() => {
               Math.floor(
                 gross *
                   ((r.style === 2 ? 0.75 : 0.65) +
+                    (L.lvl(s, 0) >= 2 ? 0.05 : 0) +
                     (W.gear(b, 5) ? 0.08 : 0) +
                     (s.world.service[2] >= 5 ? 0.05 : 0))
               ) - 5
@@ -532,14 +536,15 @@ const Trader = (() => {
   }
   function plan(s, to, mode = 'trade') {
     const w = forecast(s, to)
-    const region = W.state(s.day),
+    const region = W.state(s.day, s),
       blockade = region.war && region.blocked === to && s.ships[0].type !== 3
     const swift = W.gear(s.ships[0], 2) ? 1 : 0
     const days = Math.max(
       1,
       leg(s.port, to) +
         (hulls[s.ships[0].type].days || 0) -
-        swift +
+        swift -
+        (s.seas?.wear[2] === 2 ? 1 : 0) +
         weather[w][2] -
         (has(s, 0) ? 1 : 0) +
         (mode === 'safe' ? 2 : 0)
@@ -562,9 +567,10 @@ const Trader = (() => {
       s.club?.lost?.track &&
       s.club.lost.to === to
     )
-    const deep = !pursuit && !hunt && !boss && mode === 'trade' && F.deep(s)
+    const mission = !pursuit && !hunt && !boss && mode === 'trade' ? L.encounter(s, to, days) : null
+    const deep = !mission && !pursuit && !hunt && !boss && mode === 'trade' && F.deep(s)
     const bait = deep && s.admiralty.lure && s.admiralty.salvage >= 5
-    const forced = pursuit || bait || hunt || boss || mode === 'raid'
+    const forced = !!mission || pursuit || bait || hunt || boss || mode === 'raid'
     const risk = forced
       ? 100
       : Math.min(
@@ -577,7 +583,8 @@ const Trader = (() => {
               (H.installed(s, 1) ? 6 : 0) -
               (W.gear(s.ships[0], 6) ? 10 : 0) +
               (blockade ? 30 : 0) +
-              (W.influence(s, W.flag[to]) <= -4 ? 12 : 0) -
+              (W.influence(s, L.flag(s, to)) <= -4 ? 12 : 0) -
+              L.risk(s, to) -
               (mode === 'safe' ? 35 : 0)
           )
         )
@@ -588,7 +595,9 @@ const Trader = (() => {
           (E.hard(s) && w === 4 ? 1.4 : 1) *
           (has(s, 1) ? 0.5 : 1) *
           (mode === 'safe' ? 0.4 : 1)
-      ) - W.armour(s)
+      ) -
+        W.armour(s) -
+        (L.lvl(s, 3) >= 2 ? 5 : 0)
     )
     return {
       to,
@@ -600,6 +609,7 @@ const Trader = (() => {
       provisions,
       cargo,
       bonus: forced ? 0 : bonus,
+      ...(mission ? { mission } : {}),
       pursuit,
       level: forced ? 0 : level,
       stormRisk: E.stormRisk(s, w, mode),
@@ -631,8 +641,10 @@ const Trader = (() => {
     log(s, title + '. ' + detail + ' Docked in ' + ports[s.port][0] + '.')
     W.land(s, trip, title)
     C.arrive(s)
+    L.land(s, trip, title)
   }
   function sail(s, to, mode) {
+    if (s.seas?.unrest) return false
     if (
       s.world.event !== null ||
       s.battle ||
@@ -647,6 +659,7 @@ const Trader = (() => {
     const t = plan(s, to, mode)
     if (s.gold < t.bill || s.hp <= t.damage + 10) return false
     s.report = null
+    if (s.seas) s.seas.order = null
     s.gold -= t.bill
     s.food = Math.max(0, s.food - t.food)
     s.hp -= t.damage
@@ -659,7 +672,7 @@ const Trader = (() => {
     s.stats.voyages++
     if (t.mode === 'raid') W.loyalty(s, -3)
     const roll = random(s) * 100
-    t.kraken = t.deep && (t.bait || roll < 2)
+    t.kraken = t.mission?.kind === 'serpent' || (t.deep && (t.bait || roll < 2))
     if (t.bait) {
       s.admiralty.salvage -= 5
       s.admiralty.lure = false
@@ -669,29 +682,31 @@ const Trader = (() => {
       return true
     }
     const raid = !t.boss && mode === 'raid'
-    const patrol = !t.pursuit && !t.kraken && !t.boss && !t.hunt && !raid && s.heat >= 3
+    const patrol = !t.mission && !t.pursuit && !t.kraken && !t.boss && !t.hunt && !raid && s.heat >= 3
     if (raid) {
       s.heat = Math.min(10, s.heat + 4)
       s.stats.raids++
       W.rep(s, -2, to)
     }
-    const name = t.pursuit
-      ? T.rivals[s.club.lost.rival]
-      : t.kraken
-        ? 'The Kraken'
-        : t.hunt
-          ? F.hunt(s).name
-          : t.boss
-            ? s.stage === 2
-              ? 'The Shrike'
-              : 'Admiral Voss'
-            : raid
-              ? 'Merchant escort'
-              : patrol
-                ? 'Crown patrol'
-                : t.level >= 2
-                  ? 'Marlin hunters'
-                  : 'Black Reef pirates'
+    const name = t.mission
+      ? L.enemy(t.mission)
+      : t.pursuit
+        ? T.rivals[s.club.lost.rival]
+        : t.kraken
+          ? 'The Kraken'
+          : t.hunt
+            ? F.hunt(s).name
+            : t.boss
+              ? s.stage === 2
+                ? 'The Shrike'
+                : 'Admiral Voss'
+              : raid
+                ? 'Merchant escort'
+                : patrol
+                  ? 'Crown patrol'
+                  : t.level >= 2
+                    ? 'Marlin hunters'
+                    : 'Black Reef pirates'
     const max = t.pursuit
       ? 75 + 15 * s.club.lost.ship.type
       : t.boss
@@ -740,17 +755,19 @@ const Trader = (() => {
         b.trip.conversion = b.record
       }
       if (b.hp <= 0) {
-        const prize = b.trip.kraken
-          ? 6000
-          : b.trip.hunt
-            ? F.hunt(s).price
-            : b.trip.boss
-              ? 360
-              : b.raid
-                ? 290 + 30 * b.trip.to
-                : b.patrol
-                  ? 130
-                  : 115 + b.trip.to * 12
+        const prize = b.trip.mission
+          ? L.reward(b.trip.mission)
+          : b.trip.kraken
+            ? 6000
+            : b.trip.hunt
+              ? F.hunt(s).price
+              : b.trip.boss
+                ? 360
+                : b.raid
+                  ? 290 + 30 * b.trip.to
+                  : b.patrol
+                    ? 130
+                    : 115 + b.trip.to * 12
         const bonus = b.raid
           ? (b.trip.convoy ? 220 : 0) + (s.world.career === 2 ? 160 : 0)
           : !b.trip.kraken && !b.patrol && !b.trip.hunt && s.world.career === 1
@@ -768,7 +785,7 @@ const Trader = (() => {
           b.trip,
           'Victory',
           'You overcame ' +
-            (b.trip.kraken ? 'the Kraken' : b.name) +
+            (b.trip.kraken && !b.trip.mission ? 'the Kraken' : b.name) +
             ' and gained ' +
             (prize + bonus) +
             ' gold and ' +
@@ -897,6 +914,7 @@ const Trader = (() => {
     D.validate(s, check, int, list)
     H.validate(s, check, int, list)
     T.validate(s, check, int, list, str)
+    L.validate(s, check, int, list, place, str)
     if (s.prize?.deed) check(s.club?.lost && s.prize.name === s.club.lost.ship.name)
     return s
   }
@@ -939,14 +957,17 @@ const Trader = (() => {
     advance,
   })
   const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
-  const F = naval({ W, ports, hulls, convoy, has, log, random })
+  const F = naval({ living: () => L, W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
   const C = company({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond })
   const haven = typeof module !== 'undefined' ? require('./haven') : createHaven
   const H = haven({ D, E, F, W, C, ports, advance, log, remove, convoy, officers, random, free, hulls })
   const tables = typeof module !== 'undefined' ? require('./tables') : createTables
   const T = tables({ H, D, W, C, ports, officers, hulls, yard, recall, log, random })
+  const living = typeof module !== 'undefined' ? require('./living') : createLiving
+  const L = living({ W, F, H, D, ports, goods, officers, convoy, remove, log, yard })
   return {
+    L,
     H,
     T,
     D,

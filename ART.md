@@ -112,3 +112,11 @@ The built-in image generator supplied the paintings and sprite sheets below. The
 The full harbour paintings retain their native dimensions. The four-column sprite sheets use 1,024 × 1,024 pixels, the three-column portrait sheets use 1,080 × 1,080 and the ship sheets use 1,296 × 864. The six alternate settings retain their original 1,881 × 836 grid. The new files preserve the source aspect ratios and the existing sprite positions.
 
 To prepare another size, start from the artwork in commit `30b8928` to avoid repeated lossy encoding. The 3.1 WebP export uses ImageMagick with method 6, alpha quality 95 and quality 79, raised to 84 for the themes, sundown and cargo sheets. The retired encounter painting remains in the source tree. Only the 26 WebP files referenced by the game ship in the ZIP.
+
+## The Living Caribbean
+
+The three new paintings use the built-in image generation tool. WebP copies load locally when first needed.
+
+* `assets/captains.webp` contains nine portraits in a square three-by-three sheet. Six playable captains occupy the top two rows. Red Nell, Jack Brine and Mara Vane occupy the bottom row.
+* `assets/horizons.webp` contains six painted panoramas arranged in two columns. They show a blockaded port, a ship at sunset, a tropical cay, a cavern, a wreck and a ghost fleet.
+* `assets/leviathan.webp` is a transparent sea serpent sprite with blue scales, a golden coral crest and sea foam. The existing sea monster sheet provides the surrounding Coil and Lash.

@@ -105,8 +105,9 @@ const Sea = (() => {
         ? 'Coil shields the head · −24 damage'
         : rage
           ? 'Enraged · +12 damage'
-          : 'At half health the Kraken enrages'
+          : 'Enrages at half health'
     }
+    if (b.trip.mission?.kind === 'serpent' && threat === 1) roles.Leader = 'Brace or lose 8 morale'
     const status = [
       note.chain ? 'Chain · ' + note.chain + ' left' : '',
       note.grape ? 'Grape · ' + note.grape + ' left' : '',
@@ -119,7 +120,7 @@ const Sea = (() => {
         : b.shot === 'chain'
           ? '65% damage · Weaken heavy orders'
           : roles[note.role]
-    return `<div class="theatre ${b.trip.kraken ? 'abyss' : ''}">
+    return `<div class="theatre ${b.trip.mission?.kind || ''} ${b.trip.kraken ? 'abyss' : ''}">
    <div class="captain-bar">
     ${icon('skull', 28)}
     <div><h2 id="panel-title" tabindex="-1">${b.name}</h2><small>Off ${port(b.trip.to)} · Round ${b.round}${F.support(s) ? ' · +' + F.support(s) + ' reserve power' : ''}</small></div>
@@ -163,7 +164,7 @@ const Sea = (() => {
    ${tool('brief', 'Return to battle', 'x')}<h3>Fleet orders</h3>
    <p>Tap an enemy to mark it. Tap a friendly ship to take the next hit. These choices cost no turn. Defeat the ship giving the next order to interrupt it.</p>
    <p>Volley hits one ship. Brace cuts damage by 85% and adds 14 power, up to 28. Spend that charge on a stronger volley or use Surge to hit every enemy. Mend restores up to 32 hull to each active ship.</p>
-   ${s.battle.trip.kraken ? '<p>Sink the head to win. Coil absorbs 24 damage aimed at the head and Lash adds 9 to every hit. At half health the Kraken gains 12 attack.</p>' : '<p>Guards protect the leader. Tenders restore its hull. Cutters strengthen heavy assaults.</p>'}
+   ${s.battle.trip.mission?.kind === 'serpent' ? '<p>Defeat the Leviathan’s head. The Coil shields it and the Lash boosts its attack. Brace against heavy orders to avoid losing 8 morale to its roar.</p>' : s.battle.trip.kraken ? '<p>Sink the head to win. Coil absorbs 24 damage aimed at the head and Lash adds 9 to every hit. At half health the Kraken gains 12 attack.</p>' : '<p>Guards protect the leader. Tenders restore its hull. Cutters strengthen heavy assaults.</p>'}
    ${
      s.battle.trip.kraken
        ? ''

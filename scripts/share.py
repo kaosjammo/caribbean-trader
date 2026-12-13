@@ -63,7 +63,20 @@ Choose Crew, then Hire specialists to automate supplies, repairs,
 trade, harvests and more. Pay once. Pause any duty you like.
 The purser waits for you to choose Start sales.
 
-Trading and decorating in 3.1
+The Living Caribbean
+--------------------
+Open Fleet, then Captain’s cabin. Sign your papers to add the new
+systems to your current game. Sail for XP and spend points in Skills
+& regalia. Follow Rival captains for pursuits and peace offers, or
+War & governors to supply blockaded islands and take ports.
+Plot a hunt and check the opponent on Direct before departing.
+
+Use three fragments in Treasure charts to start a search. Follow
+the compass, then bring a strong fleet to face the guardian.
+Visit Crew & companions to reward officers, settle a mutiny or
+spend an evening with a companion.
+
+Trading and decorating
 -----------------------------
 Fleet flags lost deeds, luxury cargo ashore and available charters.
 Recipes show current stock / required stock and any shortfall.

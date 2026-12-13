@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.1.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.2.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.0 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.1 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -33,7 +33,19 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
 
-## Finding your way in 3.1
+## The Living Caribbean · 3.2
+
+Open **Fleet → Captain’s cabin** or use the logbook. Choose a portrait and background, enter a name and sign the papers. This activates the expansion on your current save. You keep your campaign, officers, cargo and ships. Export first if you want a separate classic save.
+
+* **Skills & regalia** awards a skill point every four XP. Your background starts one branch. Advance all four as you sail. Look for new ways to settle a dispute, complete a favour or lift a siege. Outfits change your portrait trim. Equip a signet, compass or silver tongue for a bonus.
+* **Rival captains** shows three captains, their flags of truce and their fleets. Pay for peace and complete a personal favour to gain an ally, or hunt them on a direct crossing. Victory takes a prisoner. Ransom them, recruit them or offer friendship. Captains remember betrayals and stolen flagships. A grudge can cost a trading captain a shipment. Cautious crossings avoid personal ambushes.
+* **War & governors** tracks blockades from day 15 onwards. Supply two loads of six crates before the deadline to keep a port from changing hands. Sign a letter of marque to fight for a side. With three active ships and four victories you can challenge an unblocked port. Visit your conquests to appoint a treasurer, shipwright or warden.
+* **Treasure charts** uses three fragments per map. Earn one every third voyage or find them through the usual expeditions and encounters. Search adjoining squares, following the compass north towards the cache or detouring for a village. The first idol drains morale until you defeat the Leviathan. Brace against its roar. The second cache holds a masterwork frigate if you have fleet space. Defeat each guardian to unlock the next chart.
+* **Crew & companions** lets you recognise an officer’s ambition, fund an estate or give them permanent command of a spare ship. Shared suppers improve relationships. Low morale or loyalty on two successive arrivals can lead to mutiny. You can always stand firm at the cost of an officer or provisions. Meet Inez, Ruby and Celeste in the tavern. Share three evenings with one companion to unlock a lifelong commitment.
+
+When you plot an encounter, check the named opponent on **Direct** before departing. Story battles, tracked bounties and lost deeds have priority. Choosing a different crossing clears the order. Visit the cabin to plot it again.
+
+## Finding your way
 
 - A dot on **Fleet** points to luxury goods in the local warehouse or an available harbour charter. An exclamation mark means you have a ship deed to recover. Choose **Track deed** for the destination.
 - **Market** counts the cargo aboard on each tab. **Warehouse** counts the crates ashore. Change the quantity to see the average price, total and tax. When you cross the full local bid, the market shows how many crates still fetch the top price.
@@ -185,7 +197,7 @@ The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and 
 
 The standalone build stores each painting, song and compass in a single inert data block. [scripts/pack.js](scripts/pack.js) derives the image selectors from the stylesheets. The first matching view creates a local blob URL that CSS and canvas can share. The game releases the base64 block at that point. Only the chosen track gets a source when playback starts. All bytes still travel inside the one HTML file.
 
-[craft.js](craft.js) handles production and trade concessions. [haven.js](haven.js) and [tables.js](tables.js) handle island and match rules. [guild.js](guild.js), [island.js](island.js), [cove.js](cove.js) and [salon.js](salon.js) draw their screens.
+[living.js](living.js) runs the optional world simulation, captain progression, crew and treasure charts. [cabin.js](cabin.js) draws their screens. [craft.js](craft.js) handles production and trade concessions. [haven.js](haven.js) and [tables.js](tables.js) handle island and match rules. [guild.js](guild.js), [island.js](island.js), [cove.js](cove.js) and [salon.js](salon.js) draw their screens.
 
 [engine.js](engine.js), [economy.js](economy.js), [world.js](world.js), [company.js](company.js) and [naval.js](naval.js) contain the simulation. [game.js](game.js), [adventure.js](adventure.js), [action.js](action.js) and [tutorial.js](tutorial.js) handle the interface, saves and guidance. The chart, distances and journey times are fictional.
 
@@ -197,7 +209,7 @@ npm test
 npm run build
 npx playwright install chromium firefox webkit
 for browser in chromium firefox webkit; do
-  for suite in portable adventure guided browser motion island gestures mobile; do
+  for suite in portable adventure guided browser motion island gestures mobile living; do
     BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
   done
 done

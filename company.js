@@ -166,6 +166,8 @@ function createCompany({ W, E, F, ports, goods, log, quote, trade, total, routeD
       if (s.stage === 0 && i === 2) keep += 4
       if (s.stage === 3 && i === 1) keep += 16
     }
+    const siege = s.seas?.war
+    if (siege && ports[siege.blocked][5] === i) keep += (2 - siege.aid) * 6
     return keep
   }
   function arrive(s) {

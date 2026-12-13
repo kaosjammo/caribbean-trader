@@ -753,3 +753,274 @@
     width: 30px;
   }
 }
+
+/* The captain's papers */
+.capt-art {
+  display: block;
+  width: 66px;
+  aspect-ratio: 1;
+  flex: none;
+  background-image: url(assets/captains.webp);
+  background-size: 300% 300%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #ffce77,
+    0 0 0 4px #643011,
+    0 5px 10px #1a0b0661;
+}
+.horizon {
+  background-image: url(assets/horizons.webp);
+  background-size: 200% 300%;
+  aspect-ratio: 2.25;
+  max-width: 100%;
+  margin: 10px 0 16px;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px #75421d,
+    0 2px 3px #51240966;
+  display: flex;
+  align-items: flex-end;
+  color: #fff5df;
+  text-shadow: 0 2px 3px #000;
+  isolation: isolate;
+  position: relative;
+  padding: 14px;
+  gap: 14px;
+}
+.horizon:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  border-radius: 5px;
+  background: linear-gradient(transparent 34%, #071924ec);
+}
+.horizon strong {
+  display: block;
+  font:
+    700 clamp(18px, 4vw, 25px)/1.18 'Cinzel Variable',
+    serif;
+  color: #ffdf96;
+}
+.capt-hero .capt-art {
+  width: clamp(72px, 20vw, 108px);
+}
+.capt-hero small {
+  color: #fff5df;
+}
+.dress1 .capt-art {
+  box-shadow:
+    0 0 0 4px #39678d,
+    0 0 0 6px #ffd884;
+}
+.dress2 .capt-art {
+  box-shadow:
+    0 0 0 4px #855993,
+    0 0 0 6px #fff7bf;
+}
+.dress3 .capt-art {
+  box-shadow:
+    0 0 0 4px #a03422,
+    0 0 0 6px #ffbe54;
+}
+.body button.cabin-door,
+.body button.cabin-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  line-height: 1.15;
+  font-size: 15px;
+  margin: 8px 0;
+}
+.cabin-door .capt-art {
+  width: 44px;
+}
+.cabin-door b,
+.cabin-link b {
+  display: block;
+  font-size: 17px;
+}
+.cabin-door br {
+  display: none;
+}
+.cabin-door span,
+.cabin-link span {
+  flex: 1;
+}
+.body button.cabin-link,
+.body button.cabin-link:hover:enabled {
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  box-shadow: none;
+  text-shadow: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 12px 6px;
+  color: var(--pen);
+}
+.body button.cabin-link:hover:enabled {
+  background: #c4934626;
+}
+.cabin-link .art {
+  width: 42px;
+  mix-blend-mode: normal;
+  border-radius: 50%;
+  background-color: #191712;
+  box-shadow: 0 0 0 2px #ac763d;
+}
+.capt-name {
+  white-space: nowrap;
+}
+.captains .capt-name input {
+  flex: 1;
+  width: 0;
+}
+.capt-hero:before {
+  background: linear-gradient(transparent 10%, #04121af2);
+}
+.captains .horizon small {
+  color: #fff4ce;
+}
+.serpent .monster.head {
+  background-image: url(assets/leviathan.webp);
+  background-size: contain;
+  aspect-ratio: 1;
+}
+.serpent .hostile .afloat:has(.head) {
+  filter: drop-shadow(0 2px 4px #06131f);
+  transform: scale(1.15);
+}
+.captains small,
+.cabin-link small {
+  display: block;
+  font-weight: 500;
+  margin: 4px 0;
+}
+.captains .actions {
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.captains .body button {
+  min-height: 44px;
+  white-space: normal;
+  max-width: 100%;
+}
+.capt-line,
+.capt-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0;
+}
+.capt-name input {
+  font: inherit;
+  font-size: 18px;
+  padding: 8px;
+  min-width: 0;
+  width: 100%;
+  border-radius: 6px;
+  background: #fff7dc;
+  color: var(--pen);
+  border: 1px solid #845626;
+}
+.capt-choose,
+.capt-path,
+.dig-grid {
+  display: grid;
+  gap: 10px;
+  margin: 14px auto;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 370px;
+}
+.capt-path {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: none;
+}
+.captains .body .capt-choose button {
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: 50%;
+  width: 100%;
+  background: #623716;
+  box-shadow: none;
+  border: none;
+}
+.capt-choose .capt-art {
+  width: 100%;
+  box-shadow: none;
+}
+.captains .body .capt-choose [aria-pressed='true'] {
+  background: #ffda72;
+  box-shadow: 0 0 0 3px #b6460a;
+}
+.capt-choose [aria-pressed='true']:after {
+  content: '✓';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #075044;
+  color: #fff8d9;
+  border-radius: 50%;
+  padding: 4px 7px;
+  border: 2px solid #ffda72;
+}
+.capt-choose button {
+  position: relative;
+}
+.perk {
+  padding: 3px 0;
+}
+.learnt {
+  color: #0d5b44;
+  font-weight: 700;
+}
+.dig-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--rail);
+  max-width: 310px;
+}
+.body .dig-grid button {
+  font-size: 23px;
+  aspect-ratio: 1;
+  padding: 0;
+  width: 100%;
+}
+.body .dig-grid .charted:disabled {
+  background: #ebce90;
+  opacity: 1;
+  color: #5d3215;
+  text-shadow: none;
+}
+.body .dig-grid .fog:disabled {
+  background: #0c2838;
+  color: white;
+  opacity: 0.8;
+}
+.ghost .hostile .afloat {
+  filter: hue-rotate(135deg) saturate(0.7) drop-shadow(0 0 7px #8fffc9);
+  opacity: 0.86;
+}
+.serpent .hostile .afloat {
+  filter: hue-rotate(105deg) drop-shadow(0 0 5px #fc6);
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .capt-choose {
+    grid-template-columns: repeat(6, 1fr);
+    max-width: none;
+  }
+  .captains .horizon {
+    width: min(100%, 350px);
+    margin: 6px auto;
+  }
+  .captains .dig-grid {
+    max-width: 220px;
+  }
+}

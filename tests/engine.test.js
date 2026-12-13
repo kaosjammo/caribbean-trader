@@ -146,13 +146,17 @@ test('saves preserve combat and reject invalid text, indices and cargo', () => {
   assert.equal(s.report.title, 'Broke away')
 })
 for (const difficulty of ['relaxed', 'captain', 'cutthroat']) {
-  for (const decisions of [null, '0000000', '0101010', '1111111']) {
+  for (const decisions of [null, '0000000', '0101010', '1111111', '1010101']) {
     test(
       'finish all seven chapters from one sloop · ' + difficulty + ' · ' + (decisions || 'classic'),
       () => {
         let s = G.start(413)
         s.difficulty = difficulty
         if (decisions) s.world.mode = 'story'
+        if (decisions === '1010101') {
+          G.L.init(s)
+          assert.ok(G.L.create(s, 'Amelia', 3, 2))
+        }
         function sail(p) {
           if (s.hp < 100) G.supply(s, 'repair')
           const t = G.plan(s, p, 'safe')

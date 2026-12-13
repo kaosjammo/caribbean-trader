@@ -214,7 +214,8 @@ function createWorld({
     const a = s.world.standing
     a[p] = Math.max(-20, Math.min(20, a[p] + n))
   }
-  const influence = (s, f) => s.world.standing.reduce((sum, x, p) => sum + (flag[p] === f ? x : 0), 0)
+  const influence = (s, f) =>
+    s.world.standing.reduce((sum, x, p) => sum + ((s.seas?.owners[p] ?? flag[p]) === f ? x : 0), 0)
   function decide(s, i) {
     const w = s.world
     if (w.mode !== 'story' || w.decisions.length !== s.stage || s.stage >= 7 || ![0, 1].includes(i))
@@ -297,12 +298,13 @@ function createWorld({
     )
     return true
   }
-  // The rival line changes destination every four days. War lasts six days in each fortnight.
-  function state(day) {
+  // The rival line changes destination every four days. Legacy campaigns keep the original fortnightly war cycle.
+  function state(day, s) {
     const cycle = Math.floor((day - 1) / 14),
       phase = (day - 1) % 14
-    const war = day >= 15 && phase < 6
-    const blocked = [1, 0, 3, 4, 6][cycle % 5]
+    const battle = s?.seas?.war
+    const war = s?.seas ? !!battle && day <= battle.end : day >= 15 && phase < 6
+    const blocked = battle?.blocked ?? [1, 0, 3, 4, 6][cycle % 5]
     const rival = (Math.floor((day - 1) / 4) + 2) % 7
     const harvest = (Math.floor((day - 1) / 8) + 3) % 7
     return {
@@ -310,13 +312,16 @@ function createWorld({
       blocked,
       rival,
       harvest,
-      end: cycle * 14 + 6,
+      end: battle?.end ?? cycle * 14 + 6,
       convoy: (rival + 3) % 7,
-      ban: (ports[blocked][4] + 2) % 6,
+      ban:
+        battle && (ports[blocked][4] + 2) % 6 === ports[blocked][5]
+          ? (ports[blocked][4] + 3) % 6
+          : (ports[blocked][4] + 2) % 6,
     }
   }
   function factors(s, p, i) {
-    const a = state(s.day)
+    const a = state(s.day, s)
     let amount = 1
     if (s.day > 6 && p === a.rival && !D.blocked(s, p) && i === ports[p][5])
       amount *= E.hard(s) ? 0.89 : 0.96
@@ -326,12 +331,12 @@ function createWorld({
   }
   const embargo = (s, p, i, ship = s.ships[0]) => {
     if (ship?.type === 3) return false
-    const a = state(s.day)
+    const a = state(s.day, s)
     return a.war && a.blocked === p && a.ban === i
   }
   function daily(s) {
     const w = s.world,
-      a = state(s.day)
+      a = state(s.day, s)
     const i = ports[a.rival][4]
     const taken = D.blocked(s, a.rival) ? 0 : Math.min(s.stock[a.rival][i], E.rules(s).rival)
     s.stock[a.rival][i] -= taken
@@ -353,7 +358,7 @@ function createWorld({
   function listen(s, drink = false, reportsOnly = false) {
     const w = s.world,
       ev = news(s),
-      a = state(s.day)
+      a = state(s.day, s)
     if (drink) {
       if (w.round === s.day || s.gold < 12) return false
       s.gold -= 12
@@ -463,7 +468,7 @@ function createWorld({
     return true
   }
   function fence(s) {
-    const a = state(s.day)
+    const a = state(s.day, s)
     const i = embargo(s, s.port, a.ban) ? a.ban : 5
     const qty = Math.min(s.cargo[i], 5)
     const pay = Math.floor(E.lot(s, i, qty, false).value * 1.4)
@@ -485,7 +490,7 @@ function createWorld({
   }
   function job(s, kind) {
     const w = s.world,
-      a = state(s.day)
+      a = state(s.day, s)
     if (w.job || !['letter', 'silks', 'race'].includes(kind)) return false
     if (kind === 'letter' && w.round !== s.day && !owned(s, 3)) return false
     const to =

@@ -86,9 +86,18 @@ function createEconomy({
   }
   function tariff(s, p = s.port) {
     const standing = s.world.standing[p]
-    if (D.concession(s, p)?.charter || starter(s) || standing >= 8 || world().owned(s, 1, p)) return 0
+    if (
+      s.seas?.owners[p] === 3 ||
+      D.concession(s, p)?.charter ||
+      starter(s) ||
+      standing >= 8 ||
+      world().owned(s, 1, p)
+    )
+      return 0
     const rate = rules(s).duty
-    return rate ? Math.max(0, rate + (standing <= -4 ? 2 : standing >= 5 ? -3 : 0)) : 0
+    return rate
+      ? Math.max(0, rate - (s.seas?.levels[0] ? 2 : 0) + (standing <= -4 ? 2 : standing >= 5 ? -3 : 0))
+      : 0
   }
   function book(s, i, p = s.port, days = 0) {
     const at = days ? { ...s, day: s.day + days } : s

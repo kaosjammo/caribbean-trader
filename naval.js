@@ -1,6 +1,6 @@
 // Fleet rules are independent of the renderer. Positions are derived from the
 // sailing order, so changes to the formation also survive a save and reload.
-function createNaval({ W, ports, hulls, convoy, has, log, random }) {
+function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
   const hunts = [
     ['Jack Brine', 'Intercept the salt thieves before the next convoy leaves.', 1, 74, 0, 490],
     [
@@ -120,7 +120,8 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
       line(s).reduce((n, v) => n + strength(v), 0) +
       support(s) +
       (has(s, 3) ? 6 : 0) +
-      W.crewBonus(s)
+      W.crewBonus(s) +
+      living().power(s)
     )
   }
   const foe = (name, type, hp, role = 'Leader') => ({ name, type, hp, max: hp, role })
@@ -189,11 +190,19 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
         foe('Lash', 0, 95, 'Lash'),
       ]
     }
+    if (b.trip.mission) {
+      if (b.trip.kraken) {
+        b.foes[0].name = 'Leviathan'
+        b.foes[0].max = b.foes[0].hp = 410
+      } else b.foes = living().fleet(b.trip.mission)
+    }
     b.max = b.hp = b.foes.reduce((sum, f) => sum + f.hp, 0)
     b.kits = 1 + Math.min(2, active(s).filter((v) => W.gear(v, 4)).length)
     b.mark = 0
     b.record = b.trip.kraken
-      ? 'Defeat the head to win. Each arm grants a bonus.'
+      ? b.trip.mission
+        ? 'Brace against heavy orders or lose 8 morale.'
+        : 'Defeat the head to win. Each arm grants a bonus.'
       : b.foes.length > 1
         ? 'Tap an enemy ship to choose your target.'
         : 'Watch the next order. Brace against a heavy assault.'
@@ -242,6 +251,7 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
         ? [24, 46, 12][threat] + (rage ? 12 : 0) + (enemies.some((f) => f.role === 'Lash') ? 9 : 0)
         : [12, 29, 5][threat]) +
       (!b.trip.kraken ? (b.trip.level || 0) * 3 : 0) +
+      (b.trip.mission?.rank || 0) * 3 +
       (b.trip.boss ? 6 : 0) +
       (b.trip.hunt ? 3 + 2 * hunt(s).kind : 0) +
       3 * (enemies.length - 1) +
@@ -294,6 +304,7 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
         ]
         const title = titles[primary.type]
         const name = s.ships.some((v) => v.name === title) ? title + ' ' + (s.next + 1) : title
+        if (b.trip.mission?.kind === 'rival' && b.mark === 0) b.trip.taken = true
         s.prize =
           b.trip.pursuit && b.mark === 0 && s.club?.lost
             ? { type: primary.type, name: s.club.lost.ship.name, deed: true }
@@ -343,6 +354,9 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
         )
       : 0
     set(s, target, hp(s, target) - loss)
+    const roar =
+      b.trip.mission?.kind === 'serpent' && prediction.threat === 1 && order !== 'brace' && loss > 0
+    if (roar) W.loyalty(s, -8)
     const lead = b.foes[0]
     const restored =
       lead.hp && live(b).some((v) => v.role === 'Tender') ? Math.min(8, lead.max - lead.hp) : 0
@@ -354,7 +368,8 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
       (loss
         ? target.name + (hp(s, target) ? ' −' + loss + ' hull.' : ' disabled.')
         : 'Enemy order interrupted.') +
-      (restored ? ' Tender +' + restored + '.' : '')
+      (restored ? ' Tender +' + restored + '.' : '') +
+      (roar ? ' Roar · −8 morale.' : '')
     for (const v of b.foes) {
       for (const key of ['chain', 'grape']) {
         if (v[key] === 1) delete v[key]
@@ -366,7 +381,7 @@ function createNaval({ W, ports, hulls, convoy, has, log, random }) {
   }
   function prize(s) {
     const b = s.battle
-    if (b.trip.kraken) {
+    if (b.trip.kraken && !b.trip.mission) {
       s.admiralty.krakens++
       for (const v of line(s)) v.krakenBane = true
     }
