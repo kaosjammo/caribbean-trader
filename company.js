@@ -137,6 +137,16 @@ function createCompany({ living, W, E, F, ports, goods, log, quote, trade, total
     w.officeGold += income
     s.gold += income + interest
   }
+  // Buyers on both quays share a finite market. Count a returning ship on
+  // the same run. Exclude the ship being quoted when previewing its next leg.
+  function routeRate(s, from, to, ship) {
+    if (!E.rules(s).depth) return 100
+    const rivals = s.ships.filter((v) => {
+      const r = v.route
+      return v !== ship && r && ((r.from === from && r.to === to) || (r.from === to && r.to === from))
+    }).length
+    return Math.round(100 / (1 + rivals * (E.hard(s) ? 0.55 : 0.35)))
+  }
   // Destination changes only happen at a dock, never during a delivery.
   function dispatch(s, b) {
     const r = b.route
@@ -146,11 +156,12 @@ function createCompany({ living, W, E, F, ports, goods, log, quote, trade, total
       if (p === r.from) continue
       const days = routeDays(b, r.from, p, r.style)
       const arrival = { ...s, day: s.day + days }
+      const demand = routeRate(s, r.from, p, b) / 100
       for (let i = 0; i < goods.length; i++) {
         if (W.embargo(s, r.from, i, b) || W.embargo(arrival, p, i, b)) continue
         const unit = quote(s, i, r.from, true).buy
         const qty = Math.min(W.capacity(b), Math.floor(bond(b) / unit))
-        const daily = ((quote(arrival, i, p, true).sell - unit) * qty) / days
+        const daily = ((quote(arrival, i, p, true).sell - unit) * qty * demand) / days
         if (daily > score) {
           score = daily
           r.to = p
@@ -299,6 +310,7 @@ function createCompany({ living, W, E, F, ports, goods, log, quote, trade, total
     rent,
     daily,
     dispatch,
+    routeRate,
     arrive,
     validate,
   }

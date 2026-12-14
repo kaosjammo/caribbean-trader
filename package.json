@@ -1,6 +1,6 @@
 {
   "name": "caribbean-trader",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "An offline trading adventure on the Caribbean Sea",
   "private": true,
   "scripts": {

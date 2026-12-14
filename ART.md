@@ -120,3 +120,14 @@ The three new paintings use the built-in image generation tool. WebP copies load
 * `assets/captains.webp` contains nine portraits in a square three-by-three sheet. Six playable captains occupy the top two rows. Red Nell, Jack Brine and Mara Vane occupy the bottom row.
 * `assets/horizons.webp` contains six painted panoramas arranged in two columns. They show a blockaded port, a ship at sunset, a tropical cay, a cavern, a wreck and a ghost fleet.
 * `assets/leviathan.webp` is a transparent sea serpent sprite with blue scales, a golden coral crest and sea foam. The existing sea monster sheet provides the surrounding Coil and Lash.
+
+## The Free Sea films · 3.4
+
+Four silent H.264 clips from Google Flow’s Veo 3.1 Lite play over the game’s own music. The player loads each clip on demand. The packaged copies are 768 × 432 at 24 frames per second. The project uses the following shots.
+
+* `assets/nella.mp4` opens with the original `havana.webp` harbour painting. The edit cuts from the quay to the evening passage.
+* `assets/beacon.mp4` begins with the lighthouse illustration in the second row of `free-sea.webp`. The surf breaks on the reef as the pilot boat approaches.
+* `assets/amara-chart.mp4` begins with the first chapter’s illustration of Amara at her desk. The red headwrap, candle, chart and compass come from the painting.
+* `assets/blockade.mp4` shows Voss’s red-sailed squadron outside Cartagena. The camera moves past the pennant into the storm.
+
+The two story illustrations used as first frames were rendered separately from the existing atlas. The game falls back to its own ship sprites, beacon and animated chart if a browser declines video playback.

@@ -3,6 +3,7 @@ const path = require('node:path')
 const read = (file) => fs.readFileSync(file, 'utf8')
 const types = {
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
@@ -75,7 +76,10 @@ function portable(matches) {
   return { paint, load }
 }
 const template = read('index.html')
-  .replace(/src="(assets\/[\w-]+\.(?:mp3|webp))"/g, (_, file) => 'data-media="' + register(file) + '"')
+  .replace(
+    /src="(assets\/[\w-]+\.(?:mp3|mp4|webp))"/g,
+    (_, file) => 'data-media="' + register(file) + '"'
+  )
   .replace(' href="assets/compass.svg"', '')
   .replace(
     /<link rel="stylesheet" href="([\w.-]+\.css)"\s*\/?>/g,

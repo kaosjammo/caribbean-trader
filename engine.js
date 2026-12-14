@@ -294,7 +294,8 @@ const Trader = (() => {
     const upgrades =
       (v.gear || []).reduce((n, i) => n + W.fittings[i][1], 0) +
       F.cannons.slice(0, (v.cannons || 0) + 1).reduce((n, c) => n + c[1], 0)
-    const price = Math.floor((hulls[v.type].price + upgrades) * 0.6)
+    const rate = v.prize && E.mode(s) !== 'relaxed' ? 30 : 60
+    const price = Math.floor((hulls[v.type].price * rate + upgrades * 60) / 100)
     const reason = v.route
       ? 'Recall the trading captain first.'
       : stored
@@ -306,7 +307,7 @@ const Trader = (() => {
           : free(s) < W.capacity(v)
             ? 'Unload ' + (W.capacity(v) - free(s)) + ' cargo first.'
             : ''
-    return { v, stored, price, reason }
+    return { v, stored, price, rate, reason }
   }
   function manage(s, id, order) {
     const options = yard(s, id)
@@ -432,6 +433,12 @@ const Trader = (() => {
         row.forEach((q, i) => {
           if (i < 6) row[i] = Math.min(q + 12, 240)
         })
+      // Take one snapshot before any dispatcher can move another ship.
+      const demand = new Map()
+      for (const b of s.ships) {
+        const r = b.route
+        if (r?.days === 1) demand.set(b, C.routeRate(s, r.from, r.to, b))
+      }
       for (const b of s.ships) {
         const r = b.route
         if (!r || --r.days > 0) continue
@@ -440,7 +447,7 @@ const Trader = (() => {
           random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) ||
           W.embargo(s, r.to, r.good, b) ||
           L.intercept(s, r)
-        const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty
+        const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty * (demand.get(b) / 100)
         const payout = mishap
           ? 0
           : Math.max(
@@ -570,6 +577,14 @@ const Trader = (() => {
     const mission = !pursuit && !hunt && !boss && mode === 'trade' ? L.encounter(s, to, days) : null
     const deep = !mission && !pursuit && !hunt && !boss && mode === 'trade' && F.deep(s)
     const bait = deep && s.admiralty.lure && s.admiralty.salvage >= 5
+    // Use the same escort strength on the chart and at sea, even if heat fades in transit.
+    const silver = region.convoy === to
+    const watch =
+      mode === 'raid' && !boss && E.mode(s) !== 'relaxed' && (silver || s.heat >= 3)
+        ? E.hard(s) || s.heat >= 7
+          ? 2
+          : 1
+        : 0
     const forced = !!mission || pursuit || bait || hunt || boss || mode === 'raid'
     const risk = forced
       ? 100
@@ -621,7 +636,8 @@ const Trader = (() => {
       damage,
       mode,
       blockade,
-      convoy: region.convoy === to,
+      convoy: silver,
+      ...(watch ? { watch } : {}),
     }
   }
   function arrive(s, trip, title, detail) {
@@ -701,7 +717,9 @@ const Trader = (() => {
                 ? 'The Shrike'
                 : 'Admiral Voss'
               : raid
-                ? 'Merchant escort'
+                ? t.convoy
+                  ? 'Silver convoy'
+                  : 'Merchant escort'
                 : patrol
                   ? 'Crown patrol'
                   : t.level >= 2
@@ -714,7 +732,9 @@ const Trader = (() => {
           ? 88
           : 195
         : raid
-          ? 65
+          ? t.watch
+            ? (t.convoy ? 175 : 85) + 15 * t.watch
+            : 65
           : patrol
             ? 86
             : 48 + 3 * to
@@ -835,6 +855,7 @@ const Trader = (() => {
         ['wages', 'provisions', 'cargo', 'bonus', 'stormRisk'].every(
           (k) => t[k] === undefined || int(t[k])
         ) &&
+        (t.watch === undefined || (t.mode === 'raid' && int(t.watch, 1, 2))) &&
         (t.level === undefined || int(t.level, 0, 6)) &&
         (t.spoiled === undefined ||
           (int(t.spoiled.i, 0, catalogue.length - 1) && int(t.spoiled.n, 1))) &&

@@ -9,7 +9,7 @@ const files = new Set()
 for (const file of ['index.html', 'style.css', 'sea.css', 'expansion.css']) {
   for (const [path] of fs
     .readFileSync(file, 'utf8')
-    .matchAll(/assets\/[\w.-]+\.(?:woff2|webp|mp3|svg)/g))
+    .matchAll(/assets\/[\w.-]+\.(?:woff2|webp|mp3|mp4|svg)/g))
     files.add(path)
 }
 for (const path of files) {
@@ -18,7 +18,7 @@ for (const path of files) {
   assert.ok(start >= 0, 'Missing ' + path)
   assert.equal(page.indexOf(data, start + data.length), -1, 'Repeated ' + path)
 }
-assert.ok(!/data:(image|audio)\/[^,]+;base64,/.test(page), 'Heavy data URL bypasses lazy loading')
+assert.ok(!/data:(image|audio|video)\/[^,]+;base64,/.test(page), 'Heavy data URL bypasses lazy loading')
 console.log('PASS ' + files.size + ' unique assets · ' + Buffer.byteLength(page) + ' bytes')
 
 ;(async () => {

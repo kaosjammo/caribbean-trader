@@ -131,7 +131,13 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
     const kind = contract?.kind
     const n = active(s).length
     const boss = b.trip.boss
-    const extra = contract ? Math.min(2, kind) : boss ? (s.stage === 6 ? 2 : 0) : Math.min(2, n - 1)
+    const extra = contract
+      ? Math.min(2, kind)
+      : boss
+        ? s.stage === 6
+          ? 2
+          : 0
+        : Math.max(b.trip.watch || 0, Math.min(2, n - 1))
     const big = boss || (!!contract && kind >= 3)
     const type =
       b.raid && b.trip.convoy
@@ -167,6 +173,10 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
           kind === 4 ? 'Tender' : 'Cutter'
         )
       )
+    if (b.trip.watch) {
+      b.foes[1] = foe('Iron Wake', 1, 60 + 10 * b.trip.watch, 'Guard')
+      if (b.trip.watch === 2) b.foes[2] = foe('Scourge', 3, 55, 'Cutter')
+    }
     // Hunters only join ordinary encounters. The campaign, raids and bounty
     // fleet compositions remain authored encounters, independent of wealth.
     const rank = b.trip.level || 0
@@ -252,6 +262,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
         : [12, 29, 5][threat]) +
       (!b.trip.kraken ? (b.trip.level || 0) * 3 : 0) +
       (b.trip.mission?.rank || 0) * 3 +
+      (b.trip.watch || 0) * 3 +
       (b.trip.boss ? 6 : 0) +
       (b.trip.hunt ? 3 + 2 * hunt(s).kind : 0) +
       3 * (enemies.length - 1) +

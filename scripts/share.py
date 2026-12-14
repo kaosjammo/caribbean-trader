@@ -27,6 +27,11 @@ Tap goods in the market, then drag the slider or tap + and - to set
 the load. Review the total before you buy or sell. Tap the back arrow
 to retrace your steps, or the cross to return to the harbour.
 You can turn the phone sideways during a voyage.
+Story mode has two short films, the opening and the final blockade.
+Pause, skip or replay them in the picture. To see the opening again
+on an existing save, use Watch introduction in the gear menu.
+Your choices stay available. Reduce motion on your device to stop
+automatic playback and go straight to the result of each crossing.
 
 Choose your difficulty
 ----------------------
@@ -63,6 +68,8 @@ surplus staples. Untick anything you want to keep before selling.
 Deliveries are set aside. Other cargo can be sold in the market.
 Once you have four ships or lay one up, filter Fleet by assignment.
 Trading captains are listed in order of their next arrival.
+On Captain and Cutthroat, spread them across different ports. Ships
+on the same route share demand, even when sailing in opposite directions.
 
 Your growing company
 --------------------
@@ -133,6 +140,9 @@ you escape. Grape weakens an enemy and improves the chance to board.
 Board at 30% hull or less, or 55% while Grape is active. Choose to
 capture or ransom the prize. At 60 ships you get the ransom automatically.
 Auto leaves boarding to you. The Kraken cannot be boarded.
+On Captain and Cutthroat, bring an escort to raid the silver convoy.
+Merchants also call for help at Wanted 3. The yard pays 30% for prize
+hulls on these difficulties. Bought hulls and upgrades still fetch 60%.
 
 Visit the Shipyard for the fast Schooner, sturdy Frigate and large
 East Indiaman. Choose Fleet, then Lay up or sell. Return to the same

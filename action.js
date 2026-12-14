@@ -132,7 +132,7 @@ const Sea = (() => {
    ${enemies.map((v, i) => ship(v, i, enemies, true)).join('')}
    ${allies.map((v, i) => ship(v, i, allies, false)).join('')}
    <div class="signal">${icon('target', 17)} ${status || tip}</div>
-   <canvas aria-hidden="true"></canvas>
+   <canvas class="salvo" aria-hidden="true"></canvas>
    </section>
    <div class="order-strip" aria-live="polite">
    ${tactics(b, note)}
@@ -220,6 +220,7 @@ const Sea = (() => {
     const b = s.battle
     return {
       b,
+      shot: b.shot || 'round',
       victim: F.forecast(s).target.id,
       attacker: b.foes.indexOf(F.forecast(s).attacker),
       mark: b.mark,
@@ -250,13 +251,10 @@ const Sea = (() => {
     playing = false
   }
   function play(prev, order, end) {
-    const canvas = panel.querySelector('canvas')
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const canvas = panel.querySelector('canvas.salvo')
     const c = canvas?.getContext('2d')
-    if (
-      !c ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      ['flee', 'yield'].includes(order)
-    ) {
+    if (!c || motion.matches || ['flee', 'yield'].includes(order)) {
       end()
       return
     }
@@ -268,38 +266,77 @@ const Sea = (() => {
     const pos = (key, id) => {
       const el = panel.querySelector('[data-do="' + key + ' ' + id + '"] .afloat')
       const r = el.getBoundingClientRect()
-      return { x: r.left - rect.left + r.width * 0.5, y: r.top - rect.top + r.height * 0.83, el }
+      return {
+        x: r.left - rect.left + r.width * 0.5,
+        y: r.top - rect.top + r.height * 0.83,
+        beam: r.width,
+        el,
+      }
     }
     const ally = prev.allies.map(([v]) => pos('cover', v.id))
     const enemy = prev.foes.map((hp, i) => (hp ? pos('mark', i) : null))
     const bursts = [],
       shots = [],
-      labels = []
-    function burst(p, t, bright) {
-      for (let i = 0; i < 27; i++) {
-        const angle = Math.random() * Math.PI * 2,
-          v = 30 + Math.random() * 100
+      labels = [],
+      rings = []
+    // A bloom and a widening ring of foam frame the impact point. Spray
+    // falls back towards the water while wind carries the smoke away.
+    function impact(p, t, colour, scale = 1) {
+      rings.push({ p, t, colour, r: Math.min(72, p.beam * 0.48) * scale })
+      for (let i = 0; i < 22; i++) {
+        const angle = Math.random() * Math.PI
+        const speed = (65 + Math.random() * 110) * scale
         bursts.push({
           p,
           t,
-          vx: Math.cos(angle) * v,
-          vy: Math.sin(angle) * v - 50,
-          colour: i < 8 ? '#fff6c4' : i < 15 ? '#ffab31' : bright ? '#534845' : '#c5cfce',
-          size: 3 + Math.random() * 10,
+          vx: Math.cos(angle) * speed,
+          vy: -Math.sin(angle) * speed,
+          colour: i < 8 ? colour : '#d2f6ff',
+          size: 1 + Math.random() * 1.8,
         })
       }
     }
-    function fire(from, to, t) {
-      burst(from, t, false)
-      shots.push({ from, to, t })
-      burst(to, t + 0.24, true)
+    function fire(from, to, t, kind = 'round') {
+      const colour = {
+        surge: '#ffb225',
+        chain: '#91e7ff',
+        grape: '#ff9b7a',
+        round: '#ffd36a',
+        kraken: '#66ffe6',
+      }[kind]
+      const beast = kind === 'kraken'
+      const n = kind === 'grape' ? 5 : kind === 'chain' ? 2 : 1
+      for (let i = 0; i < n; i++)
+        shots.push({ from, to, t, colour, kind, offset: (i - (n - 1) / 2) * 8 })
+      if (!beast) {
+        from.el.animate?.(
+          [
+            { translate: '0 0' },
+            { translate: from.x < to.x ? '-6px 1px' : '6px 1px', offset: 0.18 },
+            { translate: '0 0' },
+          ],
+          { duration: 300, delay: t * 1000 }
+        )
+        for (let i = 0; i < 9; i++)
+          bursts.push({
+            p: from,
+            t,
+            vx: (Math.random() - 0.5) * 65,
+            vy: -20 - Math.random() * 60,
+            colour: '#fff4d4',
+            size: 5 + i,
+            smoke: true,
+          })
+      }
+      impact(to, t + 0.24, colour, kind === 'surge' || beast ? 1.35 : 1)
     }
     if (['press', 'surge'].includes(order)) {
       rumble(0)
-      for (let i = 0; i < ally.length; i++) fire(ally[i], enemy[prev.mark], 0.055 * i)
+      for (let i = 0; i < ally.length; i++)
+        fire(ally[i], enemy[prev.mark], 0.055 * i, order === 'surge' ? 'surge' : prev.shot)
       if (order === 'surge')
         enemy.forEach((p, i) => {
-          if (p && i !== prev.mark) fire(ally[0], p, 0.13)
+          if (p && i !== prev.mark) fire(ally[0], p, 0.13, 'surge')
         })
     }
     const respond = shots.length ? 0.53 : 0.15
@@ -317,17 +354,18 @@ const Sea = (() => {
         })
     })
     const target = prev.allies.findIndex(([v]) => v.id === prev.victim)
+    if (order === 'brace')
+      rings.push({ p: ally[target], t: 0, colour: '#74eafa', r: ally[target].beam * 0.56, shield: true })
+    if (order === 'board') impact(enemy[prev.mark], 0.12, '#f9d773')
     if (prev.b.hp && prev.b.foes[prev.attacker].hp) {
-      if (prev.b.trip.kraken) {
-        burst(enemy[prev.attacker], respond, false)
-        burst(ally[target], respond + 0.24, true)
-      } else fire(enemy[prev.attacker], ally[target], respond)
+      fire(enemy[prev.attacker], ally[target], respond, prev.b.trip.kraken ? 'kraken' : 'round')
       rumble(respond)
     }
     prev.allies.forEach(([v, n], i) => {
       // At landfall, repairs have already been applied to the saved state.
       const remaining = s.battle ? F.hp(s, v) : prev.b.hp ? 0 : n
       const diff = remaining - n
+      if (diff > 0) rings.push({ p: ally[i], t: 0, colour: '#7efec0', r: ally[i].beam * 0.45 })
       if (diff) labels.push({ p: ally[i], t: diff > 0 ? 0 : respond + 0.24, diff, down: !remaining })
     })
     playing = true
@@ -337,24 +375,60 @@ const Sea = (() => {
     function render(now) {
       const time = (now - start) / 1000
       c.clearRect(0, 0, rect.width, rect.height)
-      for (const { from, to, t } of shots) {
+      for (const { from, to, t, kind, colour, offset } of shots) {
         const q = (time - t) / 0.24
         if (q < 0 || q > 1) continue
+        const beast = kind === 'kraken'
         c.beginPath()
-        for (let j = 0; j <= 5; j++) {
-          const f = Math.max(0, q - (5 - j) * 0.025)
-          c.lineTo(from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f - 150 * f * (1 - f))
+        for (let j = 0; j <= 10; j++) {
+          const f = beast ? (q * j) / 10 : Math.max(0, q - (10 - j) * 0.027)
+          const bend = beast ? Math.sin(9 * f) * 24 : offset
+          c.lineTo(
+            from.x + (to.x - from.x) * f + bend,
+            from.y + (to.y - from.y) * f - 150 * f * (1 - f) + offset
+          )
         }
-        c.strokeStyle = '#ffeb9b'
-        c.lineWidth = 3
+        c.lineCap = 'round'
+        c.strokeStyle = colour
+        c.globalAlpha = 0.45
+        c.lineWidth = beast ? 18 : kind === 'surge' ? 12 : 6
+        c.stroke()
+        c.globalAlpha = 1
+        c.lineWidth = beast ? 8 : kind === 'surge' ? 4 : 2
+        c.strokeStyle = beast ? '#23776d' : '#fff9da'
         c.stroke()
       }
-      for (const { p, t, vx, vy, colour, size } of bursts) {
+      for (const { p, t, r, colour, shield } of rings) {
+        const q = (time - t) / 0.58
+        if (q < 0 || q >= 1) continue
+        const radius = r * (shield ? 1 : 0.25 + Math.sqrt(q))
+        const y = p.y - (shield ? r * 0.36 : 0)
+        const glow = c.createRadialGradient(p.x, y, 0, p.x, y, radius)
+        glow.addColorStop(0, shield ? '#90ffff00' : '#fffbd9')
+        glow.addColorStop(shield ? 0.95 : 0.35, colour)
+        glow.addColorStop(1, colour + '00')
+        c.globalAlpha = shield ? 0.39 : Math.max(0, 1 - 2.8 * q)
+        c.fillStyle = glow
+        c.fillRect(p.x - radius, y - radius, radius * 2, radius * 2)
+        c.globalAlpha = 1 - q
+        c.beginPath()
+        c.ellipse(p.x, y, radius, radius * (shield ? 1 : 0.22), 0, 0, Math.PI * 2)
+        c.lineWidth = shield ? 3 : 2
+        c.strokeStyle = shield ? colour : '#e2fcff'
+        c.stroke()
+      }
+      for (const { p, t, vx, vy, colour, size, smoke } of bursts) {
         const age = time - t
         if (age < 0 || age > 0.55) continue
-        c.globalAlpha = 0.85 * (1 - age / 0.55)
+        c.globalAlpha = (smoke ? 0.26 : 1) * (1 - age / 0.55)
         c.beginPath()
-        c.arc(p.x + vx * age, p.y + vy * age + 100 * age * age, size * (1 + age), 0, Math.PI * 2)
+        c.arc(
+          p.x + vx * age,
+          p.y + vy * age + (smoke ? 0 : 290 * age * age),
+          size * (1 + age),
+          0,
+          Math.PI * 2
+        )
         c.fillStyle = colour
         c.fill()
       }
@@ -382,7 +456,8 @@ const Sea = (() => {
         c.strokeText(text, p.x, y)
         c.fillText(text, p.x, y)
       }
-      if (time < (s.battle ? respond + 0.69 : 0.84)) animation = requestAnimationFrame(render)
+      if (!motion.matches && time < (s.battle ? respond + 0.69 : 0.84))
+        animation = requestAnimationFrame(render)
       else {
         playing = false
         end()

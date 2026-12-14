@@ -520,7 +520,7 @@
 }
 
 /* The same brass marker calls out available actions on the island. */
-.signal {
+.guild-signal {
   display: inline-block;
   width: 8px;
   height: 8px;

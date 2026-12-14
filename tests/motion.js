@@ -108,7 +108,9 @@ const { engine, launch } = require('./launch'),
     await p.locator('.theatre.resolving').waitFor()
     await p.waitForTimeout(270)
     assert.ok(
-      await p.locator('.theatre canvas').evaluate((canvas) => canvas.width > 0 && canvas.height > 0)
+      await p
+        .locator('.theatre canvas.salvo')
+        .evaluate((canvas) => canvas.width > 0 && canvas.height > 0)
     )
     await p.locator('.theatre.resolving').waitFor({ state: 'detached' })
     await tap('auto')

@@ -4,7 +4,7 @@ const Guild = (() => {
   const place = () => (s.home?.away ? 7 : s.port)
   const cue = (label, show, desc) =>
     show
-      ? label + '<span class="signal" role="img" aria-label="' + desc + '" title="' + desc + '"></span>'
+      ? label + '<span class="guild-signal" role="img" aria-label="' + desc + '" title="' + desc + '"></span>'
       : label
   function stock(p = place()) {
     if (!s.industry || !G.D.warehouse(s, p)) return 0

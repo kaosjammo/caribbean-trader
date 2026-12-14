@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.3.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.4.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.2 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.3 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -32,6 +32,16 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 - **Classic** starts the original campaign with the expanded trading systems.
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
+
+## At sea · 3.4
+
+Story mode opens with Nella’s departure, the reef and Amara’s discovery. The second film plays when you reach Voss’s blockade. Pause, skip or replay either scene without delaying your choices. **Game menu → Watch introduction** works from an existing save. The films run offline and keep the game’s music. A browser that cannot play the video uses illustrated scenes instead.
+
+Gulls, reflections, lanterns, rain and storm light follow the harbour forecast. On departure the first three ships in your line sail alongside the chart. The weather changes their speed, wake and pitch. **Skip** goes straight to the outcome. The game saves the journey before the animation starts. Your device’s reduced motion setting skips the crossing and leaves films on manual play.
+
+In battle, look for the blue shield when you brace, green rings on repairs and spray where a hit lands. The order strip and hull numbers still give the result if you turn motion off.
+
+On Captain and Cutthroat, the silver convoy brings escorts. Other merchants call for help from Wanted 3. Check the opposing ship count before a raid. The escort strength shown at departure applies even if your Wanted level falls during the crossing.
 
 ## Cargo and fleet controls · 3.3
 
@@ -139,6 +149,7 @@ Try **Tavern → Side jobs** to race the Marlin Line, meet the chartmaker or smu
 
 - Buy sloops, brigs and galleons at the **Shipyard**. Each vessel has its own hull condition and the fleet can grow to 60 ships. Rename vessels, choose pennant colours and fit upgrades. Ships become veterans after ten crossings. Officers gain loyalty bonuses after five voyages together.
 - Choose **Fleet → Trade route** for a spare ship. A captain charges 180 gold and uses a refundable cargo bond. Choose a captain’s speciality and either automatic or fixed cargo. Recall the ship to return the bond and cancel its current run.
+- On Captain and Cutthroat, captains sailing between the same two ports share demand in both directions. A single captain gets the full margin. With two captains, each gets 74% of the usual margin on Captain or 65% on Cutthroat, before the crew split and expenses. Look for **Shared route** before hiring. The dispatcher considers demand when choosing the next destination.
 - Open **Fleet → Your company → Found a company**. Choose your name and permanent home port. Registration costs 600 gold. Collect 5 gold daily for your home port and each additional port with property. The rate rises to 8, 12 and 18 gold per port at three, five and seven ports.
 - Visit **Port business** on each island to buy a warehouse, trading house, plantation, tavern, brothel, seafront villas or dry dock. A local tavern restores morale and a dry dock repairs your convoy when you arrive. The company report tracks income across the islands. Time advances as you sail, work or wait. Closing the game pauses time.
 
@@ -181,7 +192,7 @@ Your flagship and first two escorts form the battle line. Reserves add a quarter
 | Frigate | 64 | 34 | Absorbs eight damage per hit in the battle line |
 | East Indiaman | 280 | 16 | Largest hold, with an extra day per leg as flagship or on its own trade route |
 
-Choose **Fleet → Lay up or sell**. Storage is free. Return to that port and choose **Launch or sell** to bring the ship back. A laid-up ship keeps its fittings and condition. It contributes no cargo space or battle strength and uses no provisions. The shipyard pays 60% of hull and upgrade costs on sale. Recall trading captains first, keep one ship sailing and make sure your cargo fits.
+Choose **Fleet → Lay up or sell**. Storage is free. Return to that port and choose **Launch or sell** to bring the ship back. A laid-up ship keeps its fittings and condition. It contributes no cargo space or battle strength and uses no provisions. The shipyard pays 60% of the purchase price for bought hulls and upgrades. Captured hulls fetch 30% on Captain and Cutthroat, including prizes already in your fleet. Relaxed keeps the original 60% rate. Recall trading captains first, keep one ship sailing and make sure your cargo fits.
 
 Look for **Veteran** after ten crossings, **Prize** on captured vessels and **Kraken-Bane** on ships in the winning line when the Kraken falls.
 
@@ -203,7 +214,7 @@ The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and 
 
 ## Development
 
-The standalone build stores each painting, song and compass in a single inert data block. [scripts/pack.js](scripts/pack.js) derives the image selectors from the stylesheets. The first matching view creates a local blob URL that CSS and canvas can share. The game releases the base64 block at that point. Only the chosen track gets a source when playback starts. All bytes still travel inside the one HTML file.
+The standalone build stores each painting, song, film clip and compass in a single inert data block. [scripts/pack.js](scripts/pack.js) derives the image selectors from the stylesheets. The first matching view creates a local blob URL that CSS and canvas can share. The game releases the base64 block at that point. Only the chosen track gets a source when playback starts. All bytes still travel inside the one HTML file.
 
 [living.js](living.js) runs the optional world simulation, captain progression, crew and treasure charts. [cabin.js](cabin.js) draws their screens. [craft.js](craft.js) handles production and trade concessions. [haven.js](haven.js) and [tables.js](tables.js) handle island and match rules. [guild.js](guild.js), [island.js](island.js), [cove.js](cove.js) and [salon.js](salon.js) draw their screens.
 
@@ -217,12 +228,15 @@ npm test
 npm run build
 npx playwright install chromium firefox webkit
 for browser in chromium firefox webkit; do
-  for suite in portable adventure guided browser motion island gestures mobile living polish; do
+  for suite in portable adventure guided browser motion island gestures mobile living polish atmosphere cinema; do
     BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
   done
 done
+node tests/balance.js
 node tests/timing.js "dist/Caribbean Trader.html"
 ```
+
+The cinema test checks actual H.264 playback and a simulated decoder failure. On Linux, WebKit needs GStreamer’s MP4 demultiplexer and H.264 decoder for the playback check.
 
 The timing script accepts multiple standalone HTML paths and alternates between them. It reports local Chromium medians over five fresh contexts at 390 × 844. The slider check times handler work for 240 synthetic input events. Firefox uses touch input and viewport resizing because Playwright does not support its mobile layout flag.
 
@@ -235,5 +249,18 @@ Run `node tests/curve.js` to replay the day 60 trading check. Each run chooses o
 | Cutthroat | 3,786–4,130 | 72 |
 
 These figures exclude the ships’ resale value. The test also runs Cautious crossings when invoked from the command line. The unit suite checks the 70,000 gold threshold and uses Relaxed as a control.
+
+### Balance checks · 3.4
+
+Run `node tests/balance.js` to compare 64 fixed seeds per difficulty. Pass an optional previous engine module path to run the same scenarios against that release. These are scripted strategies. They measure repeatable outcomes and do not predict player win rates.
+
+| Scenario | Relaxed | Captain | Cutthroat |
+| --- | ---: | ---: | ---: |
+| Direct trading, median gold on day 60 | 115,343 | 4,964 | 3,825.5 |
+| Median fleet on day 100, one route, 3.3 → 3.4 | 60 → 60 | 60 → 12.5 | 60 → 10 |
+| Day-one silver prizes in 64 solo raids, 3.3 → 3.4 | 64 → 64 | 64 → 15 | 64 → 0 |
+| Silver prizes in 64 raids with a brig escort, 3.4 | 64 | 64 | 64 |
+
+The trading test uses the same strategy as `tests/curve.js`. The automation test trades rum to Havana, returns home, works dock shifts and reinvests in fast captains on the Cartagena route. The raid test clears escorts before boarding and sells the prize. The escort comparison supplies the purchase cost of the extra ship to isolate its effect. Each median averages the two middle runs.
 
 The simulations include full campaigns from the original sloop and a separate 365-day, 60-ship scenario. Playwright opens local files with networking disabled. It exercises trades, guidance, music, quests, save transfers, combat, fleet orders and multiple viewport sizes. The touch suite also checks rotation, button visibility and narrow screens in emulated mobile browsers. Screenshots go to `test-results/`.

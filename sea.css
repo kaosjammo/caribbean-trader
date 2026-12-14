@@ -349,6 +349,8 @@
 }
 .signal {
   position: absolute;
+  max-width: 97%;
+  text-align: center;
   left: 50%;
   translate: -50%;
   top: 10px;
@@ -361,7 +363,7 @@
   padding: 6px 15px;
   font-size: 15px;
   border-radius: 18px;
-  white-space: nowrap;
+  white-space: normal;
   pointer-events: none;
   z-index: 4;
 }
@@ -988,5 +990,542 @@
 @media (prefers-reduced-motion: reduce) {
   .prize-scene * {
     animation: none !important;
+  }
+}
+
+/* Light and weather sit beneath the harbour signs and tactical pieces. */
+.sea-air,
+[data-sky]::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-sky]::after {
+  content: '';
+  z-index: -2;
+  background: linear-gradient(115deg, #ffe19c38, transparent 48%);
+}
+[data-sky='1']::after {
+  background: linear-gradient(115deg, #f9de8e33, transparent 38%, #fff8cf24, transparent 60%);
+}
+[data-sky='2']::after {
+  background: linear-gradient(#34475a66, transparent 74%);
+}
+[data-sky='3']::after {
+  background: linear-gradient(#162739ba, #30526775 45%, #19283544);
+}
+[data-sky='4']::after {
+  background: linear-gradient(#10162be6, #16365091 47%, #101e345e);
+}
+.sea-air,
+.ocean .sea-air {
+  z-index: -1;
+}
+.landfall,
+.underway {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+.port-seal {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(#1a4152, #061b26);
+  color: #ffe1a0;
+  border: 2px solid currentColor;
+  box-shadow:
+    0 0 0 2px #623920,
+    0 3px 9px #09162199,
+    inset 0 0 0 2px #a67c39;
+  transform: rotate(8deg);
+}
+.making-port .port-seal {
+  animation: port-stamp 0.78s ease-out;
+}
+@keyframes port-stamp {
+  0%,
+  45% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-12deg);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(0.93) rotate(8deg);
+  }
+}
+.landfall h3 {
+  position: relative;
+  color: #fff0c8;
+  text-shadow:
+    0 2px 5px #001423,
+    0 0 8px #02151f;
+}
+.landfall.making-port::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, #06172a 20%, #23475b 42%, transparent 68%);
+  transform: translateX(-100%);
+  animation: landfall 0.88s ease-out;
+}
+@keyframes landfall {
+  from {
+    transform: translateX(0);
+  }
+}
+.making-port h3 {
+  animation: ashore 0.75s ease-out;
+}
+@keyframes ashore {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+}
+.frame.passage {
+  width: min(820px, 100vw);
+  background: #061c2d;
+}
+.frame.passage .body {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  background: var(--rail);
+}
+.frame.passage .map {
+  margin: 10px;
+  aspect-ratio: 1.4;
+  min-width: 0;
+}
+.passage .token {
+  width: 34px;
+  height: 34px;
+  color: #ffdc8d;
+}
+.frame.passage .controls button {
+  flex: none;
+  width: auto;
+  min-width: 76px;
+}
+.passage .controls span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.underway {
+  background: url(assets/sundown.webp) center/100% 100%;
+  container-type: size;
+  height: clamp(135px, 43dvh, 370px);
+}
+.underway {
+  --run: 25%;
+  --pitch: 2deg;
+  --heave: 1.4cqh;
+  --period: 1.55s;
+  --trail: 140%;
+}
+.underway[data-sky='1'] {
+  --run: 45%;
+  --period: 1.24s;
+  --trail: 195%;
+}
+.underway[data-sky='2'] {
+  --run: -12%;
+  --pitch: 4deg;
+  --heave: 2.6cqh;
+  --period: 1.08s;
+  --trail: 96%;
+}
+.underway[data-sky='3'] {
+  --run: 8%;
+  --pitch: 5deg;
+  --heave: 3.6cqh;
+  --period: 1s;
+}
+.underway[data-sky='4'] {
+  --run: 0%;
+  --pitch: 8deg;
+  --heave: 5.1cqh;
+  --period: 0.94s;
+}
+.underway:is([data-sky='3'], [data-sky='4']) .sea-air {
+  z-index: 2;
+}
+.underway:is([data-sky='3'], [data-sky='4']) .sail-art {
+  filter: brightness(0.78) saturate(0.78);
+}
+.outbound .afloat {
+  animation: ride-swell var(--period) linear var(--delay) infinite;
+}
+@keyframes ride-swell {
+  0%,
+  100% {
+    transform: translateY(0) rotate(calc(-1 * var(--pitch)));
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: translateY(calc(-1 * var(--heave))) rotate(0);
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: translateY(0) rotate(var(--pitch));
+    animation-timing-function: ease-out;
+  }
+  75% {
+    transform: translateY(var(--heave)) rotate(0);
+    animation-timing-function: ease-in;
+  }
+}
+.outbound {
+  --delay: 0s;
+  --beam: min(48cqw, 72cqh);
+  position: absolute;
+  left: 39%;
+  bottom: 10%;
+  width: var(--beam);
+  animation: cast-off 1.45s cubic-bezier(0.23, 0.48, 0.55, 0.95) both;
+}
+.outbound:before {
+  content: '';
+  position: absolute;
+  bottom: -4%;
+  right: 50%;
+  width: var(--trail);
+  height: 10%;
+  transform: skewY(-3deg);
+  background: repeating-radial-gradient(
+    ellipse 30% 8% at right,
+    #d8fffcaa 0,
+    transparent 52%,
+    #c0f1f380 83%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #fff 80%);
+}
+.outbound.ship-1 {
+  left: 18%;
+  bottom: 33%;
+  --beam: min(26cqw, 40cqh);
+  --delay: -0.34s;
+}
+.outbound.ship-2 {
+  left: 6%;
+  bottom: 50%;
+  --beam: min(16cqw, 24cqh);
+  --delay: -0.66s;
+}
+@keyframes cast-off {
+  from {
+    transform: translateX(-70%);
+  }
+  to {
+    transform: translateX(var(--run));
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .frame.passage .body {
+    grid-template-columns: 1fr;
+    align-content: center;
+    row-gap: 6px;
+  }
+  .underway {
+    height: min(44dvh, 90vw);
+  }
+  .frame.passage .map {
+    width: min(89vw, 48dvh);
+    aspect-ratio: 1.65;
+    justify-self: center;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .frame.passage .map {
+    width: min(32vw, 55dvh);
+    justify-self: center;
+  }
+  .underway {
+    height: 44dvh;
+  }
+}
+
+/* The Free Sea · miniature theatre inside the chapter illustration. */
+.story-reel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #04121c;
+  container-type: inline-size;
+}
+.story-reel.showing > .story-art {
+  visibility: hidden;
+}
+.projection,
+.projection > div,
+.secret-chart svg,
+.projection:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.projection {
+  overflow: hidden;
+  pointer-events: none;
+}
+.showing .projection:after {
+  content: '';
+  box-shadow:
+    inset 0 -32px 32px -12px #02121edb,
+    inset 0 2px 25px #03182977;
+}
+.story-reel .night-watch {
+  background-position: 100% 33.333%;
+  background-size: 200% 400%;
+  border: none;
+}
+.firelight,
+.signal-beam {
+  position: absolute;
+  left: 61.5%;
+  top: 14%;
+}
+.firelight {
+  translate: -50% -50%;
+  border-radius: 50%;
+  width: 20%;
+  aspect-ratio: 1;
+  background: radial-gradient(#fff 1%, #ffde73 6%, #ff8a1c88 17%, #ff860000 67%);
+  animation: lantern 1.6s ease-in-out infinite alternate;
+}
+@keyframes lantern {
+  to {
+    scale: 0.68;
+    opacity: 0.65;
+  }
+}
+.firelight.reply {
+  left: 16%;
+  top: 69%;
+  width: 11%;
+  animation: answer 4.1s ease-out both;
+}
+@keyframes answer {
+  0%,
+  30% {
+    opacity: 0;
+    scale: 0.05;
+  }
+  50%,
+  90% {
+    opacity: 1;
+  }
+}
+.signal-beam {
+  width: 78%;
+  height: 32%;
+  background: linear-gradient(90deg, #ffe6a445, #ffdfa696);
+  clip-path: polygon(0 0, 100% 47%, 100% 52%, 0 100%);
+  translate: -100% -50%;
+  transform-origin: 100% 50%;
+  animation: soundings 4.1s ease-in-out both;
+}
+@keyframes soundings {
+  0% {
+    transform: rotate(-24deg);
+    opacity: 0.25;
+  }
+  60% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: rotate(4deg);
+    opacity: 0.1;
+  }
+}
+.open-water::before {
+  content: '';
+  position: absolute;
+  inset: 32% 0 0;
+  opacity: 0.35;
+  background: repeating-radial-gradient(
+    ellipse 52px 2px at 30% 50%,
+    #e6faff66,
+    transparent 24%,
+    transparent 48%,
+    #ffdc963b 52%,
+    transparent 65%
+  );
+  background-size: 310px 20px;
+  animation: drift 11s linear infinite;
+}
+.open-water {
+  background: url(assets/sundown.webp) center/100% 100%;
+  overflow: hidden;
+}
+[data-shot='blockade'] .open-water {
+  background-image: linear-gradient(#1d172b99, #05304b33), url(assets/sundown.webp);
+}
+.film-ship {
+  position: absolute;
+  width: 30%;
+  bottom: 24%;
+  left: 34%;
+  filter: drop-shadow(0 4px 4px #020b13aa);
+  animation: sailing 4.1s linear both;
+}
+.film-ship .afloat {
+  width: 100%;
+}
+[data-shot='blockade'] .film-ship {
+  left: 35%;
+  scale: -1 1;
+}
+.film-ship.vessel-1 {
+  width: 19%;
+  left: 67%;
+  bottom: 35%;
+}
+.film-ship.vessel-2 {
+  width: 15%;
+  left: 16%;
+  bottom: 41%;
+}
+@keyframes sailing {
+  from {
+    transform: translateX(-58%);
+  }
+  to {
+    transform: translateX(64%);
+  }
+}
+.secret-chart {
+  background:
+    radial-gradient(#ffdf8a33, #32150788),
+    url(assets/chart.webp) center/100% 100%;
+  background-blend-mode: multiply;
+}
+.secret-chart path,
+.reef-mark {
+  fill: none;
+  stroke: #471b15;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+.secret-chart .old-ink {
+  stroke-dasharray: 6 9;
+  stroke-width: 3;
+}
+.secret-chart .new-ink {
+  stroke: #912215;
+  stroke-dasharray: 1;
+  animation: run-ink 3.2s ease-in-out both;
+}
+@keyframes run-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.reef-mark {
+  animation: answer 4s both;
+  transform-origin: 350px 149px;
+}
+.story-reel .subtitles {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff1ce;
+  background: linear-gradient(transparent, #011724e6 48%);
+  text-shadow: 0 1px 3px #000;
+  padding: 20px 10px 10px;
+  font:
+    600 clamp(15px, 3.6cqw, 19px)/1.08 Source,
+    sans-serif;
+  pointer-events: none;
+}
+.story-reel:not(.showing) :is(.film-progress, .subtitles) {
+  display: none;
+}
+.story-reel .film-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: #f0c467;
+  transform-origin: left;
+}
+.body .story-reel button {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 6px 12px;
+  min-height: 42px;
+  background: #051826d9;
+  color: #fff0c7;
+  border: 1px solid #dfba77;
+  border-radius: 5px;
+  font-size: 15px;
+}
+.body .story-reel .film-skip {
+  left: 7px;
+  right: auto;
+}
+.body .story-reel [hidden] {
+  display: none;
+}
+.film-paused * {
+  animation-play-state: paused !important;
+}
+
+.story-reel video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.story-reel video.running {
+  opacity: 1;
+}
+.storyframe .story-reel > .story-art {
+  aspect-ratio: 16/9;
+  background-size: auto 404%;
+}
+.story-reel:has(video) .projection > div {
+  visibility: hidden;
+}
+
+.frame.picture-house {
+  width: min(94vw, 1000px, calc(150dvh - 110px));
+}
+.frame.picture-house .body {
+  padding: 0;
+  background: #04121c;
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .storyframe .body p {
+    margin-block: 6px;
+  }
+  .storyframe .story-head {
+    margin-top: 5px;
+  }
+  .storyframe .decisions button {
+    padding-block: 8px;
   }
 }

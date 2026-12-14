@@ -80,13 +80,17 @@ function chime(type) {
   try {
     ctx ??= new AudioContext()
     const notes =
-      type === 'trade'
-        ? [790, 1150]
-        : type === 'sail'
-          ? [293, 440, 587]
-          : type === 'turn'
-            ? [100, 75]
-            : [440]
+      type === 'victory'
+        ? [330, 415, 494, 659]
+        : type === 'shore'
+          ? [587, 440, 293]
+          : type === 'trade'
+            ? [790, 1150]
+            : type === 'sail'
+              ? [293, 440, 587]
+              : type === 'turn'
+                ? [100, 75]
+                : [440]
     notes.forEach((hz, i) => {
       const tone = ctx.createOscillator(),
         gain = ctx.createGain(),
@@ -206,7 +210,7 @@ function frame(title, body, cls = '', back = '', foot = '') {
   const badge = pageArt[screen]
   return `<div class="frame ${cls}" data-view="${screen}"><div class="title">
   ${parent && !tutorial.step() && cls !== 'passage' ? tool(parent, 'Back', 'arrow-left') : badge == null ? '' : art(badge)}<h2 id="panel-title">${title}</h2>
-  ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || s.club?.game || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${s.home?.away || s.club?.game ? '' : Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
+  ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || s.club?.game || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${s.home?.away || s.club?.game || cls === 'passage' ? '' : Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
 }
 function market() {
   const held = s.cargo[item]
@@ -345,7 +349,7 @@ function crew() {
   )
 }
 function mooring() {
-  const { v, stored, price, reason } = G.yard(s, selected)
+  const { v, stored, price, rate, reason } = G.yard(s, selected)
   return frame(
     'Manage ship',
     `<div class="wanted">${Sea.sprite(v.type)}<div><h3>${v.name}</h3>${hulls[v.type].name} · ${F.hp(s, v)}% hull<br>${stored ? 'Laid up in ' + port(v.laidUp) : port(s.port)}</div></div>
@@ -353,7 +357,7 @@ function mooring() {
     ${v === s.ships[0] && !reason ? '<p>' + G.convoy(s)[1].name + ' will become your flagship.</p>' : ''}
     <p>Ships laid up here keep their fittings. They use no provisions and carry no cargo. Return to this port to launch them for free.</p>
     <div class="actions">${button((stored ? 'launch ' : 'layup ') + v.id, stored ? 'Launch ship' : 'Lay up ship', 'gold', !!reason)}</div>
-    <h3>Sell ship</h3><p>The yard pays 60% of the hull, fittings and cannon costs. A sale is permanent.</p>
+    <h3>Sell ship</h3><p>The yard pays ${rate}% of the ${v.prize ? 'prize ' : ''}hull price and 60% of fitting and cannon costs. A sale is permanent.</p>
     <div class="actions">${button('sellship ' + v.id, 'Sell ship · ' + money(price), '', !!reason)}${button('fleet', 'Keep ship')}</div>`,
     '',
     'fleet'
@@ -405,7 +409,7 @@ function fleet() {
           b.krakenBane ? 'Kraken-Bane' : '',
         ].filter(Boolean)
         return `<div class="person ship-entry">${Sea.sprite(b.type)}<div><h3>${Adventure.pennant(b)} ${b.name}</h3>${honours.length ? '<small class="honours">' + icon('trophy', 15) + ' ' + honours.join(' · ') + '</small>' : ''}${h.name} · ${W.capacity(b)} cargo${stored ? ' · Laid up in ' + port(b.laidUp) : r ? '' : i === 0 ? ' · Flagship' : F.line(s).includes(b) ? ' · Escort' : ' · Reserve'}<br>${F.strength(b)} power · ${F.cannons[b.cannons || 0][0]}<div class="hull ship-health">${bar(F.hp(s, b), F.hp(s, b) < 35)} ${F.hp(s, b)}% hull</div>
-      ${r ? `Capt. ${r.captain} · ${port(r.from)} → ${port(r.to)}<br>${r.qty} ${good(r.good)} · ${plural(r.days, 'day')} left · ${money(r.profit)} earned` : ''}</div>
+      ${r ? `Capt. ${r.captain} · ${port(r.from)} → ${port(r.to)}<br>${r.qty} ${good(r.good)} · ${plural(r.days, 'day')} left · ${money(r.profit)} earned${traffic(r.from, r.to, b)}` : ''}</div>
       <div class="stack">${stored ? '' : button('outfit ' + b.id, 'Refit & rename', 'link')}${r ? button('recall ' + b.id, 'Recall') : stored ? (b.laidUp === s.port ? '' : button('dest ' + b.laidUp, 'Plot course')) : i ? button('route ' + b.id, 'Trade route') + button('lead ' + b.id, 'Make flagship', 'link') + (!F.line(s).includes(b) ? button('escort ' + b.id, 'Make escort') : '') : button('yard', 'Shipyard')}${!r ? button('mooring ' + b.id, stored ? 'Launch or sell' : 'Lay up or sell', 'link') : ''}</div></div>`
       })
       .join('')}
@@ -416,15 +420,19 @@ function fleet() {
     large ? orders : ''
   )
 }
+function traffic(from, to, ship) {
+  const rate = C.routeRate(s, from, to, ship)
+  return rate < 100 ? `<small>Shared route · ${rate}% of margin</small>` : ''
+}
 function route() {
   const b = s.ships.find((b) => b.id === selected),
     bond = G.bond(b)
   return frame(
     'Trade route',
     `<div class="summary">${b.name} · ${port(s.port)} ${gold()}</div>
-    ${Adventure.orders()}${C.active(s, 'routes') && Adventure.order < 0 ? '<p>Isaac picks a new destination after the first delivery. Choose fixed cargo to keep this route.</p>' : ''}<p>Hire a captain for 180 gold and set aside a refundable ${money(bond)} for cargo. Your share is ${(Adventure.style === 2 ? 75 : 65) + (G.L.lvl(s, 0) >= 2 ? 5 : 0) + (W.gear(b, 5) ? 8 : 0) + (s.world.service[2] >= 5 ? 5 : 0)}% of the margin less 5 gold. Pirates or embargoes can wipe out a run’s profits.</p>
+    ${Adventure.orders()}${C.active(s, 'routes') && Adventure.order < 0 ? '<p>Isaac picks a new destination after the first delivery. Choose fixed cargo to keep this route.</p>' : ''}<p>Hire a captain for 180 gold and set aside a refundable ${money(bond)} for cargo. Your share is ${(Adventure.style === 2 ? 75 : 65) + (G.L.lvl(s, 0) >= 2 ? 5 : 0) + (W.gear(b, 5) ? 8 : 0) + (s.world.service[2] >= 5 ? 5 : 0)}% of the margin less 5 gold. Pirates or embargoes can wipe out a run’s profits.${E.rules(s).depth ? ' Ships between the same two ports share demand. The margin falls in both directions.' : ''}</p>
     ${G.free(s) < W.capacity(b) ? '<p class="danger">Sell cargo to free ' + (W.capacity(b) - G.free(s)) + ' more spaces first.</p>' : ''}
-    ${ports.map((p, i) => (i === s.port ? '' : row(`<b>${p[0]}</b> · ${good(Adventure.order < 0 ? G.best(s, s.port, i).i : Adventure.order)} · ${plural(G.routeDays(b, s.port, i, Adventure.style), 'day')} each way`, button('assign ' + i, 'Hire · ' + money(bond + 180), '', s.gold < bond + 180 || G.free(s) < W.capacity(b))))).join('')}
+    ${ports.map((p, i) => (i === s.port ? '' : row(`<b>${p[0]}</b> · ${good(Adventure.order < 0 ? G.best(s, s.port, i).i : Adventure.order)} · ${plural(G.routeDays(b, s.port, i, Adventure.style), 'day')} each way${traffic(s.port, i, b)}`, button('assign ' + i, 'Hire · ' + money(bond + 180), '', s.gold < bond + 180 || G.free(s) < W.capacity(b))))).join('')}
     <p>Recall returns your bond and cancels the current run.</p>`,
     '',
     'fleet'
@@ -513,7 +521,7 @@ function chart() {
       ${row('Wages · ' + money(t.wages), duty + '% customs on arrival')}
       ${t.level >= 2 ? '<strong>Hunter squadron possible</strong>' : ''}
       ${t.stormRisk ? '<strong>Storm · ' + t.stormRisk + '% chance of lost cargo</strong>' : ''}
-      ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.convoy && mode === 'raid' ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
+      ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.watch ? '<strong>' + (t.convoy ? 'Silver convoy · +220 gold' : 'Wanted · Merchant escort') + ' · ' + (1 + Math.max(t.watch, Math.min(2, F.line(s).length - 1))) + ' ships</strong>' : t.convoy && mode === 'raid' && !t.boss ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
       ${s.seas?.unrest ? button('bonds', 'Settle mutiny', 'gold') : ''}
       <p>${t.mission ? '' : t.pursuit ? 'Lost deed · board the lead ship to recover ' + s.club.lost.ship.name + '.' : t.bait ? 'Kraken hunt · uses 5 salvage.' : t.deep ? 'Includes a 2% chance of the Kraken. Choose Cautious to avoid it.' : t.hunt ? 'Bounty · ' + F.hunt(s).name + ' awaits. Reward ' + money(F.hunt(s).price) + '.' : t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
       <div class="chart-tools">${G.H.available(s) ? button('passage', 'Stronghold', 'gold') : ''}${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day' + (E.wages(s) ? ' · ' + money(E.wages(s)) : ''))}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
@@ -527,7 +535,7 @@ function arrival() {
   const { title, detail, trip: t } = s.report
   return frame(
     title,
-    `<div class="landfall ${ports[s.port][7]}"><h3>${port(s.port)} · Day ${s.day}</h3></div>
+    `<div class="landfall ${ports[s.port][7]}"><span class="port-seal" aria-hidden="true">${icon(title === 'Victory' ? 'trophy' : 'anchor', 26)}</span><h3>${port(s.port)} · Day ${s.day}</h3></div>
     <p>${detail}</p>
     ${s.seas?.unrest ? button('bonds', 'Settle mutiny', 'gold') : t.mission ? button({ siege: 'colours', commission: 'colours', rival: 'nemeses' }[t.mission.kind] || 'treasure', 'Review ' + G.L.enemy(t.mission)) : !s.seas && s.stats.voyages === 3 ? Cabin.entry() : s.seas?.war?.blocked === s.port ? button('colours', 'Siege · deliver relief') : ''}
     ${Ledger.holdLink()}
@@ -572,6 +580,7 @@ function settings() {
     `<h3>${s.ships[0].name} · Day ${s.day}</h3><p>${saved ? 'Progress saves automatically in this browser.' : 'Local saves are unavailable.'} Export a copy before moving the game or clearing browser data.</p>
     <div class="actions">${button('export', icon('download') + ' Export save')}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}${document.fullscreenEnabled ? button('fullscreen', document.fullscreenElement ? 'Exit full screen' : 'Full screen') : ''}</div>
     ${row('Difficulty', button('difficulty', E.modes[E.mode(s)].name + ' · Change'))}
+    ${button('prologue', icon('sailboat') + ' Watch introduction')}
     <h3>Audio</h3>
     <small>The Sea Wren · Harbour theme &nbsp; / &nbsp; Black Reef · Battle theme</small>
     <div class="audio-controls">
@@ -639,6 +648,8 @@ function draw(next = '', message = '') {
   Cove.unmount()
   Salon.unmount()
   Sea.cancel()
+  Atmosphere.clear()
+  Cinema.clear()
   const old = screen
   const choosingOrder = panel.querySelector('[data-view=route] details')?.open
   const focus = focusedCommand || document.activeElement?.dataset.do
@@ -709,6 +720,19 @@ function draw(next = '', message = '') {
   }
   tutorial.show()
   window.Portable?.paint()
+  if (screen === 'prologue') Cinema.mount(old !== 'prologue')
+  if (screen === 'tale') Cinema.mount(old !== 'tale' && s.world.decisions[s.stage] === undefined)
+  if (!screen) Atmosphere.mount(game.querySelector('.scene'), G.forecast(s, s.port))
+  if (screen === 'battle') Atmosphere.mount(panel.querySelector('.ocean'), s.battle.trip.w)
+  if (screen === 'arrival') {
+    const shore = panel.querySelector('.landfall')
+    Atmosphere.mount(shore, s.report.trip.w)
+    if (old !== 'arrival') {
+      shore.classList.add('making-port')
+      if (old === 'battle' || old === 'chart' || old === 'incident')
+        chime(s.report.title === 'Victory' ? 'victory' : 'shore')
+    }
+  }
   note(tutorial.step() ? '' : message)
 }
 function bulletin() {
@@ -724,13 +748,22 @@ function passage(from, next) {
     b = ports[trip.to]
   const map = panel.querySelector('.map')
   map.querySelectorAll('button').forEach((el) => el.remove())
-  const route = map.outerHTML
+  const fleet = F.line(s)
+    .map(
+      (v, i) =>
+        `<div class="outbound ship-${i}"><span class="afloat"><i class="foam"></i>${Sea.sprite(v.type)}</span></div>`
+    )
+    .reverse()
+    .join('')
   panel.innerHTML = frame(
     'Bound for ' + b[0],
-    route +
-      `<div class="summary">${weather[trip.w][0]} · ${plural(trip.days, 'day')} at sea ${button('skip', 'Skip')}</div>`,
-    'passage'
+    `<div class="underway" aria-hidden="true">${fleet}</div>${map.outerHTML}`,
+    'passage',
+    '',
+    `<span>${icon(weather[trip.w][1])} ${weather[trip.w][0]} · ${plural(trip.days, 'day')} at sea</span>${button('skip', 'Skip')}`
   )
+  window.Portable?.paint()
+  Atmosphere.mount(panel.querySelector('.underway'), trip.w)
   const token = document.createElement('span')
   token.className = 'token'
   token.innerHTML = icon('sailboat', 28)
@@ -739,9 +772,13 @@ function passage(from, next) {
     [a, b].map((p) => ({ left: p[2] + '%', top: p[3] + '%' })),
     { duration: 1350, easing: 'ease-in-out', fill: 'both' }
   )
-  const timeout = setTimeout(() => crossing(), 1450)
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const skip = () => crossing?.()
+  motion.addEventListener('change', skip)
+  const timeout = setTimeout(skip, 1450)
   crossing = () => {
     clearTimeout(timeout)
+    motion.removeEventListener('change', skip)
     crossing = null
     draw(next)
   }

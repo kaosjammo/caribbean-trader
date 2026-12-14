@@ -208,7 +208,7 @@ const Adventure = (() => {
       .join('')
     return frame(
       'The Free Sea',
-      `${illustration(s.stage)}<div class="story-head"><small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3></div>
+      `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head"><small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3></div>
     <p>${text}</p>${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>')}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>')}</div>` : `<div class="inset">${choice ? rb : ra}</div>${actions(s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
     ${history ? '<details><summary>Your decisions</summary>' + history + '</details>' : ''}`,
       'storyframe'
@@ -712,6 +712,8 @@ const Adventure = (() => {
     incident,
     jobs,
     outfit,
+    prologue: () =>
+      frame('The Free Sea', Cinema.chapter(0, illustration(0)), 'storyframe picture-house', 'settings'),
     songbook: () => frame('The musicians', songs(), '', 'tavern'),
   }
   function open(view, i) {
