@@ -533,6 +533,8 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     log(s, note)
     return note
   }
+  const deserter = (s) =>
+    s.staff.slice().sort((a, b) => s.seas.bonds[a].trust - s.seas.bonds[b].trust)[0]
   function settle(s, choice) {
     const x = s.seas
     if (noAction(s) || !x.unrest || !['pay', 'stand', 'talk'].includes(choice)) return false
@@ -542,7 +544,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     } else if (choice === 'talk') {
       if (lvl(s, 2) < 2) return false
     } else {
-      const i = s.staff.slice().sort((a, b) => x.bonds[a].trust - x.bonds[b].trust)[0]
+      const i = deserter(s)
       if (i !== undefined) {
         s.staff = s.staff.filter((j) => j !== i)
         log(s, officers[i][0] + ' deserted. Rehire at the docks.')
@@ -786,6 +788,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     gift,
     mediate,
     date,
+    deserter,
     settle,
     land,
   }

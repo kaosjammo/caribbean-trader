@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.2.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.3.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.1 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.2 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -32,6 +32,14 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 - **Classic** starts the original campaign with the expanded trading systems.
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
+
+## Cargo and fleet controls · 3.3
+
+On **Set sail**, check the encounter risk and delivery deadlines before departing. Expand the profit estimate for the expected sale of profitable surplus staples, less customs, purchase costs, wages and missing provisions. The estimate uses the same port intelligence as the trade planner. Battle losses, changing conditions and quest rewards can affect the outcome.
+
+Open **Cargo hold** from the market or arrival report. Review the lots, untick any you want to keep and tap **Sell**. The sale and the purser both leave goods for story deliveries, contracts, races, siege relief and rival favours. Refined goods, exotic cargo and goods with no recorded cost remain available for manual sale. You can still trade any permitted quantity directly at the market.
+
+**Fleet** gains filters once you own four ships or lay one up. Trading ships appear in order of their next arrival. In **Treasure charts**, the compass points from your most recently searched square, marked with a flag. Search any adjoining gold square to uncover more of the painting.
 
 ## The Living Caribbean · 3.2
 
@@ -209,7 +217,7 @@ npm test
 npm run build
 npx playwright install chromium firefox webkit
 for browser in chromium firefox webkit; do
-  for suite in portable adventure guided browser motion island gestures mobile living; do
+  for suite in portable adventure guided browser motion island gestures mobile living polish; do
     BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
   done
 done

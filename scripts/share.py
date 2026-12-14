@@ -54,6 +54,16 @@ You keep your progress when you leave the tutorial. To try it again
 without affecting an existing voyage, open the gear menu and choose
 Practise your first voyage.
 
+Cargo hold and fleet
+--------------------
+On Set sail, open Voyage profit to check your likely earnings after
+costs. Check for late deliveries and watch the encounter risk.
+Open Cargo hold on arrival or in the market to review profitable
+surplus staples. Untick anything you want to keep before selling.
+Deliveries are set aside. Other cargo can be sold in the market.
+Once you have four ships or lay one up, filter Fleet by assignment.
+Trading captains are listed in order of their next arrival.
+
 Your growing company
 --------------------
 Open Fleet, then Your company. Register your name and home port for

@@ -1,6 +1,6 @@
 // A specialist is paid once. Each duty can be suspended independently.
 // Automatic sales of personal cargo require a second, explicit instruction.
-function createCompany({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
+function createCompany({ living, W, E, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
   const staff = [
     [
       'stores',
@@ -159,16 +159,73 @@ function createCompany({ W, E, F, ports, goods, log, quote, trade, total, routeD
       }
     }
   }
-  function reserved(s, i) {
-    let keep = s.job?.i === i && s.job.end >= s.day ? s.job.qty : 0
-    if (s.world.job?.kind === 'race' && s.world.job.i === i) keep += 3
+  function commitments(s, i) {
+    const jobs = []
+    if (s.job?.i === i && s.job.end >= s.day) jobs.push(['Freight', s.job.qty, s.job.to, s.job.end])
+    const race = s.world.job
+    if (race?.kind === 'race' && race.i === i && race.end >= s.day)
+      jobs.push(['Race', 3, race.to, race.end])
     if (s.world.mode !== 'free') {
-      if (s.stage === 0 && i === 2) keep += 4
-      if (s.stage === 3 && i === 1) keep += 16
+      if (s.stage === 0 && i === 2) jobs.push(['Story', 4, 1])
+      if (s.stage === 3 && i === 1) jobs.push(['Story', 16, 4])
     }
-    const siege = s.seas?.war
-    if (siege && ports[siege.blocked][5] === i) keep += (2 - siege.aid) * 6
-    return keep
+    const w = s.seas?.war
+    if (w && w.end >= s.day && w.aid < 2 && ports[w.blocked][5] === i)
+      jobs.push(['Relief', (2 - w.aid) * 6, w.blocked, w.end])
+    s.seas?.rivals.forEach((r, j) => {
+      if (r.status !== 'pact') return
+      const L = living(),
+        [good, to] = L.requests[j]
+      if (good === i) jobs.push([L.names[j], L.lvl(s, 0) >= 2 ? 3 : 6, to])
+    })
+    return jobs
+  }
+  const requested = (jobs) => jobs.reduce((n, [, qty]) => n + qty, 0)
+  const reserved = (s, i) => requested(commitments(s, i))
+  // Preserve the same rounded cost basis as remove(). Unpriced loot and artisan
+  // cargo are left for the captain to sell individually.
+  function manifest(s, t = null, excluded = []) {
+    const lines = []
+    let value = 0,
+      cost = 0,
+      count = 0,
+      fees = 0,
+      kept = 0,
+      blocked = 0
+    for (const [i, held] of s.cargo.entries()) {
+      if (!held) continue
+      const jobs = commitments(s, i)
+      const keep = Math.min(held, requested(jobs)),
+        qty = held - keep
+      const basis = s.cost[i] - Math.round((s.cost[i] * keep) / held)
+      const bid = t
+        ? E.resale(s, i, qty, t)
+        : { ...E.lot(s, i, qty, false), barred: W.embargo(s, s.port, i) }
+      const profit = bid.value - basis
+      const eligible = qty > 0 && i < goods.length && basis > 0 && !bid.barred && profit > 0
+      const line = { i, held, qty, keep, basis, jobs, profit, eligible, ...bid }
+      lines.push(line)
+      kept += keep
+      if (bid.barred) blocked += qty
+      if (!eligible || excluded.includes(i)) continue
+      count += qty
+      value += bid.value
+      fees += bid.fees || 0
+      cost += basis
+    }
+    return { lines, value, count, fees, cost, kept, blocked, profit: value - cost - (t?.bill || 0) }
+  }
+  function sellSurplus(s, excluded = []) {
+    if (s.battle || s.prize || s.club?.game || s.home?.away) return null
+    const sale = { count: 0, value: 0, profit: 0, fees: 0 }
+    for (const line of manifest(s).lines) {
+      if (!line.eligible || excluded.includes(line.i) || !trade(s, line.i, line.qty, false)) continue
+      sale.count += line.qty
+      sale.value += line.value
+      sale.profit += line.profit
+      sale.fees += line.fees
+    }
+    return sale
   }
   function arrive(s) {
     const notes = []
@@ -195,13 +252,7 @@ function createCompany({ W, E, F, ports, goods, log, quote, trade, total, routeD
       }
     }
     if (active(s, 'sales') && s.lesson == null) {
-      const gold = s.gold
-      for (let i = 0; i < goods.length; i++) {
-        const qty = s.cargo[i] - reserved(s, i)
-        if (qty > 0 && s.cost[i] > 0 && E.lot(s, i, qty, false).value * s.cargo[i] > s.cost[i] * qty)
-          trade(s, i, qty, false)
-      }
-      const earned = s.gold - gold
+      const earned = sellSurplus(s)?.value || 0
       s.company.sales += earned
       if (earned) notes.push(earned + ' gold in sales')
     }
@@ -237,7 +288,10 @@ function createCompany({ W, E, F, ports, goods, log, quote, trade, total, routeD
     init,
     staff,
     duty,
+    commitments,
     reserved,
+    manifest,
+    sellSurplus,
     active,
     hired,
     charter,

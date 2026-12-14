@@ -204,22 +204,31 @@ function createEconomy({
       return 'Known route'
     return ''
   }
-  function estimate(s, p, i, t, limit) {
-    const W = world(),
-      at = { ...s, day: s.day + t.days }
+  // The planner and the chart must use the same information and volume pricing.
+  function forecastBid(s, p, i, days) {
+    const at = { ...s, day: s.day + days }
     const source = intel(s, p, i)
     const spread = source
       ? 0
       : rules(s).spread * (has(s, 2) ? 0.35 : 1) * (s.world.service[0] >= 5 ? 0.8 : 1)
     const drift = 1 + spread * Math.sin(p * 17 + i * 5 + at.day * 1.3)
-    const here = book(s, i),
-      there = book(s, i, p, t.days)
-    const barred = W.embargo(at, p, i),
-      local = W.embargo(s, s.port, i)
+    const there = book(s, i, p, days)
     const predict = (j) => {
       const gross = there.bid(j)
       return Math.max(1, Math.round((gross - there.tax(gross)) * drift))
     }
+    return { source, spread, there, predict, barred: world().embargo(at, p, i) }
+  }
+  function resale(s, i, n, t) {
+    const { predict, barred, source } = forecastBid(s, t.to, i, t.days)
+    let value = 0
+    if (!barred) for (let j = 0; j < n; j++) value += predict(j)
+    return { value, barred, source }
+  }
+  function estimate(s, p, i, t, limit) {
+    const { source, spread, there, predict, barred } = forecastBid(s, p, i, t.days)
+    const here = book(s, i),
+      local = world().embargo(s, s.port, i)
     const held = s.cargo[i]
     let resale = 0
     for (let j = 0; j < held; j++) resale += predict(j)
@@ -301,6 +310,7 @@ function createEconomy({
     lot,
     affordable,
     estimate,
+    resale,
     wages,
     danger,
     loss,

@@ -959,7 +959,20 @@ const Trader = (() => {
   const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
   const F = naval({ living: () => L, W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
-  const C = company({ W, E, F, ports, goods, log, quote, trade, total, routeDays, bond })
+  const C = company({
+    living: () => L,
+    W,
+    E,
+    F,
+    ports,
+    goods,
+    log,
+    quote,
+    trade,
+    total,
+    routeDays,
+    bond,
+  })
   const haven = typeof module !== 'undefined' ? require('./haven') : createHaven
   const H = haven({ D, E, F, W, C, ports, advance, log, remove, convoy, officers, random, free, hulls })
   const tables = typeof module !== 'undefined' ? require('./tables') : createTables

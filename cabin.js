@@ -283,18 +283,32 @@ const Cabin = (() => {
           row('Caches found', x.finds) +
           '<p>Each cache awakens a guardian. Bring a strong fleet and enough provisions to explore.</p>'
       )
-    const food = L.lvl(s, 3) > 0
+    const free = L.lvl(s, 3) > 0
+    const last = c.seen.at(-1)
+    const direction = L.clue(c)
+    const bearing = { North: 0, 'North east': 45, east: 90, west: -90, 'North west': -45 }[direction]
+    const tileNames = ['Safe ground', 'Hazard', 'Salvage', 'Village', 'Cache']
+    const board = list(c.tiles, (tile, i) => {
+      const seen = c.seen.includes(i),
+        reach = L.reachable(c, i),
+        show = tile === 4 && L.lvl(s, 3) === 3
+      const code = 'ABCD'[i % 4] + ((i >> 2) + 1)
+      const label = seen ? tileNames[tile] : show ? 'Cache' : reach ? 'Search' : 'Unexplored'
+      const mark =
+        i === last ? 'flag' : seen ? ['check', 'zap', 'anchor', 'store'][tile] : show ? 'star' : ''
+      return `<button data-do="dig ${i}" aria-label="${label} ${code}${last === i ? ', last search' : ''}" class="${i === last ? 'camp' : seen ? 'charted' : reach ? 'gold' : 'fog'}" ${!reach || (!free && !s.food) ? 'disabled' : ''}>${mark ? icon(mark, 22) : reach ? '?' : ''}</button>`
+    })
     return page(
       L.sites[c.site],
-      scene(c.site + 2, '<strong>Compass · ' + L.clue(c) + '</strong>', 'compact-scene') +
-        `<p>${c.note}</p>
- <div class="dig-grid">${list(c.tiles, (tile, i) => {
-   const seen = c.seen.includes(i),
-     reach = L.reachable(c, i),
-     show = tile === 4 && L.lvl(s, 3) === 3
-   const text = seen ? ['·', '!', '⚓', '⌂'][tile] : show ? '★' : reach ? '?' : ''
-   return `<button data-do="dig ${i}" aria-label="${seen ? 'Explored' : 'Survey'} ${'ABCD'[i % 4]}${(i >> 2) + 1}" class="${seen ? 'charted' : reach ? 'gold' : 'fog'}" ${!reach || (!food && !s.food) ? 'disabled' : ''}>${text}</button>`
- })}</div><p>Tap a gold square to search. North is up. ${food ? 'Explorer · free surveys.' : 'Each search uses 1 provision · ' + s.food + ' left.'} Find the cache or seek the hidden village.</p>${actions(bar, button('supply', 'Supplies'))}`
+      `<div class="search-party">
+      <div class="dig-board">${scene(c.site + 2)}<div class="dig-grid">${board}</div></div>
+      <div class="dig-log">
+      <div class="bearing"><span style="--bearing:${bearing}deg" aria-hidden="true"></span><div><small>From your flag</small><h3>${direction[0].toUpperCase() + direction.slice(1)}</h3></div></div>
+      <p class="dig-note" role="status">${c.note}</p>
+      <p>${free ? 'Explorer · free searches' : s.food ? plural(s.food, 'provision') + ' · 1 per search' : 'Out of provisions. Restock to keep searching.'}</p>
+      <small>Search any gold square. Follow the compass to the cache, or look for the hidden village.</small>
+      ${actions(bar, button('supply', 'Supplies', !s.food && !free ? 'gold' : ''))}
+      </div></div>`
     )
   }
   const first = (i) => G.officers[i][0].split(' ')[0]
@@ -390,7 +404,22 @@ const Cabin = (() => {
             ))
     )
   }
-  const views = { cabin, regalia, nemeses, colours, treasure, bonds, honour }
+  let choice
+  // These orders are never serialised. Leaving the review spends nothing.
+  function review(title, body, label, apply) {
+    choice = { title, body, label, apply, from: screen }
+    return { next: 'decision' }
+  }
+  function decision() {
+    return frame(
+      choice.title,
+      choice.body,
+      'captains',
+      choice.from,
+      button('back', 'Cancel') + button('ratify', choice.label, 'gold')
+    )
+  }
+  const views = { decision, cabin, regalia, nemeses, colours, treasure, bonds, honour }
   function open(act, i) {
     if (act === 'honour') officer = i
     if (act === 'cabin' && !s.seas) {
@@ -426,17 +455,47 @@ const Cabin = (() => {
       case 'wear':
         msg = L.equip(s, i)
         break
+      case 'ratify':
+        if (screen !== 'decision' || !choice) return
+        next = choice.from
+        msg = choice.apply()
+        choice = null
+        break
       case 'ransomr':
       case 'pact':
+        msg = L.treaty(s, i, a === 'pact' ? 'pact' : 'ransom')
+        break
       case 'ally':
       case 'enlist':
-      case 'betray':
-        msg = L.treaty(
-          s,
-          i,
-          { ransomr: 'ransom', pact: 'pact', ally: 'friend', enlist: 'recruit', betray: 'break' }[a]
+      case 'betray': {
+        const [title, desc, label, order] = {
+          ally: [
+            'Offer friendship?',
+            'Release your prisoner. Their patrol will lower encounter risk by 20 points in the port they visit. You give up the ransom.',
+            'Befriend',
+            'friend',
+          ],
+          enlist: [
+            'Recruit captain?',
+            (L.lvl(s, 1) === 3 ? 'No fee.' : 'Pay 650 gold.') +
+              ' They join permanently and add 5 strength. You give up the ransom.',
+            'Recruit',
+            'recruit',
+          ],
+          betray: [
+            'Break agreement?',
+            'You lose their protection. They will hunt you on direct crossings and can seize shipments from your trading captains.',
+            'Start feud',
+            'break',
+          ],
+        }[a]
+        return review(
+          title,
+          `<div class="capt-line">${portraitArt(i + 6)}<h3>${L.names[i]}</h3></div><p>${desc}</p>`,
+          label,
+          () => L.treaty(s, i, order)
         )
-        break
+      }
       case 'favour':
       case 'bargain':
       case 'mapswap':
@@ -472,6 +531,7 @@ const Cabin = (() => {
       case 'assemble':
       case 'mappiece':
         msg = L.map(s, a === 'mappiece')
+        if (s.seas.chart) msg = ''
         break
       case 'dig':
         L.survey(s, i)
@@ -483,16 +543,41 @@ const Cabin = (() => {
       case 'estate':
         msg = L.gift(s, i, a)
         break
-      case 'giftship':
-        msg = L.gift(s, officer, 'ship', i)
-        break
+      case 'giftship': {
+        const ship = G.yard(s, i)
+        if (!ship || ship.reason) return
+        return review(
+          'Give command?',
+          `<div class="wanted">${Sea.sprite(ship.v.type)}<div><h3>${ship.v.name}</h3>${hulls[ship.v.type].name} · ${F.strength(ship.v)} power</div></div>
+          <p>${G.officers[officer][0]} takes permanent command. The ship and its fittings leave your fleet. You lose ${W.capacity(ship.v)} cargo spaces.</p>
+          <p>In return you gain 16 gold daily while the officer serves, 25 loyalty and 8 morale.</p>`,
+          'Give ship',
+          () => L.gift(s, officer, 'ship', i)
+        )
+      }
       case 'mediate':
         msg = L.mediate(s, i)
         break
       case 'court':
+        if (s.seas.dates[i] === 3)
+          return review(
+            'Commit for life?',
+            `<h3>${H.companions[i][0]}</h3><p>${L.letters[i][2]}</p><p>You gain 3 morale every voyage. This choice closes the other romances permanently.</p>`,
+            'Commit',
+            () => L.date(s, i)
+          )
         msg = L.date(s, i)
         break
       case 'mutiny':
+        if (arg === 'stand') {
+          const j = L.deserter(s)
+          return review(
+            'Stand firm?',
+            `<p>${j === undefined ? 'You lose ' + plural(Math.ceil(s.food / 2), 'provision') + '.' : G.officers[j][0] + ' will desert. Rehiring costs ' + money(G.officers[j][2]) + '.'} The crew regain 35 morale.</p>`,
+            'Stand firm',
+            () => L.settle(s, arg)
+          )
+        }
         msg = L.settle(s, arg)
         break
       default:

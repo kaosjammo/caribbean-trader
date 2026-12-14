@@ -979,31 +979,194 @@
   color: #0d5b44;
   font-weight: 700;
 }
-.dig-grid {
+.search-party {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(190px, 1fr);
+  align-items: center;
+}
+.dig-board {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 4px solid #66431e;
+  box-shadow:
+    0 0 0 2px #c49755,
+    0 5px 9px #301b1040;
+  border-radius: 8px;
+  background: #092737;
+}
+.dig-board .horizon {
+  position: absolute;
+  height: 100%;
+  width: 225%;
+  left: -62.5%;
+  max-width: none;
+  margin: 0;
+}
+.dig-board .horizon:before {
+  display: none;
+}
+.dig-board .dig-grid {
+  display: grid;
+  position: absolute;
+  inset: 0;
   grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--rail);
-  max-width: 310px;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 2px;
+  margin: 0;
+  max-width: none;
 }
 .body .dig-grid button {
-  font-size: 23px;
-  aspect-ratio: 1;
+  margin: 0;
+  font-size: 24px;
   padding: 0;
+  border-radius: 4px;
+  min-height: 0;
   width: 100%;
+  height: 100%;
+  max-width: none;
 }
-.body .dig-grid .charted:disabled {
-  background: #ebce90;
+.body .dig-grid button.gold {
+  background: linear-gradient(150deg, #ffe5a4ee, #d69137d6);
+  border: 2px solid #ffeaae;
+  color: #4f280f;
+  text-shadow: 0 1px #fff2bd;
+}
+.body .dig-grid button:disabled {
   opacity: 1;
-  color: #5d3215;
-  text-shadow: none;
+  border: 1px solid #ffd88559;
+  box-shadow: none;
 }
-.body .dig-grid .fog:disabled {
-  background: #0c2838;
-  color: white;
-  opacity: 0.8;
+.body .dig-grid button.fog {
+  background: repeating-linear-gradient(135deg, #092535a8 0 5px, #103447b0 5px 6px);
 }
+.body .dig-grid button.charted {
+  background: #01213210;
+}
+.body .dig-grid button.fog svg {
+  color: #fee095;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .body .dig-grid button.camp svg {
+    animation: plant-flag 0.28s ease-out;
+  }
+  @keyframes plant-flag {
+    from {
+      opacity: 0;
+      transform: translateY(-7px);
+    }
+  }
+}
+.body .dig-grid button.camp {
+  background: #4b1b0e38;
+  border: 2px solid #ffedab;
+}
+.dig-grid svg {
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: #062b34db;
+  padding: 5px;
+  color: #fff2b8;
+  border: 1px solid #efbd6d;
+}
+.dig-grid .camp svg {
+  background: #932a12;
+  color: #fff;
+  padding: 8px;
+}
+.bearing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bearing h3 {
+  margin: 0;
+  text-transform: capitalize;
+}
+.bearing > span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #663719,
+    inset 0 0 0 3px #c68944;
+  border: 1px solid #ffdd97;
+  background: repeating-conic-gradient(#fed789 0 2deg, #103242 2deg 45deg);
+}
+.bearing > span:after {
+  content: '';
+  width: 38px;
+  height: 38px;
+  clip-path: polygon(50% 0, 71% 50%, 50% 100%, 29% 50%);
+  background: linear-gradient(#ffb250 50%, #ffefd2 50%);
+  transform: rotate(var(--bearing));
+}
+.dig-note {
+  font-weight: 650;
+  color: #6b330d;
+  border-left: 3px solid #9a551d;
+  padding-left: 10px;
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .search-party {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .dig-board {
+    width: min(100%, 42dvh);
+    min-width: 210px;
+    align-self: center;
+    margin: 4px 0;
+  }
+  .dig-log {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    align-items: center;
+  }
+  .dig-log .dig-note,
+  .dig-log > small,
+  .dig-log .actions {
+    grid-column: 1/-1;
+    margin: 2px 0;
+  }
+  .dig-log p:not(.dig-note) {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    text-align: right;
+  }
+  .dig-log .bearing h3 {
+    font-size: 16px;
+  }
+  .bearing > span {
+    width: 42px;
+    flex: none;
+  }
+  .bearing > span:after {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  .search-party {
+    grid-template-columns: minmax(192px, min(43%, 100dvh - 86px)) 1fr;
+    align-items: start;
+  }
+  .dig-log p {
+    margin: 6px 0;
+  }
+  .dig-board {
+    position: sticky;
+    top: 0;
+  }
+}
+
 .ghost .hostile .afloat {
   filter: hue-rotate(135deg) saturate(0.7) drop-shadow(0 0 7px #8fffc9);
   opacity: 0.86;
@@ -1020,7 +1183,276 @@
     width: min(100%, 350px);
     margin: 6px auto;
   }
-  .captains .dig-grid {
-    max-width: 220px;
+  .captains .dig-board .horizon {
+    width: 225%;
+    margin: 0;
+  }
+}
+
+/* Cargo and crossing accounts */
+.body .hold-link,
+.lot-line,
+.ledger-line,
+.cargo-total,
+.cargo-total > div,
+.body .lot button.lot-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.body .hold-link {
+  padding: 8px 10px;
+  margin: 10px 0;
+  line-height: 1.12;
+}
+.hold-link .art,
+.cargo-total .art {
+  width: 38px;
+}
+.hold-link span,
+.lot-line span,
+.ledger-line span {
+  flex: 1;
+  min-width: 0;
+}
+.body .hold-link small,
+.hold-link strong,
+.cargo-total b {
+  color: #ffde98;
+}
+.hold-link small {
+  font-weight: 500;
+  margin-top: 3px;
+}
+.hold-link svg {
+  flex: none;
+}
+.cargo-total {
+  justify-content: space-between;
+  color: #ffefd0;
+  background: var(--rail);
+  box-shadow: inset 0 0 0 2px #8e642e;
+  border-radius: 7px;
+  padding: 14px;
+  line-height: 1.25;
+}
+.cargo-total > div {
+  width: auto;
+}
+.cargo-total > span {
+  text-align: right;
+}
+.cargo-total b {
+  display: block;
+  font-size: clamp(17px, 4vw, 22px);
+}
+.lot-line,
+.ledger-line {
+  padding: 8px 6px;
+  line-height: 1.2;
+}
+.ledger-line,
+.lot {
+  border-bottom: 1px solid var(--rule);
+}
+.lot {
+  padding-block: 6px;
+}
+.lot:last-of-type {
+  margin-bottom: 12px;
+}
+.lot-line .goods-art,
+.ledger-line .goods-art {
+  flex: none;
+  width: 38px;
+  background-color: transparent;
+}
+.lot-line .goods-art:not(.fine),
+.ledger-line .goods-art:not(.fine) {
+  mix-blend-mode: multiply;
+  background-color: #fff3cf;
+}
+.body .lot button.lot-line {
+  padding: 9px 6px;
+  color: var(--pen);
+  background: #fcf0cf;
+  box-shadow: none;
+  text-shadow: none;
+  border: 1px solid #b4915f;
+}
+.body .lot button[aria-pressed='true'] {
+  background: #e2edcd;
+  border-color: #408066;
+}
+.body .lot button .tick {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1px solid #805724;
+  background: #fff6dc;
+  border-radius: 5px;
+  flex: none;
+}
+.body .lot button[aria-pressed='true'] .tick {
+  background: #10553f;
+  border-color: #10553f;
+}
+.body .lot button .tick svg {
+  color: #fff;
+}
+.lot-line strong,
+.ledger-line strong {
+  max-width: 40%;
+  text-align: right;
+}
+.lot-line small,
+.ledger-line small,
+.earmark {
+  font-weight: 500;
+  margin-top: 3px;
+}
+.earmark {
+  color: #804116;
+  padding: 3px 7px;
+}
+.crossing-ledger {
+  background: #fff3cd9c;
+  border-block: 1px solid var(--rule);
+  padding: 0 6px;
+  margin: 6px 0;
+}
+.crossing-ledger summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.1;
+  font-size: 15px;
+  list-style: none;
+}
+.crossing-ledger summary b {
+  margin-left: auto;
+  text-align: right;
+}
+.crossing-ledger summary:after {
+  content: '⌄';
+  font-size: 18px;
+}
+.crossing-ledger summary::-webkit-details-marker {
+  display: none;
+}
+.crossing-ledger[open] summary:after {
+  transform: rotate(180deg);
+}
+.crossing-ledger > small {
+  padding-block: 8px;
+}
+.plan > b.negative,
+.plan > b:not(.positive) {
+  display: block;
+  margin-top: 5px;
+}
+.plan .encounter {
+  font-weight: 700;
+  color: #912d16;
+  line-height: 1.15;
+  border-left: 3px solid;
+  padding-left: 8px;
+}
+.plan .encounter small {
+  font-weight: 500;
+}
+.body .ship-entry .ship-health {
+  font-size: 14px;
+}
+.body .ship-entry .ship-health .bar {
+  height: 10px;
+}
+.body .lot .goods-art {
+  flex: none;
+}
+.body .ship-entry .ship-health .bar i {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .body .ship-entry .ship-health {
+    font-size: 13px;
+  }
+}
+.fleet-stats,
+.fleet-groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px 0;
+}
+.fleet-stats {
+  border-block: 1px solid var(--rule);
+  padding: 8px 0;
+  text-align: center;
+}
+.fleet-stats > div + div {
+  border-left: 1px solid var(--rule);
+}
+.fleet-stats b {
+  margin-left: 5px;
+}
+.fleet-stats svg {
+  color: #8e4d18;
+}
+.fleet-groups {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 5px 0;
+  background: var(--paper);
+}
+.body .fleet-groups button {
+  padding: 6px 2px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.fleet-groups b {
+  font-size: 18px;
+}
+.ship-health {
+  justify-content: start;
+  margin: 4px 0;
+  max-width: 240px;
+  color: #613f28;
+}
+.ship-health .bar {
+  min-width: 40px;
+}
+@media (min-height: 540px) {
+  .fleet-groups {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: 0 4px 5px -5px #451d09;
+  }
+  .fleet-roll .body {
+    scroll-padding-top: 75px;
+  }
+}
+@media (max-width: 380px) {
+  .body .hold-link,
+  .body .lot button.lot-line,
+  .cargo-total,
+  .cargo-total > div {
+    gap: 6px;
+  }
+  .lot-line .goods-art,
+  .hold-link .art,
+  .cargo-total .art {
+    width: 28px;
+  }
+  .cargo-total {
+    padding: 10px;
+  }
+  .manifest .controls button {
+    padding-inline: 8px;
   }
 }
