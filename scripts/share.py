@@ -19,6 +19,14 @@ Play offline
    your own company, or Classic for the original campaign.
    No installation, account or internet connection is required.
 
+Story mode
+----------
+The full story includes 24 episodes with 72 assignments between
+Amara's seven decisions. After your first Havana delivery, open
+Quests > Continue story for the voyage journal. If you prefer the
+short story, choose Play short story before your first decision.
+Existing short stories keep their original length.
+
 On a phone
 ----------
 Tap the harbour signs to visit buildings. Tap the ship's wheel to plot
@@ -150,10 +158,15 @@ port to launch a stored ship. Leave a ship and room for your cargo.
 
 Sound
 -----
-Open Tavern, then Sea songs. Choose Drunken Sailor, Wellerman or
-Both songs. Music starts when you interact with the game. Use the speaker to mute
-everything. The gear menu has a music volume slider and an effects switch.
-Set music to zero to keep just the sound effects.
+Choose Island themes for a different tune in every port, at your
+Stronghold and on expeditions. The Kraken has its own battle music.
+In Tavern > Sea songs, choose a favourite or All five songs. Tap a
+selected playlist again to skip to the next song. The Original pair
+alternates Drunken Sailor and Wellerman.
+
+Use the speaker to mute everything. In the game menu, adjust Music,
+Effects and Ambience separately. Effects off silences both taps and
+background sounds. Music starts with your first action.
 
 Keep your progress
 ------------------

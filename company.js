@@ -1,6 +1,6 @@
 // A specialist is paid once. Each duty can be suspended independently.
 // Automatic sales of personal cargo require a second, explicit instruction.
-function createCompany({ living, W, E, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
+function createCompany({ P, living, W, E, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
   const staff = [
     [
       'stores',
@@ -179,6 +179,13 @@ function createCompany({ living, W, E, F, ports, goods, log, quote, trade, total
     if (s.world.mode !== 'free') {
       if (s.stage === 0 && i === 2) jobs.push(['Story', 4, 1])
       if (s.stage === 3 && i === 1) jobs.push(['Story', 16, 4])
+    }
+    if (P.active(s)) {
+      const { orders, qty } = P.current(s.passage)
+      for (const [to, good] of orders || []) {
+        const left = qty - s.passage.loads[to]
+        if (good === i && left) jobs.push(['Passage', left, to])
+      }
     }
     const w = s.seas?.war
     if (w && w.end >= s.day && w.aid < 2 && ports[w.blocked][5] === i)

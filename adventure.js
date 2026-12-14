@@ -1,5 +1,6 @@
 // Additional port, story and trading screens. All routes use the same game state.
 const Adventure = (() => {
+  const P = Trader.P
   const W = Trader.W
   let shipId = 0,
     style = 0,
@@ -96,6 +97,7 @@ const Adventure = (() => {
     `<div class="story-art" role="img" aria-label="${i === 7 ? 'A dinghy off a hidden cove' : chapters[i][1]}" style="background-position:${(i % 2) * 100}% ${[0, 33.333, 66.667, 100][Math.floor(i / 2)]}%"></div>`
   function coaching() {
     const w = s.world
+    if (s.passage && s.stage > 0) return ''
     if (!w.mentor || tutorial.step() || w.training >= 10) return ''
     const firstTrade = s.stage === 0 && s.port === 0
     const festival = firstTrade && s.day + G.plan(s, 1, 'safe').days <= 6
@@ -199,7 +201,10 @@ const Adventure = (() => {
     if (s.stage === 7)
       return frame(
         'The Free Sea',
-        illustration(3) + ending() + actions(['close', 'Keep sailing', 'gold'])
+        illustration(3) +
+          ending() +
+          (s.passage ? historyBook(P.episodes.length) : '') +
+          actions(['close', 'Keep sailing', 'gold'])
       )
     const [portrait, title, text, a, b, ra, rb] = chapters[s.stage]
     const choice = s.world.decisions[s.stage]
@@ -209,7 +214,7 @@ const Adventure = (() => {
     return frame(
       'The Free Sea',
       `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head"><small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3></div>
-    <p>${text}</p>${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>')}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>')}</div>` : `<div class="inset">${choice ? rb : ra}</div>${actions(s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
+    <p>${text}</p>${s.stage === 0 && choice === undefined ? row(s.passage ? 'Full campaign · 24 extra episodes with Amara' : 'Short story · Seven chapters', button('length', s.passage ? 'Play short story' : 'Play full campaign')) : ''}${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>')}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>')}</div>` : `<div class="inset">${choice ? rb : ra}</div>${actions(P.active(s) ? ['brief', 'Open voyage journal', 'gold'] : s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
     ${history ? '<details><summary>Your decisions</summary>' + history + '</details>' : ''}`,
       'storyframe'
     )
@@ -386,6 +391,226 @@ const Adventure = (() => {
       ]
     return l
   }
+  function challengeHint(kind) {
+    switch (kind) {
+      case 'markets':
+        return 'Check the arrival bid against your purchase price. Try bringing a local export to a port that imports it. Each port counts once.'
+      case 'goods':
+        return 'Try a mixed hold. Two small profitable sales of different goods can both count at the same stop.'
+      case 'imports':
+        return (
+          'Look for ports still missing from your list. ' +
+          ports
+            .map((v, i) => (s.passage.marks.includes(i) ? '' : port(i) + ' buys ' + good(v[5])))
+            .filter(Boolean)
+            .join(' · ')
+        )
+      case 'refined':
+        return 'Withdraw finished crates from a workshop warehouse. Split a batch between buyers in different ports. Keep one for the collector if you can.'
+      case 'contracts':
+        return 'Check the contract board in Quests before buying. Take the cargo to the named port and claim payment before selling any surplus.'
+      case 'jobs':
+        return 'Buy a round at the tavern. A chartmaker needs no cargo space. Take a side job and dock by the deadline.'
+      case 'safe':
+        return 'Select Cautious on the chart. Allow two extra days of provisions. Try a different destination each time.'
+      case 'quick':
+        return 'Look for short direct passages. Check the forecast before leaving. Amara and fast canvas can each save a day.'
+      case 'sound':
+        return 'Repair before departure. Choose a fair forecast or take Kit along to restore hull on arrival.'
+      case 'routes':
+        return 'Assign a spare ship to a Trade route in Fleet. Sail your own cargo or wait three days. Compare the captain’s returns before changing orders.'
+      case 'stored':
+        return 'Buy goods and deposit them in a port warehouse. Plantations fill shelves each day. Workshops draw from the same stock.'
+      case 'warehouse':
+        return 'Visit a port without a warehouse and buy one under Port business.'
+      case 'lanes':
+        return 'Buy a spare hull for each destination. In Fleet, recall captains who share a destination and give them different orders.'
+      case 'made':
+        return 'Check the recipe in Workshops. Deposit ingredients in the same port and clear space on the shelves. Each working day produces another crate.'
+      case 'sites':
+        return 'Buy a round at the tavern and ferry a chartmaker. Each pair of fragments reveals a new site.'
+      case 'explore':
+        return 'Choose an unlocked expedition with at least 70 gold and four provisions in reserve.'
+      case 'hunts':
+        return 'Track a bounty and sail to the marked port. Repair first. If you lose, sail out and return to try again.'
+      case 'cargo':
+        return 'Choose the order of the stops. Look for a local export that the next port needs. Bring several orders in one hold to save a return trip.'
+    }
+  }
+  function debrief(kind, value) {
+    const p = s.passage
+    switch (kind) {
+      case 'cargo':
+        return (
+          'Your deliveries brought in ' +
+          money(P.current(p).orders.reduce((sum, [to, i]) => sum + p.loads[to] * goods[i][1] * 2, 0)) +
+          '. Every crate on the list is accounted for.'
+        )
+      case 'routes':
+        return (
+          'While you held the helm, your captains paid you ' + money(s.stats.profit - p.income) + '.'
+        )
+      case 'markets':
+      case 'goods':
+      case 'imports':
+        return '“Keep those buyers in mind. Now you know where to take the next load.”'
+      case 'stored':
+        return value + ' goods ashore, without taking a single place in your hold.'
+      case 'farm':
+        return 'Your workers will restock the warehouse while you’re away. Leave room for the harvest.'
+      case 'house':
+        return 'You now pay no local customs at ' + plural(value, 'trading house') + '.'
+      case 'crew':
+        return 'The longer these officers sail together, the more valuable their service becomes.'
+      case 'made':
+        return (
+          'You turned raw goods into ' +
+          plural(value, 'crate') +
+          ' of finished cargo. Compare the collector’s bid before you sell.'
+        )
+      case 'hunts':
+        return 'Alongside the bounty money, you brought back salvage to spend on your fleet.'
+      case 'navigator':
+        return 'Amara can already see a shorter way through the reef. Check the new crossing times on your chart.'
+      case 'safe':
+        return 'The extra provisions bought you quieter waters. Next, try beating the clock.'
+      case 'contracts':
+        return 'The freight office stamps your slip. The next buyer will take you at your word.'
+      case 'jobs':
+        return 'Word spreads along the waterfront. You’re a captain who keeps a promise.'
+      case 'ships':
+        return (
+          'Your fleet now has ' +
+          plural(value, 'ship') +
+          ' in service. Keep them close for cargo space or send them out to earn their keep.'
+        )
+      case 'lanes':
+        return (
+          'Your captains now reach ' +
+          plural(value, 'destination') +
+          '. A bad price in one harbour needn’t spoil every run.'
+        )
+      case 'sites':
+        return 'The gaps in the chart have names now. Your expedition desk can arrange a landing.'
+      case 'explore':
+        return 'Your crew bring back salvage and a relic. Keep the relic for the master atelier.'
+      case 'fit':
+        return 'The yard strikes your name from the waiting list. The fitting stays with the ship even if you change flagships.'
+      case 'warehouse':
+        return 'Your warehouse keeps stock safe from storms. You can leave a load until prices recover.'
+      case 'sound':
+        return 'Your flagship came in ready for another crossing. That saves time at the yard.'
+      case 'refined':
+        return (
+          'The guild has buyers in ' + plural(value, 'port') + '. The next batch already has a market.'
+        )
+    }
+  }
+  function historyBook(count) {
+    if (!count) return ''
+    return (
+      '<details><summary>Voyage journal · ' +
+      count +
+      ' complete</summary>' +
+      items(
+        P.episodes.slice(0, count),
+        ([name, , , ending]) => '<p><b>' + name + '</b><br>' + ending + '</p>'
+      ) +
+      '</details>'
+    )
+  }
+  function journal() {
+    if (!P.active(s)) return quests()
+    if (s.world.decisions.length <= s.stage) return tale()
+    const p = s.passage,
+      phase = p.step % 3,
+      [title, scene, tip, result] = P.episode(p)
+    const { kind, orders, qty } = P.current(p)
+    const [label, act, link] = P.goals[kind]
+    const { value, total, done } = P.progress(s)
+    const marks = p.marks.map((i) => (kind === 'goods' ? goods[i][0] : port(i)))
+    const stops = orders
+      ? items(orders, ([to, i]) => {
+          const remaining = qty - p.loads[to],
+            n = Math.min(remaining, s.cargo[i])
+          return row(
+            '<b>' + port(to) + '</b><br>' + p.loads[to] + ' / ' + qty + ' ' + good(i),
+            !remaining
+              ? '✓'
+              : to !== s.port
+                ? button('dest ' + to, 'Sail')
+                : n
+                  ? button('consign', 'Deliver ' + n + ' · ' + money(n * goods[i][1] * 2), 'gold')
+                  : button('cargo ' + i, 'Buy')
+          )
+        })
+      : ''
+    const help =
+      (phase === 0
+        ? tip +
+          (kind === 'imports'
+            ? ' Here in ' + port(s.port) + ', buyers want ' + good(ports[s.port][5]) + '.'
+            : '')
+        : (challengeHint(kind) ?? tip)) +
+      (orders ? ' Deliver here for twice the base price. Each stop accepts partial loads.' : '')
+    const details =
+      phase === 0 && s.world.mentor
+        ? '<p>' + help + '</p>'
+        : '<details><summary>Ask Amara for a hint</summary><p>' + help + '</p></details>'
+    return frame(
+      'The Free Sea',
+      status() +
+        '<div class="person intro">' +
+        face(3) +
+        '<div><small>Episode ' +
+        (Math.floor(p.step / 3) + 1) +
+        ' of ' +
+        P.episodes.length +
+        ' · ' +
+        ['With Amara', 'Try it yourself', 'Your command'][phase] +
+        '</small><h3>' +
+        title +
+        '</h3></div></div>' +
+        (phase === 0 ? '<p>' + scene + '</p>' : '') +
+        '<div class="inset"><strong>' +
+        label +
+        ' · ' +
+        value +
+        ' / ' +
+        total +
+        '</strong>' +
+        (marks.length ? '<p>' + marks.join(' · ') + '</p>' : '') +
+        (p.margin
+          ? '<p>Profitable sales earned ' +
+            money(p.margin) +
+            ' above cargo cost, before voyage expenses.</p>'
+          : '') +
+        stops +
+        '</div>' +
+        (done
+          ? '<p>' +
+            (phase === 2 ? result : debrief(kind, value)) +
+            '</p>' +
+            actions([
+              'nextbrief',
+              phase === 2 ? 'Collect ' + money(200 * s.stage) : 'Next challenge',
+              'gold',
+            ])
+          : details +
+            actions(
+              [act, link, 'gold'],
+              ...(kind === 'refined'
+                ? [
+                    ['workshops', 'Workshops'],
+                    ['market', 'Market'],
+                  ]
+                : []),
+              ...(kind === 'imports' ? [['tavern', 'Rumours']] : []),
+              ...(kind === 'lanes' ? [['yard', 'Shipyard']] : [])
+            )) +
+        historyBook(Math.floor(p.step / 3))
+    )
+  }
   function goal() {
     if (s.seas?.unrest)
       return ['Mutiny on deck', 'Hear your crew before sailing', 'bonds', 'Settle dispute']
@@ -394,9 +619,21 @@ const Adventure = (() => {
       return ['The Free Sea', chapters[s.stage][1], 'tale', 'Read chapter']
     if (campaignReady() || jobReady())
       return ['Ready to collect', 'Your reward awaits', 'quests', 'Collect']
-    const help = lesson()
+    if (P.active(s)) {
+      const { value, total, done } = P.progress(s)
+      return [
+        P.episode(s.passage)[0] + ' · ' + value + '/' + total,
+        done ? 'Report to Amara' : P.goals[P.current(s.passage).kind][0],
+        'brief',
+        'Journal',
+      ]
+    }
+    if (s.passage && s.stage > 0 && s.stage < 7)
+      return ['The Free Sea', story[s.stage][2], 'quests', 'Details']
+
+    const help = s.passage && s.stage === 7 ? null : lesson()
     if (help) return ['Amara · Lesson ' + (w.training + 1) + ' of 10', help[0], 'advice', 'Ask Amara']
-    if (w.mentor && w.training === 10)
+    if (!s.passage && w.mentor && w.training === 10)
       return ['Lessons complete', 'You have the helm', 'coach', 'Finish']
     if (s.admiralty.to !== null)
       return ['Bounty · ' + F.hunt(s).name, 'Hunt off ' + port(s.admiralty.to), 'hunts', 'Bounty board']
@@ -412,6 +649,8 @@ const Adventure = (() => {
         'colours',
         'View orders',
       ]
+    if (s.passage && s.stage === 7)
+      return ['The Free Sea · Complete', 'Read your voyage journal', 'tale', 'Ending']
     return ['Open waters', 'Find a profitable voyage', 'tavern', 'Rumours']
   }
   function objective() {
@@ -420,6 +659,16 @@ const Adventure = (() => {
     return `<aside class="objective">${button(act, `${s.world.mentor || act === 'tale' ? face(3) : art(act === 'tavern' ? 10 : 6)}<span><small>${sub}</small><strong>${title}</strong><em>${label} ›</em></span>`)}</aside>`
   }
   function advice() {
+    if (s.passage && s.stage > 0)
+      return frame(
+        'Voyage journal',
+        '<h3>The Free Sea</h3><p>Each episode gives you one guided task and two chances to try it yourself. Your progress saves after each action.</p>' +
+          actions(
+            P.active(s) ? ['brief', 'Current episode', 'gold'] : ['quests', 'Current chapter', 'gold']
+          ) +
+          historyBook(Math.floor(s.passage.step / 3))
+      )
+
     const help = lesson()
     return frame(
       'Amara’s lessons',
@@ -440,9 +689,14 @@ const Adventure = (() => {
     })
   }
   function songs() {
-    return `<div class="songs"><strong>Sea songs</strong><small>Choose a song for your voyage. Battles interrupt the music.</small>
-      <div class="actions">${items(['Harbour theme', 'Drunken Sailor', 'Wellerman', 'Both songs'], (label, i) => button('song ' + i, label, music.selection === i ? 'active' : ''))}</div>
-      <small>USNA Midshipmen Glee Club · 1977 &nbsp; / &nbsp; U.S. Navy Band Sea Chanters · 2024</small></div>`
+    const choice = (i) =>
+      `<button data-do="song ${i}" aria-pressed="${music.selection === i}">${music.labels[i]}</button>`
+    return `<section class="songs">
+    <strong data-now-playing>${sound && music.volume ? 'Playing' : 'Music off'} · ${music.track.dataset.title}</strong>
+    <small data-artist>${music.track.dataset.artist || 'Caribbean Trader original score'}</small>
+    <div class="song-list">${[0, 7, 1, 2, 4, 5, 6, 3].map(choice).join('')}</div>
+    <small>Island themes change with each port and expedition. Tap a selected playlist to skip ahead. Battles have their own score.</small>
+    ${!sound || !music.volume ? '<small>Music is muted. Check the speaker and music volume in the game menu.</small>' : ''}</section>`
   }
   function tavern() {
     const w = s.world
@@ -698,6 +952,7 @@ const Adventure = (() => {
     )
   }
   const views = {
+    brief: journal,
     advice,
     company,
     charter,
@@ -734,7 +989,19 @@ const Adventure = (() => {
     let next = screen,
       msg = ''
     switch (cmd) {
+      case 'length':
+        if (s.stage || w.decisions.length || w.mode !== 'story') return
+        if (s.passage) delete s.passage
+        else P.start(s)
+        break
+      case 'consign':
+        if (P.deliver(s)) msg = s.log[0].msg
+        break
+      case 'nextbrief':
+        if (P.finish(s)) next = P.active(s) ? 'brief' : 'quests'
+        break
       case 'story':
+        P.start(s)
         w.mode = 'story'
         w.mentor = true
         s.dismissedLesson = true
@@ -756,8 +1023,6 @@ const Adventure = (() => {
         break
       case 'song':
         music.choose(i)
-        if (i && music.volume === 0) music.setVolume(32)
-        sound = true
         break
       case 'method':
         mode = arg

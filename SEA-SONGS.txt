@@ -19,3 +19,29 @@ No affiliation or endorsement is implied.
 
 The Sea Wren and Black Reef are original instrumentals composed for
 Caribbean Trader.
+
+Haul Away, Joe
+Long-drag shanty sung by Shanty Crew X-berg in Berlin. Recording by
+Uwe.Rixdorf. Source and credit
+https://commons.wikimedia.org/wiki/File:Haul_Away,_Joe.ogg
+Recording and the level-adjusted MP3 conversion are licensed under
+Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0).
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Leis a Lurrighan
+Traditional Scottish Gaelic song performed by Ceili Moss.
+https://commons.wikimedia.org/wiki/File:Leis_a_Lurrighan.ogg
+Original recording by Ceili Moss, level-adjusted and converted to MP3
+under Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+https://creativecommons.org/licenses/by/3.0/
+
+Shenandoah
+Traditional song arranged by Floyd Werle and Michael Davis and sung
+by the United States Air Force Band Singing Sergeants. The US Air Force
+lists this performance as public domain. Level-adjusted and re-encoded.
+https://commons.wikimedia.org/wiki/File:Shenandoah_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+
+The new island themes, Soundings in the Dark and The Undertow are
+original compositions for Caribbean Trader. Instrument samples rendered
+using GeneralUser GS by S. Christian Collins.
+https://github.com/mrbumpy409/GeneralUser-GS

@@ -18,10 +18,22 @@
     <dialog id="panel" aria-labelledby="panel-title"></dialog>
     <div id="toast" role="status"></div>
     <input id="import" type="file" accept=".json,application/json" hidden />
-    <audio id="harbour-track" src="assets/the-sea-wren.mp3" preload="none" loop></audio>
-    <audio id="battle-track" src="assets/black-reef.mp3" preload="none" loop></audio>
-    <audio id="drunken-track" src="assets/drunken-sailor.mp3" preload="none"></audio>
-    <audio id="wellerman-track" src="assets/wellerman.mp3" preload="none"></audio>
+    <audio id="harbour-track" data-title="The Sea Wren" src="assets/the-sea-wren.mp3" preload="none" loop></audio>
+    <audio id="havana-track" data-title="The Malecón at Dawn" src="assets/score-havana.mp3" preload="none" loop></audio>
+    <audio id="nassau-track" data-title="The Governor’s Purse" src="assets/score-nassau.mp3" preload="none" loop></audio>
+    <audio id="santo-track" data-title="Bells of Santo Domingo" src="assets/score-santo.mp3" preload="none" loop></audio>
+    <audio id="sanjuan-track" data-title="La Puerta Roja" src="assets/score-sanjuan.mp3" preload="none" loop></audio>
+    <audio id="willemstad-track" data-title="Painted Quays" src="assets/score-willemstad.mp3" preload="none" loop></audio>
+    <audio id="cartagena-track" data-title="A Lantern for the Lost" src="assets/score-cartagena.mp3" preload="none" loop></audio>
+    <audio id="hideaway-track" data-title="No King at Our Table" src="assets/score-hideaway.mp3" preload="none" loop></audio>
+    <audio id="explore-track" data-title="Soundings in the Dark" src="assets/score-soundings.mp3" preload="none" loop></audio>
+    <audio id="battle-track" data-title="Black Reef" src="assets/black-reef.mp3" preload="none" loop></audio>
+    <audio id="kraken-track" data-title="The Undertow" src="assets/score-undertow.mp3" preload="none" loop></audio>
+    <audio id="drunken-track" data-title="Drunken Sailor" src="assets/drunken-sailor.mp3" preload="none" data-artist="USNA Midshipmen Glee Club"></audio>
+    <audio id="wellerman-track" data-title="Wellerman" src="assets/wellerman.mp3" preload="none" data-artist="US Navy Band Sea Chanters"></audio>
+    <audio id="joe-track" data-title="Haul Away, Joe" src="assets/haul-away-joe.mp3" preload="none" data-artist="Shanty Crew X-berg"></audio>
+    <audio id="lurrighan-track" data-title="Leis a Lurrighan" src="assets/lurrighan.mp3" preload="none" data-artist="Ceili Moss"></audio>
+    <audio id="shenandoah-track" data-title="Shenandoah" src="assets/shenandoah.mp3" preload="none" data-artist="US Air Force Band Singing Sergeants"></audio>
     <noscript>Enable JavaScript to play Caribbean Trader.</noscript>
     <template id="films">
       <video data-clip="tide" preload="none" playsinline muted src="assets/nella.mp4"></video>
@@ -38,7 +50,9 @@
     <script src="haven.js"></script>
     <script src="tables.js"></script>
     <script src="living.js"></script>
+    <script src="passage.js"></script>
     <script src="engine.js"></script>
+    <script src="sound.js"></script>
     <script src="music.js"></script>
     <script src="tutorial.js"></script>
     <script src="cinema.js"></script>

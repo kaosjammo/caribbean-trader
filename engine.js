@@ -258,7 +258,11 @@ const Trader = (() => {
     if (buy) {
       s.cost[i] += price
       s.cargo[i] += n
-    } else remove(s, i, n)
+    } else {
+      const cost = s.cost[i]
+      remove(s, i, n)
+      P.sale(s, i, price - cost + s.cost[i])
+    }
     s.gold += buy ? -price : price
     s.stock[s.port][i] += buy ? -n : n
     log(
@@ -519,7 +523,7 @@ const Trader = (() => {
     return true
   }
   function ready(s) {
-    if (s.world.mode === 'free') return false
+    if (s.world.mode === 'free' || P.active(s)) return false
     const done = [
       s.port === 1 && s.cargo[2] >= 4,
       s.port === 2 && has(s, 0),
@@ -563,6 +567,7 @@ const Trader = (() => {
     const { cargo, bonus, level } = E.danger(s)
     const boss =
       s.world.mode !== 'free' &&
+      !P.active(s) &&
       !s.bossWin &&
       ((s.stage === 2 && to === 3) ||
         (s.stage === 6 && to === 6 && s.ships.filter((v) => v.laidUp === undefined).length >= 5))
@@ -658,6 +663,7 @@ const Trader = (() => {
     W.land(s, trip, title)
     C.arrive(s)
     L.land(s, trip, title)
+    P.land(s, trip, title)
   }
   function sail(s, to, mode) {
     if (s.seas?.unrest) return false
@@ -930,6 +936,7 @@ const Trader = (() => {
       )
     E.validate(s, check, int, list)
     W.validate(s, check, int, list, place, str)
+    P.validate(s, check, int, list, place)
     F.validate(s, check, int, str)
     C.validate(s, check, int, place)
     D.validate(s, check, int, list)
@@ -980,7 +987,10 @@ const Trader = (() => {
   const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
   const F = naval({ living: () => L, W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
+  const passageRules = typeof module !== 'undefined' ? require('./passage') : createPassage
+  const P = passageRules({ ports, goods: catalogue, remove, log })
   const C = company({
+    P,
     living: () => L,
     W,
     E,
@@ -1001,6 +1011,7 @@ const Trader = (() => {
   const living = typeof module !== 'undefined' ? require('./living') : createLiving
   const L = living({ W, F, H, D, ports, goods, officers, convoy, remove, log, yard })
   return {
+    P,
     L,
     H,
     T,

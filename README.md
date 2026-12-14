@@ -8,9 +8,9 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.4.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.5.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.3 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.4 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -30,6 +30,14 @@ Use the back arrow to return to the previous screen or **×** to return to the h
 - **Free play** lets you choose a career and sail without campaign battles or story objectives. Freight, side jobs and chance encounters remain available.
 - **Start tutorial** highlights each control on a practice run to Havana. Starting from a fresh game keeps your earnings and continues with Amara’s longer lessons in Classic. On an existing voyage, **Game menu → Practise your first voyage** protects your current save.
 - **Classic** starts the original campaign with the expanded trading systems.
+
+### Amara’s full campaign
+
+Choose **Story mode** in a new game. The full campaign is selected by default. To keep the shorter seven-chapter route, choose **Play short story** before your first decision. Existing saves keep their original route.
+
+After the first Havana delivery, open the harbour objective or **Quests → Continue story**. Each of 24 episodes starts with Amara’s guidance, then gives you two challenges to solve yourself. Open **Ask Amara for a hint** if you need a lead. Deliver story orders through the voyage journal. You can split loads and visit buyers in any order.
+
+The design target is eight to ten hours for a first playthrough. The automated campaign test measures crossings, not player time. Run `node --test tests/passage.test.js` to check progression and `node tests/passage.js` after a build to exercise the journal offline.
 
 ![Amara examines the chart in the opening chapter](docs/story.jpg)
 
@@ -132,12 +140,12 @@ Choose **Difficulty** on the opening screen or change it in **Game menu** while 
 
 ## Your first trade
 
-In Story mode, make your first decision and choose **Ask Amara**. Her ten lessons follow your progress from reading a tip to earning money through a hired captain. You can pause them or read the syllabus in the game menu.
+In Story mode, make your first decision and choose **Ask Amara**. Her opening lessons take you from the tavern to Havana. The full campaign continues in the voyage journal. The short story keeps the original ten lessons.
 
 1. Visit the **Tavern**. A festival in Havana is driving up the price of rum until day six. Choose **Plan trade** and compare arrival dates. The pilot still wants four casks after the festival ends.
 2. Choose **Cautious** and select the rum load. Confirm the quantity and buy at the market. Leave enough gold for provisions. The planner allows for the cost of restocking and crew pay.
 3. Choose **Plan voyage**, check Havana and the forecast, then depart. Missing provisions are bought on departure if you can afford them.
-4. In Havana, open **Quests** and deliver four casks before selling any surplus. Hire Amara at the tavern and plan a trade to Nassau. If money runs short, a day of dock work earns gold, supplies and repairs.
+4. In Havana, open **Quests** and deliver four casks before selling any surplus. In the full campaign, open the journal and use the remaining cargo to prove you can turn a profit. In the short story, hire Amara and plan a trade to Nassau. If money runs short, a day of dock work earns gold, supplies and repairs.
 
 ## Find a buyer
 
@@ -206,9 +214,16 @@ Look for **Veteran** after ten crossings, **Prize** on captured vessels and **Kr
 
 ## Music and artwork
 
-Choose **Tavern → Sea songs** to hear *Drunken Sailor* or *Wellerman*, or select **Both songs** to alternate them. The battle theme takes over during encounters. Use the speaker to mute all audio or the game menu to adjust music and effects independently. [Sea song credits](SEA-SONGS.txt) include the performers, sources and recording details.
+Choose **Island themes** for a different score at each port and your Stronghold. Treasure charts and expeditions play *Soundings in the Dark*. Ordinary battles use *Black Reef*. The Kraken and Leviathan have their own cue, *The Undertow*.
 
-The original score features [The Sea Wren](assets/the-sea-wren.mp3) in port and [Black Reef](assets/black-reef.mp3) in battle. To regenerate these instrumentals, run `python3 scripts/score.py` with NumPy and FFmpeg installed.
+In **Tavern → Sea songs** or the game menu, play one of five vocal recordings, rotate all five or keep the original pair. Tap a selected playlist again to skip ahead. Songs resume after battles. The game menu has separate sliders for music, effects and ambience. **Effects off** silences both taps and background sounds. The speaker mutes everything. Preferences are stored in the browser and do not change your saved campaign.
+
+[Sea song credits](SEA-SONGS.txt) include the performers, sources and licences. For a local rebuild, install Python 3, NumPy, Mido, FFmpeg and FluidSynth. Run the following from the repository root.
+
+- `python3 scripts/score.py` renders *The Sea Wren* and *Black Reef*.
+- `python3 scripts/tides.py /path/to/GeneralUser-GS.sf2` renders nine more original pieces with [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS). The instrument bank is only needed to render the music.
+- `python3 scripts/mix.py /path/to/recordings` masters the three new vocal tracks. Download the original files from their Wikimedia Commons pages, retaining the original file names with underscores.
+- `npm run test:audio` exercises the packaged game offline with Playwright after a build.
 
 [Artwork notes](ART.md) record the built-in image generation prompts and asset paths. [Cinzel](assets/cinzel-LICENSE.txt) and [Source Sans 3](assets/source-sans-3-LICENSE.txt) are bundled under the SIL Open Font Licence. The [Lucide licence](assets/lucide-LICENSE.txt) covers the line icons. Run `node scripts/icons.js` to regenerate the icon subset after changing the selection.
 
@@ -228,7 +243,7 @@ npm test
 npm run build
 npx playwright install chromium firefox webkit
 for browser in chromium firefox webkit; do
-  for suite in portable adventure guided browser motion island gestures mobile living polish atmosphere cinema; do
+  for suite in portable adventure passage guided browser motion island gestures mobile living polish atmosphere cinema audio; do
     BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
   done
 done

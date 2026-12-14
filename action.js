@@ -228,22 +228,6 @@ const Sea = (() => {
       foes: b.foes.map((f) => f.hp),
     }
   }
-  function rumble(delay) {
-    if (!sound || !ctx || !music.effects) return
-    const duration = 0.54
-    const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * duration), ctx.sampleRate)
-    const samples = buffer.getChannelData(0)
-    let value = 0
-    for (let i = 0; i < samples.length; i++) {
-      const t = i / ctx.sampleRate
-      value = value * 0.83 + 0.17 * (Math.random() * 2 - 1)
-      samples[i] = (value + 0.22 * Math.sin(t * 410 - t * t * 235)) * Math.exp(-8 * t)
-    }
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    source.connect(ctx.destination)
-    source.start(ctx.currentTime + delay)
-  }
   let playing = false,
     animation
   function cancel() {
@@ -252,6 +236,12 @@ const Sea = (() => {
   }
   function play(prev, order, end) {
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const attack = ['press', 'surge'].includes(order)
+    const respond = attack ? 0.53 : 0.15
+    if (attack) audioFX.salvo(false, 0, order === 'surge' ? 'surge' : prev.shot, prev.allies.length)
+    else audioFX.cue(order)
+    if (!['flee', 'yield'].includes(order) && prev.b.hp && prev.b.foes[prev.attacker].hp)
+      audioFX.salvo(true, respond, prev.b.trip.kraken ? 'kraken' : 'round')
     const canvas = panel.querySelector('canvas.salvo')
     const c = canvas?.getContext('2d')
     if (!c || motion.matches || ['flee', 'yield'].includes(order)) {
@@ -330,8 +320,7 @@ const Sea = (() => {
       }
       impact(to, t + 0.24, colour, kind === 'surge' || beast ? 1.35 : 1)
     }
-    if (['press', 'surge'].includes(order)) {
-      rumble(0)
+    if (attack) {
       for (let i = 0; i < ally.length; i++)
         fire(ally[i], enemy[prev.mark], 0.055 * i, order === 'surge' ? 'surge' : prev.shot)
       if (order === 'surge')
@@ -339,7 +328,6 @@ const Sea = (() => {
           if (p && i !== prev.mark) fire(ally[0], p, 0.13, 'surge')
         })
     }
-    const respond = shots.length ? 0.53 : 0.15
     prev.foes.forEach((hp, i) => {
       if (!hp) return
       const f = prev.b.foes[i],
@@ -359,7 +347,6 @@ const Sea = (() => {
     if (order === 'board') impact(enemy[prev.mark], 0.12, '#f9d773')
     if (prev.b.hp && prev.b.foes[prev.attacker].hp) {
       fire(enemy[prev.attacker], ally[target], respond, prev.b.trip.kraken ? 'kraken' : 'round')
-      rumble(respond)
     }
     prev.allies.forEach(([v, n], i) => {
       // At landfall, repairs have already been applied to the saved state.

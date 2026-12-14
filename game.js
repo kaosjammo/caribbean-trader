@@ -45,7 +45,7 @@ let s = G.start(),
   sound = true,
   saved = true,
   pending
-let ctx, timer, lastFocus, focusedCommand
+let timer, lastFocus, focusedCommand
 try {
   const data = localStorage.getItem(key)
   if (data) s = G.restore(data)
@@ -75,37 +75,11 @@ function note(text) {
   el.textContent = text
   timer = setTimeout(() => (el.hidden = true), 2500)
 }
-function chime(type) {
-  if (!sound || !music.effects || !window.AudioContext) return
-  try {
-    ctx ??= new AudioContext()
-    const notes =
-      type === 'victory'
-        ? [330, 415, 494, 659]
-        : type === 'shore'
-          ? [587, 440, 293]
-          : type === 'trade'
-            ? [790, 1150]
-            : type === 'sail'
-              ? [293, 440, 587]
-              : type === 'turn'
-                ? [100, 75]
-                : [440]
-    notes.forEach((hz, i) => {
-      const tone = ctx.createOscillator(),
-        gain = ctx.createGain(),
-        t = ctx.currentTime + i * 0.075
-      tone.frequency.value = hz
-      tone.type = 'sine'
-      gain.gain.setValueAtTime(0.07, t)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28)
-      tone.connect(gain).connect(ctx.destination)
-      tone.start(t)
-      tone.stop(t + 0.3)
-    })
-  } catch {
-    sound = false
-  }
+function syncAudio(view) {
+  music.sync(s, view, sound, G.forecast(s, s.port))
+}
+function mixer(id, label, value) {
+  return `<div class="audio-controls"><label for="${id}">${label}</label><input id="${id}" type="range" min="0" max="100" value="${value}"><output for="${id}">${value}%</output></div>`
 }
 function campaignReady() {
   return G.ready(s)
@@ -458,13 +432,18 @@ function quests() {
     ${
       s.world.mode === 'free'
         ? '<h3>Free play</h3><p>Choose a contract or follow a tip from the tavern.</p>'
-        : c
-          ? `<div class="person intro">${face(8)}<div><small>The Free Sea · Chapter ${s.stage + 1} of 7</small><h3>${c[0]}</h3></div></div>
-      <p>${c[1]}</p>${s.world.mode === 'story' ? button('tale', s.world.decisions.length <= s.stage ? 'Make a decision' : 'Read chapter') : ''}<div class="inset"><strong>${c[2]}</strong><br>${progress[s.stage]} · Reward ${money(c[3])}
+        : G.P.active(s)
+          ? '<h3>' +
+            G.P.episode(s.passage)[0] +
+            '</h3>' +
+            button(s.world.decisions.length <= s.stage ? 'tale' : 'brief', 'Continue story', 'gold')
+          : c
+            ? `<div class="person intro">${face(8)}<div><small>The Free Sea · Chapter ${s.stage + 1} of 7</small><h3>${c[0]}</h3></div></div>
+      <p>${c[1]}</p>${s.passage && s.world.mentor && [2, 6].includes(s.stage) && !s.bossWin ? '<p>Amara · Repair before sailing in. Recall your captains for extra support. Brace when you see a heavy attack coming and use Surge when it’s ready.</p>' : ''}${s.world.mode === 'story' ? button('tale', s.world.decisions.length <= s.stage ? 'Make a decision' : 'Read chapter') : ''}<div class="inset"><strong>${c[2]}</strong><br>${progress[s.stage]} · Reward ${money(c[3])}
       <div class="actions end">${campaignReady() && s.world.mode === 'story' && s.world.decisions.length <= s.stage ? button('tale', 'Continue story', 'gold') : campaignReady() ? button('complete', 'Claim reward', 'gold') : targetPort != null && s.port !== targetPort ? button('dest ' + targetPort, 'Plot course') : s.stage === 4 || s.stage === 6 ? button('fleet', 'Fleet') : s.stage === 1 ? button('crew', 'Crew') : button('market', 'Market')}</div></div>`
-          : s.world.mode === 'story'
-            ? button('tale', 'Read your ending', 'gold')
-            : `<h3>${icon('trophy')} The Free Sea</h3><p>The charter bears all seven seals. Pilots keep the beacons lit from Cartagena to Nassau. Your company sails on under its own flag.</p>`
+            : s.world.mode === 'story'
+              ? button('tale', 'Read your ending', 'gold')
+              : `<h3>${icon('trophy')} The Free Sea</h3><p>The charter bears all seven seals. Pilots keep the beacons lit from Cartagena to Nassau. Your company sails on under its own flag.</p>`
     }
     <div class="actions">${s.seas ? button('colours', s.seas.war ? 'War · ' + port(s.seas.war.blocked) : 'War & governors') : ''}${button('jobs', 'Side jobs')}${button('hunts', s.admiralty.to === null ? 'Bounty board' : 'Tracked bounty')}${button('company', 'Company & standing')}</div>
     <h3>${s.job ? (expired ? 'Expired contract' : 'Active contract') : 'Contract board'}</h3>
@@ -553,7 +532,10 @@ function arrival() {
     button('close', 'Go ashore') +
       (campaignReady() || jobReady()
         ? button('quests', 'Collect rewards', 'gold')
-        : button('market', 'Visit market', 'gold'))
+        : G.P.active(s) &&
+            (G.P.progress(s).done || G.P.current(s.passage).orders?.some(([to]) => to === s.port))
+          ? button('brief', 'Voyage journal', 'gold')
+          : button('market', 'Visit market', 'gold'))
   )
 }
 function difficulty() {
@@ -582,16 +564,15 @@ function settings() {
     ${row('Difficulty', button('difficulty', E.modes[E.mode(s)].name + ' · Change'))}
     ${button('prologue', icon('sailboat') + ' Watch introduction')}
     <h3>Audio</h3>
-    <small>The Sea Wren · Harbour theme &nbsp; / &nbsp; Black Reef · Battle theme</small>
-    <div class="audio-controls">
-      <label for="volume">Music</label><input id="volume" type="range" min="0" max="100" value="${music.volume}"><output for="volume">${music.volume}%</output>
-      ${button('effects', 'Effects ' + (music.effects ? 'on' : 'off'))}
-    </div>
+    ${mixer('volume', 'Music', music.volume)}
+    ${mixer('fx', 'Effects', audioFX.level)}
+    ${mixer('ambience', 'Ambience', audioFX.atmos)}
+    <div class="mixer-switch">${button('effects', 'Effects ' + (music.effects ? 'on' : 'off'))}<small>Includes taps and ambience</small></div>
     ${sound ? '' : '<small>All audio is muted. Use the speaker above to turn it back on.</small>'}
     ${Adventure.songs()}
     ${Cabin.entry()}
     <h3>Captain’s guide</h3>
-    <div class="actions">${s.world.mode === 'free' ? '' : button('coach', s.world.mentor ? 'Pause lessons' : 'Enable Amara’s lessons')}${button('advice', 'Syllabus')}</div>
+    <div class="actions">${s.world.mode === 'free' ? '' : button('coach', s.passage && s.stage > 0 ? (s.world.mentor ? 'Hide hints' : 'Show hints') : s.world.mentor ? 'Pause lessons' : 'Enable Amara’s lessons')}${button('advice', s.passage && s.stage > 0 ? 'Voyage journal' : 'Syllabus')}</div>
     ${button('tutorial', icon('book-open') + (tutorial.fresh() && s.world.mode === 'classic' ? ' Start tutorial' : ' Practise your first voyage'), 'gold')}
     ${tutorial.fresh() && s.world.mode === 'classic' ? '' : '<small>Practice keeps your current game safe. Return to it at any time.</small>'}
     <p>Buy rum at the market in Port Royal. Choose Set Sail, select Havana on the chart, then depart. Keep four casks for the governor’s quest and sell the rest. Open Quests to collect your reward.</p>
@@ -705,6 +686,7 @@ function draw(next = '', message = '') {
       (focus?.startsWith('shelf ') || focus?.startsWith('browse ') || focus?.startsWith('contest '))
     )
       body.scrollTop = 0
+    if (screen === 'brief' && focus === 'nextbrief') body.scrollTop = 0
     if (screen === 'manifest' && focus === 'unload') body.scrollTop = 0
     if (screen === 'fleet' && focus?.startsWith('fleetgroup '))
       panel.querySelector('.fleet-groups')?.scrollIntoView({ block: 'nearest' })
@@ -730,7 +712,13 @@ function draw(next = '', message = '') {
     if (old !== 'arrival') {
       shore.classList.add('making-port')
       if (old === 'battle' || old === 'chart' || old === 'incident')
-        chime(s.report.title === 'Victory' ? 'victory' : 'shore')
+        audioFX.cue(
+          s.report.title === 'Victory'
+            ? 'victory'
+            : ['Terms accepted', 'Towed to shore'].includes(s.report.title)
+              ? 'defeat'
+              : 'shore'
+        )
     }
   }
   note(tutorial.step() ? '' : message)
@@ -780,6 +768,7 @@ function passage(from, next) {
     clearTimeout(timeout)
     motion.removeEventListener('change', skip)
     crossing = null
+    syncAudio(next)
     draw(next)
   }
   panel.querySelector('[data-do=skip]').focus({ preventScroll: true })
@@ -809,6 +798,19 @@ function nextOrder() {
   }, 450)
 }
 function action(command, automatic = false) {
+  // Muting while a volley is playing must leave its animation and orders intact.
+  if (command === 'audio' && (Sea.playing || delegating || s.prize)) {
+    sound = !sound
+    syncAudio(screen)
+    const el = panel.querySelector('[data-do=audio]')
+    if (el) el.outerHTML = speaker()
+    save()
+    return
+  }
+  if (command === 'auto' || (s.battle && command === 'brief')) {
+    syncAudio(screen)
+    audioFX.cue('toggle')
+  }
   if (command === 'auto' && delegating) return stopOrders()
   if (Sea.playing) return
   if (!automatic) stopOrders()
@@ -837,26 +839,12 @@ function action(command, automatic = false) {
   if (s.world.event !== null && !['audio', 'resolve'].includes(act)) return
   const lesson = tutorial.step()
   if (lesson && !s.battle && !['audio', 'endlesson'].includes(act) && lesson[1] !== command) return
-  if (!['audio', 'effects'].includes(act))
-    chime(
-      [
-        'buy',
-        'sell',
-        'unload',
-        'hire',
-        'ship',
-        'complete',
-        'claim',
-        'place',
-        'unpack',
-        'host',
-        'guild',
-        'withdraw',
-        'deposit',
-      ].includes(act)
-        ? 'trade'
-        : act
-    )
+  const balance = s.gold
+  const contest = s.club?.game?.kind
+  if (['fullscreen', 'export', 'import'].includes(act)) {
+    syncAudio(screen)
+    audioFX.cue(act)
+  }
   if (act in views) {
     next = act
     if (act === 'companynight') Salon.reset()
@@ -893,11 +881,9 @@ function action(command, automatic = false) {
         break
       case 'audio':
         sound = !sound
-        if (sound) chime('on')
         break
       case 'effects':
         music.toggleEffects()
-        chime('on')
         break
       case 'level':
         if (E.change(s, arg)) next = trail.at(-1)?.page || ''
@@ -1088,7 +1074,8 @@ function action(command, automatic = false) {
     }
   if (screen === 'market' && !lesson && ['less', 'more', 'maxbuy', 'maxsell'].includes(act)) {
     updateQuantity()
-    music.sync(false, sound)
+    syncAudio(screen)
+    audioFX.cue(act)
     return
   }
   if (lesson && lesson[1] === command && act !== 'finish') {
@@ -1101,7 +1088,20 @@ function action(command, automatic = false) {
   if (next === 'workshops' && G.D.warehouse(s, s.home?.away ? 7 : s.port)) G.D.unlock(s)
   if (!s.prize && next !== 'arrival' && next !== 'incident') s.report = null
   Adventure.learn()
-  music.sync(Boolean(s.battle), sound)
+  const castingOff =
+    act === 'sail' && next !== 'chart' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  syncAudio(castingOff ? 'crossing' : next)
+  if (act === 'sail') {
+    if (next !== 'chart') audioFX.cue('sail', (s.battle || s.report).trip.w)
+  } else if (act === 'score') audioFX.cue(contest === 2 ? 'sip' : 'dart')
+  else if (next === 'match' && s.club?.game?.kind === 1 && ['beginmatch', 'acceptbet'].includes(act))
+    audioFX.cue('dice')
+  else if (
+    ['buy', 'sell', 'hire', 'ship', 'work', 'food', 'repair', 'cannons'].includes(act) &&
+    s.gold === balance
+  )
+    audioFX.cue('tap')
+  else audioFX.cue(['effects', 'audio'].includes(act) ? 'toggle' : act)
   save()
   // Editing a piece or moving the camera leaves the canvas and pointer handlers intact.
   if (screen === 'cove' && next === 'cove' && act !== 'room' && act !== 'audio') {
@@ -1109,7 +1109,7 @@ function action(command, automatic = false) {
     note(msg)
     return
   }
-  if (act === 'sail' && next !== 'chart' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (castingOff) {
     passage(from, next)
     return
   }
@@ -1125,6 +1125,7 @@ document.addEventListener('fullscreenchange', () => {
   if (toggle) toggle.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
 })
 document.addEventListener('click', (e) => {
+  if (e.target.closest('summary, .film-toggle, .film-skip')) audioFX.cue('tap')
   const button = e.target.closest('[data-do]')
   if (button && !button.disabled) {
     focusedCommand = button.dataset.do
@@ -1158,9 +1159,11 @@ panel.addEventListener('cancel', (e) => {
   if (crossing || !s.battle) action(tutorial.step() ? 'endlesson' : 'close')
 })
 panel.addEventListener('input', (e) => {
-  if (e.target.id === 'volume') {
-    music.setVolume(e.target.valueAsNumber)
-    panel.querySelector('output').textContent = music.volume + '%'
+  if (e.target.closest('.audio-controls')) {
+    const { id, valueAsNumber } = e.target
+    if (id === 'volume') music.setVolume(valueAsNumber)
+    else audioFX.adjust(id, valueAsNumber)
+    e.target.nextElementSibling.textContent = valueAsNumber + '%'
     save()
     return
   }
@@ -1168,6 +1171,9 @@ panel.addEventListener('input', (e) => {
   const value = e.target.valueAsNumber
   qty = Number.isInteger(value) && value >= 1 && value <= 9999 ? value : 0
   updateQuantity(e.target)
+})
+panel.addEventListener('change', (e) => {
+  if (e.target.id === 'fx') audioFX.cue('preview')
 })
 file.addEventListener('change', async () => {
   if (!file.files[0]) return

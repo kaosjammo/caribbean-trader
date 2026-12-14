@@ -1,6 +1,7 @@
 """Render the two original instrumental loops. Needs Python, NumPy and FFmpeg."""
-from pathlib import Path
-import subprocess
+import wave
+from mix import master
+import tempfile
 import numpy as np
 
 RATE = 44100
@@ -122,9 +123,11 @@ def render(name, score, tempo, battle):
     mix = np.tanh(mix*.95)
     mix *= .88/np.abs(mix).max()
     print(name, 'seconds', round(duration, 1), 'RMS', np.sqrt(np.mean(mix**2)))
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(RATE),
-                    '-ac', '2', '-i', '-', '-compression_level', '0', '-b:a', '112k', str(Path('assets') / (name+'.mp3'))],
-                   input=mix.tobytes(), check=True)
+    with tempfile.NamedTemporaryFile(suffix='.wav') as raw:
+        with wave.open(raw.name, 'wb') as wav:
+            wav.setparams((2, 2, RATE, 0, 'NONE', 'not compressed'))
+            wav.writeframes((mix * 32767).astype('<i2').tobytes())
+        master(raw.name, name, '96k')
 
 
 if __name__ == '__main__':

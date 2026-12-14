@@ -73,6 +73,7 @@ async function run(browser, name) {
   await load(G.start(413))
   await click('story')
   await shot('story')
+  await click('length') // Keep exercising the original seven-chapter route.
   await click('decide 0')
   await click('advice')
   await click('tavern')

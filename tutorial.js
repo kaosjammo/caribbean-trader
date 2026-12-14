@@ -129,7 +129,7 @@ const tutorial = (() => {
         <h1>Caribbean <span>Trader</span></h1>
         <div class="year">West Indies &nbsp; ◆ &nbsp; 1690</div>
         <div class="paths">
-        ${button('story', art(6) + '<span>Story mode<small>Follow Amara’s voyage</small></span>' + icon('chevron-right'), 'begin')}
+        ${button('story', art(6) + '<span>Story mode<small>Amara’s full campaign</small></span>' + icon('chevron-right'), 'begin')}
         ${button('free', art(13) + '<span>Free play<small>Build your own fleet</small></span>' + icon('chevron-right'), 'begin')}
         <div class="options">${button('tutorial', icon('book-open', 17) + 'Start tutorial')}${button('dismiss', 'Classic')}</div>
         </div>
