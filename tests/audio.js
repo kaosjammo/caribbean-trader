@@ -34,7 +34,7 @@ run(async (browser) => {
   const silent = () =>
     p.waitForFunction(() => [...document.querySelectorAll('audio')].every((t) => t.paused))
   await silent()
-  assert.equal(await p.locator('audio').count(), 16)
+  assert.equal(await p.locator('audio').count(), 26)
   await p.evaluate(() => {
     // Listen to the output of the real FX bus without changing its destination.
     const make = AudioContext.prototype.createDynamicsCompressor
@@ -67,6 +67,32 @@ run(async (browser) => {
   await resize(360, 740)
   await p.locator('.songs').scrollIntoViewIfNeeded()
   await snap('music')
+  await tap('credits')
+  assert.equal(await p.locator('.record-list button').count(), 26)
+  for (const [w, h] of [
+    [320, 480],
+    [568, 320],
+    [390, 780],
+    [1024, 768],
+  ]) {
+    await resize(w, h)
+    await fit('credits')
+  }
+  await resize(360, 740)
+  await snap('credits')
+  await tap('listen 11')
+  await playing('pilot')
+  await tap('listen 13')
+  await playing('blockade')
+  await tap('listen 13')
+  await playing('harbour')
+  await p.getByText('Source Sans 3', { exact: true }).tap()
+  await fit('licence text')
+  assert.match(await p.locator('details[open] pre').innerText(), /© 2023 Adobe/)
+  await tap('listen 18')
+  await playing('bargain')
+  await tap('back')
+  await playing('harbour')
   for (const [id, n] of [
     ['fx', 44],
     ['ambience', 25],
@@ -78,7 +104,7 @@ run(async (browser) => {
   await tap('song 4')
   await silent()
   await tap('audio')
-  await playing('joe')
+  await playing('oars')
   // A stalled local decoder should recover once. A mute or a different
   // selection must invalidate the pending start without waking an old song.
   await p.evaluate(() => {
@@ -92,7 +118,7 @@ run(async (browser) => {
   assert.equal(await p.evaluate(() => window.plays), 2)
   await p.evaluate(() => {
     window.stale = 0
-    document.getElementById('drunken-track').play = () => {
+    document.getElementById('sailor-track').play = () => {
       window.stale++
       return new Promise(() => {})
     }
@@ -104,26 +130,26 @@ run(async (browser) => {
   assert.equal(await p.evaluate(() => window.stale), 1)
   await tap('song 6')
   await tap('audio')
-  await playing('shenandoah')
+  await playing('corks')
   await tap('song 1')
   await tap('song 5')
   await playing('lurrighan')
   await p.waitForTimeout(1950)
   assert.equal(await p.evaluate(() => window.stale), 2)
   await p.evaluate(() => {
-    delete document.getElementById('drunken-track').play
+    delete document.getElementById('sailor-track').play
   })
   await tap('song 6')
-  await playing('shenandoah')
+  await playing('corks')
   await tap('song 7')
-  await playing('drunken')
+  await playing('sailor')
   await tap('song 7')
-  await playing('wellerman')
+  await playing('quay')
   await p.evaluate(() => {
-    const t = document.getElementById('wellerman-track')
+    const t = document.getElementById('quay-track')
     t.currentTime = t.duration - 0.24
   })
-  await playing('joe')
+  await playing('oars')
   await tap('effects')
   await p.reload()
   await silent()
@@ -135,7 +161,7 @@ run(async (browser) => {
   ])
     assert.equal(await p.locator('#' + id).inputValue(), String(n))
   assert.equal(await p.locator('[data-do=effects]').textContent(), 'Effects off')
-  await playing('drunken')
+  await playing('sailor')
   await tap('song 0')
   await playing('harbour')
   await tap('effects')

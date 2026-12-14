@@ -695,7 +695,7 @@ const Adventure = (() => {
     <strong data-now-playing>${sound && music.volume ? 'Playing' : 'Music off'} · ${music.track.dataset.title}</strong>
     <small data-artist>${music.track.dataset.artist || 'Caribbean Trader original score'}</small>
     <div class="song-list">${[0, 7, 1, 2, 4, 5, 6, 3].map(choice).join('')}</div>
-    <small>Island themes change with each port and expedition. Tap a selected playlist to skip ahead. Battles have their own score.</small>
+    <small>Tap a selected playlist to skip ahead. Your tune returns after storms, battles and story scenes.</small>
     ${!sound || !music.volume ? '<small>Music is muted. Check the speaker and music volume in the game menu.</small>' : ''}</section>`
   }
   function tavern() {

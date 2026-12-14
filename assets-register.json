@@ -1,0 +1,337 @@
+{
+  "sources": {
+    "Paintings": "Original generated art and sprite sheets. See ART.md for generation notes and source history.",
+    "Films": "Google Flow, Veo 3.1 Lite. Four silent clips, with game artwork used for three starting frames. See ART.md.",
+    "Illustration": "Compass rose drawn in SVG for this project.",
+    "Type": "Unmodified Latin variable font distributions from Fontsource. SIL Open Font License 1.1. Full notices in the game and LICENCES.txt.",
+    "Icons": "Lucide subset including Feather-derived icons. ISC and MIT notices in LICENCES.txt.",
+    "Synthesised score": "Original compositions rendered with scripts/score.py.",
+    "Island score": "Original music rendered with scripts/tides.py and GeneralUser GS.",
+    "Lantern score": "Original music rendered with scripts/lanterns.py and GeneralUser GS.",
+    "Traditional setting": "Traditional Drunken Sailor melody, new instrumental arrangement and recording with scripts/lanterns.py and GeneralUser GS. See SEA-SONGS.txt.",
+    "Vocal": "Leis a Lurrighan by Ceili Moss. CC BY 3.0, converted and level-adjusted. Attribution, source and licence in SEA-SONGS.txt.",
+    "Foley": "Original real-time synthesis in sound.js. No external effect samples."
+  },
+  "assets": [
+    {
+      "file": "assets/amara-chart.mp4",
+      "group": "Films",
+      "sha256": "b0e3571da51ed10fca654bf39358ba67d961855862914dd0aaabbc7b0c6d6be6"
+    },
+    {
+      "file": "assets/amara.webp",
+      "group": "Paintings",
+      "sha256": "e98c95c0fba4d665f85cb5c37cbd8d97bf46e89e4285101912d82642c72c6e60"
+    },
+    {
+      "file": "assets/artisan.webp",
+      "group": "Paintings",
+      "sha256": "85722053f14f14fc9ff96d91fe8ecbd8958d9d50f10792d5bd384c60785b1839"
+    },
+    {
+      "file": "assets/beacon.mp4",
+      "group": "Films",
+      "sha256": "c775a85ead05e3fff25354ad6be35b3ccd2eca4efa1b6695d7cebc38fedf823a"
+    },
+    {
+      "file": "assets/black-reef.mp3",
+      "group": "Synthesised score",
+      "sha256": "e12e9656dabeeed5c7be131641805ca8c95408b6ee756710594002d6ca3732b0"
+    },
+    {
+      "file": "assets/blockade.mp4",
+      "group": "Films",
+      "sha256": "b2e59fd25b0dc12ff0356cbb18994513c1f49054a49785ab85cd5f0d6e16fae8"
+    },
+    {
+      "file": "assets/buildings.webp",
+      "group": "Paintings",
+      "sha256": "47742f83a956c228d8b23b914513ec31bc4bea42f016983917f03a04279bfe4f"
+    },
+    {
+      "file": "assets/captains.webp",
+      "group": "Paintings",
+      "sha256": "da1fa75ba67abd4a7d51e6327c60f5a3968b2fa521770c5e5c4b2cbdab6a3299"
+    },
+    {
+      "file": "assets/cargo.webp",
+      "group": "Paintings",
+      "sha256": "a16c20b8ee31246ab6cffe07344138808045c51cca6814b3b6a696e72b715c6e"
+    },
+    {
+      "file": "assets/cartagena.webp",
+      "group": "Paintings",
+      "sha256": "2da2d89eb6668807dba50e3a08f328ebc65a9b127efda2a436171f193ceedc4e"
+    },
+    {
+      "file": "assets/chart.webp",
+      "group": "Paintings",
+      "sha256": "eb847e70d51650fa23752237ba08b858f9fd023e9a495b64581ecb84eb33a4be"
+    },
+    {
+      "file": "assets/cinzel.woff2",
+      "group": "Type",
+      "sha256": "09941fb1c169c38fd414536b37690057fc01b3117a5c63dd6571186540c8f370"
+    },
+    {
+      "file": "assets/compass.svg",
+      "group": "Illustration",
+      "sha256": "a169c0389f39bc2e48d48ebd1995e8bd61325ac1738f655e3002d33d639cfeea"
+    },
+    {
+      "file": "assets/cue-bargain.mp3",
+      "group": "Lantern score",
+      "sha256": "e10971d596eeff8c191c09757196c94b707cdb2c832cb69c6a60ad43db3f4fdd"
+    },
+    {
+      "file": "assets/cue-blockade.mp3",
+      "group": "Lantern score",
+      "sha256": "5ba3d1f66e963900a7631d01a90d94531da685c0dd84f1fbb0084c109bc89084"
+    },
+    {
+      "file": "assets/cue-corks.mp3",
+      "group": "Lantern score",
+      "sha256": "f7cad400bdb8ae3ad5611e72bfbb451f629fbdf2ee03347c19daccca5efcaa9c"
+    },
+    {
+      "file": "assets/cue-lanterns.mp3",
+      "group": "Lantern score",
+      "sha256": "cf3f6c7a3e49e4dac529f95572cdfa2ddfa6bc9d315dcbbc34d9d4ff4ba672a6"
+    },
+    {
+      "file": "assets/cue-lastwatch.mp3",
+      "group": "Lantern score",
+      "sha256": "31c3803756ca7de0bf57f27dc36d66aff68b68827ced019f5fb5c1919ad2a032"
+    },
+    {
+      "file": "assets/cue-oars.mp3",
+      "group": "Lantern score",
+      "sha256": "a4a0e48489d5b3797b2ad89ef3b65ce0811299e63ff330785ebaf034a0df230f"
+    },
+    {
+      "file": "assets/cue-pilot.mp3",
+      "group": "Lantern score",
+      "sha256": "6558a40fe0c929319cde241289421adebdbd287c7d7d0fa8120a5b0d97d79238"
+    },
+    {
+      "file": "assets/cue-quay.mp3",
+      "group": "Lantern score",
+      "sha256": "086a97d9524460907a8325c7d51c4af61ca76e1bdb43913e769fa00aeb14f43b"
+    },
+    {
+      "file": "assets/cue-safe.mp3",
+      "group": "Lantern score",
+      "sha256": "dc0c9f6b9725dae4a661156e983432a4c6a0b58dd39dfaa2d3371f2fa8039b5e"
+    },
+    {
+      "file": "assets/cue-sailor.mp3",
+      "group": "Traditional setting",
+      "sha256": "67133fe82166b640fad63c67da81adeefec28bd730eee277b3926630cccf27f3"
+    },
+    {
+      "file": "assets/cue-seal.mp3",
+      "group": "Lantern score",
+      "sha256": "f4806ebbd360923c7802d958f73a9d95269a9346281b9807ca3b21c73a7acb88"
+    },
+    {
+      "file": "assets/cue-squall.mp3",
+      "group": "Lantern score",
+      "sha256": "90c8b11a67ec141459b6df5f41d3863d3df9edbdd4dc425075747e5d95d2f63b"
+    },
+    {
+      "file": "assets/cue-stakes.mp3",
+      "group": "Lantern score",
+      "sha256": "6e62b12089b804dae458796eb47331068aa59c908cedf5759526127a3aa75e70"
+    },
+    {
+      "file": "assets/cue-wreck.mp3",
+      "group": "Lantern score",
+      "sha256": "f3cd358e704b8314f71e56c0d285ca0b2486893075fe5a5bc7dc2321884c5934"
+    },
+    {
+      "file": "assets/flotilla.webp",
+      "group": "Paintings",
+      "sha256": "15094e0db076cc2fb249e9dbee8074bc0114f806c43ed24ee5b446527b4a9102"
+    },
+    {
+      "file": "assets/free-sea.webp",
+      "group": "Paintings",
+      "sha256": "7df8d4d67f0140944b371486d3e19188092a1a59bcae732cbae78082a2a23a44"
+    },
+    {
+      "file": "assets/furnish.webp",
+      "group": "Paintings",
+      "sha256": "84292e360948be14bafe9ad6fa7aa920a2864e12c35336bd9024aa3dfe5b23da"
+    },
+    {
+      "file": "assets/great-hall.webp",
+      "group": "Paintings",
+      "sha256": "0f8d3244b9a1348b498f71c7c851e071b201fd691d5ee731054af4919a387af5"
+    },
+    {
+      "file": "assets/guests.webp",
+      "group": "Paintings",
+      "sha256": "1f3c2006158d7377af25212bf3741c84b3d4d6e927b027e74be52db2e2c9c052"
+    },
+    {
+      "file": "assets/harbour.webp",
+      "group": "Paintings",
+      "sha256": "d68b3d8f080932f52c7c5b3db0c830a5d7b69a56a3dc8afa93e7978bc900a599"
+    },
+    {
+      "file": "assets/havana.webp",
+      "group": "Paintings",
+      "sha256": "fe8555bf05eb7e6298ea1fa867fdcfac140dbbfed46d40bcf468568a2808157a"
+    },
+    {
+      "file": "assets/haven.webp",
+      "group": "Paintings",
+      "sha256": "3415e07a502975859346bdca4745f22e8d476caab23ce63eeb70e1c973b81006"
+    },
+    {
+      "file": "assets/horizons.webp",
+      "group": "Paintings",
+      "sha256": "7cd44f7b094f0a52a90ee4987b91385c4fc81c347ba895cf6742c9c6583b3fb6"
+    },
+    {
+      "file": "assets/icons.webp",
+      "group": "Paintings",
+      "sha256": "66f530e8ca64f3630dcbfaa35a4cdfd9ffd05248e63989a6bcbd4ebd1d6d3a85"
+    },
+    {
+      "file": "assets/kraken.webp",
+      "group": "Paintings",
+      "sha256": "1cefb4e4d00cf5c089f660bba49f47bae60b56c6e32884ec2940a0637e3cf112"
+    },
+    {
+      "file": "assets/leviathan.webp",
+      "group": "Paintings",
+      "sha256": "de30875b0843ad5ff99675b49f6dbc68737b18078a15ca9383e938b55511ed04"
+    },
+    {
+      "file": "assets/lurrighan.mp3",
+      "group": "Vocal",
+      "sha256": "3aba5ece6257f2207becfa760b38ab459a54d11dd453e477cb4ea9c5f9100d90"
+    },
+    {
+      "file": "assets/nassau.webp",
+      "group": "Paintings",
+      "sha256": "33bf8fe7a02f053908453377e72bef435f6dec10de832d744052bb0b11c1cba5"
+    },
+    {
+      "file": "assets/nella.mp4",
+      "group": "Films",
+      "sha256": "0f8062dcbed6e3129caf57aa12eebff12633afbae6670d9abcdaf1d05104c22c"
+    },
+    {
+      "file": "assets/portraits.webp",
+      "group": "Paintings",
+      "sha256": "bfe65ebb50c1ace251b918a4f2f25189d5aee7af7eab99f2215717a726362fef"
+    },
+    {
+      "file": "assets/revel.webp",
+      "group": "Paintings",
+      "sha256": "f58d9faf6d7ecee5e65e304034d91a3efd99705559c792194449678f67b583e6"
+    },
+    {
+      "file": "assets/sanjuan.webp",
+      "group": "Paintings",
+      "sha256": "b42bb373c5efafe75299ff5bcae3c0a0de84d8af6000b26ef16a3824eb71296e"
+    },
+    {
+      "file": "assets/santo.webp",
+      "group": "Paintings",
+      "sha256": "590f5a10d3afa66fed16a08eb2738f192c9cd1404696b0f56dd39704dfb2d98b"
+    },
+    {
+      "file": "assets/score-cartagena.mp3",
+      "group": "Island score",
+      "sha256": "ecf3e014035b7299089c4803e367c225584363a5fd3d40208766280b1121fe19"
+    },
+    {
+      "file": "assets/score-havana.mp3",
+      "group": "Island score",
+      "sha256": "00c52acc0e5b31be0b8d7c530d07e2c2b3d6f15a113bb5c041d93d57b69e48bc"
+    },
+    {
+      "file": "assets/score-hideaway.mp3",
+      "group": "Island score",
+      "sha256": "371b8666ee1ddf4c4b2aa2c343718e0f55a04668f83dc7133a5de23b7cb51edd"
+    },
+    {
+      "file": "assets/score-nassau.mp3",
+      "group": "Island score",
+      "sha256": "243d455f1d9134e267cf227d3eaa19654db5b13897a87259b700fe115ea60f3f"
+    },
+    {
+      "file": "assets/score-sanjuan.mp3",
+      "group": "Island score",
+      "sha256": "f85adaffed1b33ccb5232d96425b3e344f46bde74eb42f5a3fef390ab6a86eba"
+    },
+    {
+      "file": "assets/score-santo.mp3",
+      "group": "Island score",
+      "sha256": "1878292a1fb367595adc715cfad490584961172222cb5b5e777fcf23a992f8a9"
+    },
+    {
+      "file": "assets/score-soundings.mp3",
+      "group": "Island score",
+      "sha256": "d1d1c74577babe6051fab835a7d95a79f7685b01c79ccf32d4edf918ea25bfe8"
+    },
+    {
+      "file": "assets/score-undertow.mp3",
+      "group": "Island score",
+      "sha256": "556a6ea3454d1136496a014848e01c0cd15ab0c827e2b1fe5b6073ad7b4b5a00"
+    },
+    {
+      "file": "assets/score-willemstad.mp3",
+      "group": "Island score",
+      "sha256": "9dba50b776f6c2fdc2dc35a9fb6e770075d8f7ca5a40d39ab5d989516bb05a2d"
+    },
+    {
+      "file": "assets/source.woff2",
+      "group": "Type",
+      "sha256": "19143dca075972bc84e3fd9eab7416dd40cc565dccb2435a044bdfabe060c7d5"
+    },
+    {
+      "file": "assets/specialists.webp",
+      "group": "Paintings",
+      "sha256": "0bf40d8a0b7d312d9076e0258809547fd0a461341beb6a8e901c0a052ea20989"
+    },
+    {
+      "file": "assets/squadron.webp",
+      "group": "Paintings",
+      "sha256": "a2a61e6145674502149113c9561499f7e736e393e33905eb2bd3f247736c51c0"
+    },
+    {
+      "file": "assets/sundown.webp",
+      "group": "Paintings",
+      "sha256": "663cca6eb0d2330a94849baba070d8d193b739796e25704db74f95bfe0460ff7"
+    },
+    {
+      "file": "assets/the-sea-wren.mp3",
+      "group": "Synthesised score",
+      "sha256": "33ab593d962ec871af9775cfcaad2811a83ca8cf0a201f51e0722a3caa881b9c"
+    },
+    {
+      "file": "assets/themes.webp",
+      "group": "Paintings",
+      "sha256": "91f696f9c931a0bfba32dd253b033f8512cc22a861de0079d7f76fa7bf17f56b"
+    },
+    {
+      "file": "assets/willemstad.webp",
+      "group": "Paintings",
+      "sha256": "68ec1aa43aa0f623a7659980312280159beaa16b53ad2432ef5398c1f8256989"
+    },
+    {
+      "file": "icons.js",
+      "group": "Icons",
+      "sha256": "07730cae9f541de995d77600677f1bccd83b709e0ea649a6b37d3b356d1f387f"
+    },
+    {
+      "file": "sound.js",
+      "group": "Foley",
+      "sha256": "de7f4b9aee47f9b2b168c8102bd3dd7ffd1004c4ddd13711847939a6dfc77414"
+    }
+  ]
+}

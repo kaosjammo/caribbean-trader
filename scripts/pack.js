@@ -12,14 +12,7 @@ function embed(file) {
   const data = fs.readFileSync(file).toString('base64')
   return 'data:' + types[path.extname(file)] + ';base64,' + data
 }
-const licenses =
-  read('SEA-SONGS.txt') +
-  '\n' +
-  fs
-    .readdirSync('assets')
-    .filter((x) => x.endsWith('LICENSE.txt'))
-    .map((x) => read('assets/' + x))
-    .join('\n')
+require('./rights')()
 // Keep binary payloads out of stylesheets and executable JS. A single URL
 // serves every CSS rule and canvas that needs the same painting.
 const media = new Map()
@@ -86,7 +79,6 @@ const template = read('index.html')
     (_, file) => '<style>' + style(file) + '</style>'
   )
   .replace(/<script src="([^"]+)"><\/script>/g, (_, file) => '<script>' + read(file) + '</script>')
-  .replace('</html>', () => '<!--\n' + licenses.replaceAll('--', '- -') + '\n-->\n</html>')
 if (
   template.includes('src="assets/') ||
   template.includes('<script src=') ||

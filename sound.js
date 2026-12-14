@@ -148,7 +148,21 @@ const audioFX = (() => {
   }
   let location = 'pier',
     weather = 0
-  function scene(on, where, w) {
+  // A double heartbeat shares the ambience bus, separate from impact effects.
+  // Keep a single clock across redraws so tapping faster cannot stack pulses.
+  let pressure = 0,
+    pulseTimer,
+    pulseRate = 0
+  function pulse() {
+    if (!pulseRate) return
+    const fast = pulseRate === 2
+    const strength = fast ? 0.35 : 0.21
+    voice(109, 49, 0.29, strength, 0, 'sine', 0, 0.012, true)
+    voice(128, 71, 0.22, strength * 0.62, 0.16, 'sine', 0, 0.01, true)
+    pulseTimer = setTimeout(pulse, fast ? 610 : 890)
+  }
+  function scene(on, where, w, danger = pressure) {
+    pressure = danger
     audible = on
     location = where
     weather = w
@@ -166,12 +180,17 @@ const audioFX = (() => {
     fx.gain.value = active ? level / 100 : 0
     ambience.gain.value = active ? atmos / 100 : 0
     if (!active || !level) stop(fx)
-    const next = active && atmos ? where + '/' + w : ''
+    const next = active && atmos ? where + '/' + w + '/' + pressure : ''
     if (room !== next) {
       clearTimeout(timer)
       stop(ambience, !!next)
       room = next
-      if (room) swell()
+      clearTimeout(pulseTimer)
+      pulseRate = room ? pressure : 0
+      if (room) {
+        swell()
+        pulse()
+      }
     }
     if (!active && ctx.state === 'running') ctx.suspend().catch(() => {})
   }

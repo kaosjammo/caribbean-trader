@@ -160,9 +160,13 @@ Sound
 -----
 Choose Island themes for a different tune in every port, at your
 Stronghold and on expeditions. The Kraken has its own battle music.
-In Tavern > Sea songs, choose a favourite or All five songs. Tap a
-selected playlist again to skip to the next song. The Original pair
-alternates Drunken Sailor and Wellerman.
+In Tavern > Sea songs, choose a favourite or All five tunes. Tap the
+selected playlist again to skip ahead. The Tavern pair alternates
+Drunken Sailor and Fiddler on the Quay.
+
+Open Game menu > Credits & licences to hear any of the 26 tracks.
+Tap a title again or go back to resume your music. Listen for the
+pilot’s call in each ending. The heartbeat follows your Ambience level.
 
 Use the speaker to mute everything. In the game menu, adjust Music,
 Effects and Ambience separately. Effects off silences both taps and
@@ -180,5 +184,7 @@ Avoid private browsing if you want your progress saved automatically.
 with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=9) as output:
     output.write(game, game.name)
     output.write("SEA-SONGS.txt")
+    output.write("LICENCES.txt")
+    output.write("assets-register.json")
     output.writestr("START HERE.txt", guide.replace("\n", "\r\n"))
 print(archive, archive.stat().st_size, "bytes")

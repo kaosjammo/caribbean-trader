@@ -131,12 +131,8 @@ async function run(browser, name, width, height) {
   await click('mode raid')
   await click('sail')
   await playing('battle', 0.14)
-  const destination = (await read()).battle.trip.to
   await click('turn yield')
-  await playing(
-    ['harbour', 'havana', 'nassau', 'santo', 'sanjuan', 'willemstad', 'cartagena'][destination],
-    0.14
-  )
+  await playing('wreck', 0.14)
   await click('audio')
   await silent()
   await p.reload()

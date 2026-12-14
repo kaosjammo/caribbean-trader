@@ -22,6 +22,4 @@ def master(source, name, bitrate='80k'):
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
-    for file, track in [('Haul_Away,_Joe.ogg', 'haul-away-joe'), ('Leis_a_Lurrighan.ogg', 'lurrighan'),
-                        ('Shenandoah_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3', 'shenandoah')]:
-        master(folder / file, track)
+    master(folder / 'Leis_a_Lurrighan.ogg', 'lurrighan')

@@ -76,7 +76,7 @@ function note(text) {
   timer = setTimeout(() => (el.hidden = true), 2500)
 }
 function syncAudio(view) {
-  music.sync(s, view, sound, G.forecast(s, s.port))
+  music.sync(s, view, sound, G.forecast(s, s.port), view === 'chart' ? G.plan(s, target, mode) : null)
 }
 function mixer(id, label, value) {
   return `<div class="audio-controls"><label for="${id}">${label}</label><input id="${id}" type="range" min="0" max="100" value="${value}"><output for="${id}">${value}%</output></div>`
@@ -562,7 +562,7 @@ function settings() {
     `<h3>${s.ships[0].name} · Day ${s.day}</h3><p>${saved ? 'Progress saves automatically in this browser.' : 'Local saves are unavailable.'} Export a copy before moving the game or clearing browser data.</p>
     <div class="actions">${button('export', icon('download') + ' Export save')}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}${document.fullscreenEnabled ? button('fullscreen', document.fullscreenElement ? 'Exit full screen' : 'Full screen') : ''}</div>
     ${row('Difficulty', button('difficulty', E.modes[E.mode(s)].name + ' · Change'))}
-    ${button('prologue', icon('sailboat') + ' Watch introduction')}
+    <div class="actions">${button('prologue', icon('sailboat') + ' Watch introduction')}${button('credits', 'Credits & licences')}</div>
     <h3>Audio</h3>
     ${mixer('volume', 'Music', music.volume)}
     ${mixer('fx', 'Effects', audioFX.level)}
@@ -612,6 +612,7 @@ const views = {
   hunts: Sea.board,
   arrival,
   settings,
+  credits,
   difficulty,
   reset: confirmChange,
 }
@@ -879,6 +880,9 @@ function action(command, automatic = false) {
       case 'close':
         next = ''
         break
+      case 'listen':
+        if (screen === 'credits') music.listen(i)
+        break
       case 'audio':
         sound = !sound
         break
@@ -1101,7 +1105,8 @@ function action(command, automatic = false) {
     s.gold === balance
   )
     audioFX.cue('tap')
-  else audioFX.cue(['effects', 'audio'].includes(act) ? 'toggle' : act)
+  else if (act !== 'complete' || s.stage !== 7)
+    audioFX.cue(['effects', 'audio'].includes(act) ? 'toggle' : act)
   save()
   // Editing a piece or moving the camera leaves the canvas and pointer handlers intact.
   if (screen === 'cove' && next === 'cove' && act !== 'room' && act !== 'audio') {

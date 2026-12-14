@@ -3045,3 +3045,50 @@ summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.credits .record-cover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  color: #fff2cd;
+  background: linear-gradient(90deg, #092731f7, #09273188), url(assets/sundown.webp) center 45% / cover;
+  border: 2px solid #a26b24;
+  border-radius: 6px;
+}
+.body .credits .record-cover :is(small, h3) {
+  margin: 0;
+  color: #ffdf99;
+}
+.record-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 6px;
+}
+.body .record-list button {
+  display: flex;
+  gap: 9px;
+  min-height: 46px;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.15;
+  white-space: normal;
+}
+.record-list button span {
+  font-variant-numeric: tabular-nums;
+  color: #f7ce85;
+}
+.body .record-list [aria-pressed=true] {
+  background: linear-gradient(#267266, #0c4039);
+  box-shadow: inset 0 0 0 2px #edca84;
+}
+.record-list [aria-pressed=true]::after {
+  content: '♫';
+  margin-left: auto;
+}
+.credits pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  user-select: text;
+}

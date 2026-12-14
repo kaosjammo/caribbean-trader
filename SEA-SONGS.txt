@@ -1,47 +1,26 @@
-CARIBBEAN TRADER  |  SEA SONGS
-
-Drunken Sailor
-Traditional shanty. Performed by the United States Naval Academy
-Midshipmen Glee Club, 1977. Wikimedia Commons identifies the composition
-and performance as public domain in the United States.
-https://commons.wikimedia.org/wiki/File:%22Drunken_Sailor%22,_performed_by_the_Midshipmen_Glee_Club_(1977).ogg
-
-Wellerman
-Traditional New Zealand whaling song. Performed by the U.S. Navy Band
-Sea Chanters, Concerts on the Avenue, 2024. Wikimedia Commons identifies
-the recording as public domain in the United States.
-https://commons.wikimedia.org/wiki/File:Wellerman_-_U.S._Navy_Band.webm
-
-The recordings are from Wikimedia Commons. Audio was extracted,
-normalised and encoded as MP3 for offline playback. These performances
-are included for atmosphere and are not period reconstructions.
-No affiliation or endorsement is implied.
-
-The Sea Wren and Black Reef are original instrumentals composed for
-Caribbean Trader.
-
-Haul Away, Joe
-Long-drag shanty sung by Shanty Crew X-berg in Berlin. Recording by
-Uwe.Rixdorf. Source and credit
-https://commons.wikimedia.org/wiki/File:Haul_Away,_Joe.ogg
-Recording and the level-adjusted MP3 conversion are licensed under
-Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0).
-https://creativecommons.org/licenses/by-sa/3.0/
+CARIBBEAN TRADER  |  MUSIC AND SOUND
 
 Leis a Lurrighan
-Traditional Scottish Gaelic song performed by Ceili Moss.
-https://commons.wikimedia.org/wiki/File:Leis_a_Lurrighan.ogg
-Original recording by Ceili Moss, level-adjusted and converted to MP3
-under Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+Traditional Scottish Gaelic song performed by Ceili Moss, from On the Shore.
+The recording was sourced from Wikimedia Commons, level-adjusted and
+converted to MP3. The game uses the recording as background music.
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
 https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:Leis_a_Lurrighan.ogg
+https://ceilimoss.bandcamp.com/track/leis-a-lurrighan
+No endorsement is implied.
 
-Shenandoah
-Traditional song arranged by Floyd Werle and Michael Davis and sung
-by the United States Air Force Band Singing Sergeants. The US Air Force
-lists this performance as public domain. Level-adjusted and re-encoded.
-https://commons.wikimedia.org/wiki/File:Shenandoah_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+Drunken Sailor
+Traditional shanty, newly arranged and rendered for this game. No part of
+the former Glee Club recording is used. For historical context see
+Richard Runciman Terry, The Shanty Book, Part I (1921), no. 14.
+https://www.gutenberg.org/files/20774/20774-h/20774-h.htm
 
-The new island themes, Soundings in the Dark and The Undertow are
-original compositions for Caribbean Trader. Instrument samples rendered
-using GeneralUser GS by S. Christian Collins.
-https://github.com/mrbumpy409/GeneralUser-GS
+The Sea Wren and Black Reef were synthesised for the game. The remaining
+instrumental pieces were written for Caribbean Trader. The arrangements
+use GeneralUser GS by S. Christian Collins, rendered with FluidSynth.
+Only the finished music is included, not the SoundFont.
+https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt
+
+The game synthesises its effects and ambience with Web Audio. The films
+are silent. Their accompanying music is controlled by the game.

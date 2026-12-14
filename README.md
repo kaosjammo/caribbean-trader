@@ -6,11 +6,11 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 ## Play offline
 
-Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide and music credits. There is no installation, account or internet connection required.
+Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide, credits and licence notices. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.5.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.6.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.4 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.5 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
 
 ## Play on a phone
 
@@ -214,15 +214,20 @@ Look for **Veteran** after ten crossings, **Prize** on captured vessels and **Kr
 
 ## Music and artwork
 
+**Game menu → Credits & licences** opens the 26-track listening room. Tap a title to preview it, then tap it again or return to the menu to resume the game score. Nella’s theme returns in three forms at the story’s end. Risky routes, storms, high stakes, the last damaged ship, a monster at half health and the outcome at landfall all change the sound. The heartbeat uses the Ambience slider.
+
+See [the rights review and name search](RIGHTS.md) and [asset register](assets-register.json). The current name has prior uses in games. Check a distinctive replacement before a public launch. The build verifies asset hashes and offline notices.
+
 Choose **Island themes** for a different score at each port and your Stronghold. Treasure charts and expeditions play *Soundings in the Dark*. Ordinary battles use *Black Reef*. The Kraken and Leviathan have their own cue, *The Undertow*.
 
-In **Tavern → Sea songs** or the game menu, play one of five vocal recordings, rotate all five or keep the original pair. Tap a selected playlist again to skip ahead. Songs resume after battles. The game menu has separate sliders for music, effects and ambience. **Effects off** silences both taps and background sounds. The speaker mutes everything. Preferences are stored in the browser and do not change your saved campaign.
+In **Tavern → Sea songs** or the game menu, choose from four new tavern arrangements and a sung recording by Ceili Moss, rotate all five or alternate the first pair. Tap a selected playlist again to skip ahead. Songs resume after battles. The game menu has separate sliders for music, effects and ambience. **Effects off** silences both taps and background sounds. The speaker mutes everything. Preferences are stored in the browser and do not change your saved campaign.
 
 [Sea song credits](SEA-SONGS.txt) include the performers, sources and licences. For a local rebuild, install Python 3, NumPy, Mido, FFmpeg and FluidSynth. Run the following from the repository root.
 
 - `python3 scripts/score.py` renders *The Sea Wren* and *Black Reef*.
 - `python3 scripts/tides.py /path/to/GeneralUser-GS.sf2` renders nine more original pieces with [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS). The instrument bank is only needed to render the music.
-- `python3 scripts/mix.py /path/to/recordings` masters the three new vocal tracks. Download the original files from their Wikimedia Commons pages, retaining the original file names with underscores.
+- `python3 scripts/lanterns.py /path/to/GeneralUser-GS.sf2` renders fourteen new pieces. Pass individual cue names after the bank path for a partial render.
+- `python3 scripts/mix.py /path/to/recordings` masters the Ceili Moss recording from Wikimedia Commons. Retain the source file name with underscores.
 - `npm run test:audio` exercises the packaged game offline with Playwright after a build.
 
 [Artwork notes](ART.md) record the built-in image generation prompts and asset paths. [Cinzel](assets/cinzel-LICENSE.txt) and [Source Sans 3](assets/source-sans-3-LICENSE.txt) are bundled under the SIL Open Font Licence. The [Lucide licence](assets/lucide-LICENSE.txt) covers the line icons. Run `node scripts/icons.js` to regenerate the icon subset after changing the selection.

@@ -3,28 +3,21 @@ const music = (() => {
   const tracks = [...document.querySelectorAll('audio')]
   const byId = (id) => document.getElementById(id + '-track')
   const ports = ['harbour', 'havana', 'nassau', 'santo', 'sanjuan', 'willemstad', 'cartagena']
-  const vocals = ['drunken', 'wellerman', 'joe', 'lurrighan', 'shenandoah']
-  // Keep values 0–3 from older versions, including the original two-song rotation.
-  const lists = [
-    [],
-    ['drunken'],
-    ['wellerman'],
-    vocals.slice(0, 2),
-    ['joe'],
-    ['lurrighan'],
-    ['shenandoah'],
-    vocals,
-  ]
-  const labels = [
-    'Island themes',
-    'Drunken Sailor',
-    'Wellerman',
-    'Original pair',
-    'Haul Away, Joe',
-    'Leis a Lurrighan',
-    'Shenandoah',
-    'All five songs',
-  ]
+  // Preserve all eight saved song selections. The four retired recordings
+  // map to fresh performances in their old slots.
+  const set = ['sailor', 'quay', 'oars', 'lurrighan', 'corks']
+  const lists = [[], [set[0]], [set[1]], set.slice(0, 2), [set[2]], [set[3]], [set[4]], set]
+  const labels = lists.map((list, i) =>
+    i === 0
+      ? 'Island themes'
+      : i === 3
+        ? 'Tavern pair'
+        : i === 7
+          ? 'All five tunes'
+          : byId(list[0]).dataset.title
+  )
+  let dramatic = null,
+    pressure = 0
   function pref(key, fallback, max = 100) {
     try {
       const n = Number(localStorage.getItem('caribbean-' + key) ?? fallback)
@@ -45,8 +38,10 @@ const music = (() => {
   let scene = 'harbour',
     environment = 'pier',
     sky = 0
+  let preview = null
   function chosen() {
-    if (scene === 'battle' || scene === 'kraken') return byId(scene)
+    if (preview) return preview
+    if (dramatic) return byId(dramatic)
     return byId(lists[selection][tune] || scene)
   }
   function caption() {
@@ -116,7 +111,7 @@ const music = (() => {
       const track = current
       window.Portable?.load(track)
       track.volume = 0
-      if (change && ['battle', 'kraken'].includes(scene)) track.currentTime = 0
+      if (change && dramatic) track.currentTime = 0
       if (track.ended) track.currentTime = 0
       play(track)
     }
@@ -136,16 +131,20 @@ const music = (() => {
     }
     fade = requestAnimationFrame(mix)
   }
-  for (const id of vocals) {
+  for (const id of set) {
     const song = byId(id)
     song.addEventListener('ended', () => {
       if (current !== song) return
+      if (preview) {
+        update(true)
+        return
+      }
       tune = (tune + 1) % lists[selection].length
       update(true)
     })
   }
   function resume() {
-    audioFX.scene(enabled && !document.hidden, environment, sky)
+    audioFX.scene(enabled && !document.hidden, environment, sky, pressure)
     update(true)
   }
   document.addEventListener('visibilitychange', resume)
@@ -159,6 +158,13 @@ const music = (() => {
     if (e.persisted) resume()
   })
   return {
+    get preview() {
+      return preview
+    },
+    listen(i) {
+      if (!tracks[i]) return
+      preview = preview === tracks[i] ? null : tracks[i]
+    },
     get selection() {
       return selection
     },
@@ -198,33 +204,28 @@ const music = (() => {
         update()
       }, 580)
     },
-    sync(s, view, unmuted, forecast) {
+    sync(s, view, unmuted, forecast, plan) {
+      if (view !== 'credits') preview = null
       started = true
       enabled = unmuted
-      const trip = s.battle?.trip || s.report?.trip
+      const trip = plan || s.battle?.trip || s.report?.trip
       const exploring = ['survey', 'treasure', 'incident'].includes(view)
-      scene = s.battle
-        ? trip.kraken
-          ? 'kraken'
-          : 'battle'
-        : exploring
-          ? 'explore'
-          : s.home?.away
-            ? 'hideaway'
-            : ports[s.port]
-      environment = s.battle
-        ? 'battle'
-        : view === 'crossing'
+      ;[dramatic, pressure] = dramaticScore(s, view, plan, Trader.F)
+      scene = exploring ? 'explore' : s.home?.away ? 'hideaway' : ports[s.port]
+      environment =
+        view === 'crossing'
           ? 'sea'
-          : ['tavern', 'songbook', 'salon', 'match', 'companynight'].includes(view)
-            ? 'inn'
-            : exploring
-              ? 'cave'
-              : s.home?.away
-                ? 'cove'
-                : 'pier'
+          : s.battle
+            ? 'battle'
+            : ['tavern', 'songbook', 'salon', 'match', 'companynight', 'review'].includes(view)
+              ? 'inn'
+              : exploring
+                ? 'cave'
+                : s.home?.away
+                  ? 'cove'
+                  : 'pier'
       sky = trip?.w ?? forecast
-      audioFX.scene(unmuted && !document.hidden, environment, sky)
+      audioFX.scene(unmuted && !document.hidden, environment, sky, pressure)
       update()
     },
     save() {
