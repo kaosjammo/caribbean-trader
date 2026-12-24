@@ -205,7 +205,7 @@ const Guild = (() => {
         (!s.company.name
           ? '<p>Register your company to negotiate harbour rights.</p>' +
             button('charter', 'Found a company')
-          : `<h3>Marlin Line · ${port(p)}</h3>${
+          : `${Cast.line('Marlin Line', '<h3>Marlin Line · ' + port(p) + '</h3>')}${
               D.blocked(s, p)
                 ? '<p>' +
                   (s.empire?.firms.houses[0].owned

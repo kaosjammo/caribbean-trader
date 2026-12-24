@@ -314,7 +314,11 @@ function createCourt(G) {
         .filter((m) => m.group === key)
         .map((m) =>
           row(
-            m.detail + (m.reason ? ' <b>' + m.reason + '</b>' : ''),
+            Cast.line(
+              key === 'election' ? m.id + p : null,
+              m.detail + (m.reason ? ' <b>' + m.reason + '</b>' : ''),
+              'cast-small'
+            ),
             button(
               'docourt ' + m.id,
               m.name + '<br>' + money(m.cost),
@@ -340,7 +344,7 @@ function createCourt(G) {
         .join(' · ')
     }
     const intro = `<div class="inset">
-    <div class="summary"><b>${status(p)}</b>${s.seas ? button('colours', 'War & governors', 'link') : button('cabin', 'Captain’s cabin', 'link')}</div>
+    <div class="summary">${Cast.line(Cast.governor(s, p), '<b>' + status(p) + '</b>')}${s.seas ? button('colours', 'War & governors', 'link') : button('cabin', 'Captain’s cabin', 'link')}</div>
     ${G.X.markets.prosperity(s, p)} prosperity · ${t.stability} stability · ${s.world.standing[p]} standing${income(s) ? '<br>' + money(income(s)) + ' daily council income' : ''}
     ${war ? '<div class="summary"><b>Siege of ' + port(war.blocked) + ' through day ' + war.end + '</b>' + (c.section === 'policy' ? '' : button('docourt section policy', 'Peace talks', 'link')) + '</div>' : ''}
     </div>
@@ -382,7 +386,7 @@ function createCourt(G) {
       intro +
       `<h3>Balance of power</h3>
     <p>${coalition(s) ? '<b>The coalition is active.</b>' : c.truce >= s.day ? 'Truce through day ' + c.truce + '.' : 'Control three ports, own three companies, acquire 14 deeds or declare independence to trigger a coalition.'} Unallied foreign ports under the coalition add 15 risk and pay 12% less than normal for their favourite import.</p>
-    ${ports.map(([name], i) => row('<b>' + name + '</b><br>' + status(i), c.ports[i].stability + ' stability')).join('')}`
+    ${ports.map(([name], i) => row(Cast.line(Cast.governor(s, i), '<b>' + name + '</b><br>' + status(i), 'cast-small'), c.ports[i].stability + ' stability')).join('')}`
     )
   }
   function validate(s, check, int, list) {

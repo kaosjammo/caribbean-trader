@@ -6,6 +6,10 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 [Play Caribbean Trader on GitHub Pages](https://kaosjammo.github.io/caribbean-trader/) · [Changelog](CHANGELOG.md)
 
+## Faces of the Caribbean · 4.1
+
+Meet the people of the seven ports in 80 new portraits. Each governor, election candidate, dockmaster and informant has a face you can recognise on return. The portrait on a trade route follows its captain into the fleet. Rivals keep their likeness across company negotiations, tavern games, the bounty board and battle.
+
 ## Empire · 4.0
 
 New Story and Free play voyages open **Empire** after three crossings. Open **Fleet → Empire** to start earlier or add it to a Classic or existing voyage. This choice stays with the save. Use **Save slots & backups** first if you want an unchanged copy.
@@ -277,7 +281,7 @@ npm test
 npm run build
 npx playwright install chromium firefox webkit
 for browser in chromium firefox webkit; do
-  for suite in portable adventure passage guided browser motion island gestures mobile living polish atmosphere cinema audio saves empire tactics updates; do
+  for suite in portable adventure passage guided browser motion island gestures mobile living polish atmosphere cinema audio saves empire tactics portraits updates; do
     BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
   done
 done

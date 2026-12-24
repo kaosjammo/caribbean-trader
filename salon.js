@@ -6,8 +6,7 @@ const Salon = (() => {
     story = '',
     count = 1,
     faceBid = 2
-  const rivalArt = (i) =>
-    `<i class="guest-art opponent" style="background-position:${[100, 33.333, 0, 66.667, 0][i]}% ${i === 3 ? 0 : i === 4 ? 33.333 : 100}%"></i>`
+  const rivalArt = (i) => Cast.portrait(T.rivals[i], 'opponent')
   const dice = (a) => a.map((n) => '<b>' + String.fromCodePoint(0x267f + n) + '</b>').join('')
   const reviewNeeded = (key) => !key.startsWith('g') || Number(key.slice(1)) >= 500
   function salon() {
@@ -91,7 +90,7 @@ const Salon = (() => {
     return frame(
       'The Velvet Room',
       `<div class="summary">Charisma ${H.charisma(s)} · Renown ${c.renown} ${gold()}</div>
-    <div class="companion"><i class="guest-art" style="background-position:${(H.companion(s) * 100) / 3}% 66.66%"></i><h3>${name}</h3><p>“${hint}”</p></div>
+    <div class="companion">${Cast.portrait(name, 'cast-room')}<h3>${name}</h3><p>“${hint}”</p></div>
     ${story ? '<p class="' + (visitor ? 'curtain' : 'inset') + '">' + story + '</p>' : ''}
     ${
       visitor

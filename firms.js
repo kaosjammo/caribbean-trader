@@ -397,18 +397,21 @@ function createFirms(G) {
         f.houses
           .map((a, j) =>
             row(
-              '<b>' +
-                names[j] +
-                '</b><br>' +
-                state(a) +
-                ' · ' +
-                fleet(a.ships) +
-                '<br>' +
-                (a.owned
-                  ? money(a.dividends) + ' received'
-                  : a.talks
-                    ? 'Talks end on day ' + a.talks.end
-                    : money(value(s, j)) + ' valuation'),
+              Cast.line(
+                names[j],
+                '<b>' +
+                  names[j] +
+                  '</b><br>' +
+                  state(a) +
+                  ' · ' +
+                  fleet(a.ships) +
+                  '<br>' +
+                  (a.owned
+                    ? money(a.dividends) + ' received'
+                    : a.talks
+                      ? 'Talks end on day ' + a.talks.end
+                      : money(value(s, j)) + ' valuation')
+              ),
               action('inspect ' + j, 'Inspect').replace(
                 '<button ',
                 '<button aria-label="Inspect ' + names[j] + '" '
@@ -422,9 +425,8 @@ function createFirms(G) {
       title +
       '<div class="actions">' +
       action('list', 'All houses') +
-      '<h3>' +
-      names[i] +
-      '</h3></div>' +
+      Cast.line(names[i], '<h3>' + names[i] + '</h3>') +
+      '</div>' +
       '<b>' +
       state(h) +
       ' · ' +

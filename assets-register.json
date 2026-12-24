@@ -79,6 +79,11 @@
       "sha256": "a169c0389f39bc2e48d48ebd1995e8bd61325ac1738f655e3002d33d639cfeea"
     },
     {
+      "file": "assets/council.webp",
+      "group": "Paintings",
+      "sha256": "01335ed41d124187e7b9010ed7febcf58ba6fbe5c9d97621a079954583753713"
+    },
+    {
       "file": "assets/cue-bargain.mp3",
       "group": "Lantern score",
       "sha256": "e10971d596eeff8c191c09757196c94b707cdb2c832cb69c6a60ad43db3f4fdd"
@@ -179,6 +184,11 @@
       "sha256": "d68b3d8f080932f52c7c5b3db0c830a5d7b69a56a3dc8afa93e7978bc900a599"
     },
     {
+      "file": "assets/harbourfolk.webp",
+      "group": "Paintings",
+      "sha256": "479f4efb94e788c5669291b08b8b5a20e8286c0a7b2bc56165e11b85aa0c84d6"
+    },
+    {
       "file": "assets/havana.webp",
       "group": "Paintings",
       "sha256": "fe8555bf05eb7e6298ea1fa867fdcfac140dbbfed46d40bcf468568a2808157a"
@@ -227,6 +237,11 @@
       "file": "assets/portraits.webp",
       "group": "Paintings",
       "sha256": "bfe65ebb50c1ace251b918a4f2f25189d5aee7af7eab99f2215717a726362fef"
+    },
+    {
+      "file": "assets/quayside.webp",
+      "group": "Paintings",
+      "sha256": "22e5434bde9acc7a6a81ecce82472174a639589963a229a2517fbf40446013ea"
     },
     {
       "file": "assets/revel.webp",
@@ -289,6 +304,11 @@
       "sha256": "9dba50b776f6c2fdc2dc35a9fb6e770075d8f7ca5a40d39ab5d989516bb05a2d"
     },
     {
+      "file": "assets/skippers.webp",
+      "group": "Paintings",
+      "sha256": "dc9484c24164e4bae0c0781388136a946eac40c8b2b56e63c618b1b6cfc4e9a9"
+    },
+    {
       "file": "assets/source.woff2",
       "group": "Type",
       "sha256": "19143dca075972bc84e3fd9eab7416dd40cc565dccb2435a044bdfabe060c7d5"
@@ -317,6 +337,11 @@
       "file": "assets/themes.webp",
       "group": "Paintings",
       "sha256": "91f696f9c931a0bfba32dd253b033f8512cc22a861de0079d7f76fa7bf17f56b"
+    },
+    {
+      "file": "assets/townsfolk.webp",
+      "group": "Paintings",
+      "sha256": "f074e27eb03825029472f3236086be22e45349d9087121c6c5653814b3a4e6f8"
     },
     {
       "file": "assets/willemstad.webp",

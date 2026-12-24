@@ -207,7 +207,7 @@ const Sea = (() => {
             : roles[note.role]
     return `<div class="theatre ${b.form ? 'fleet-orders' : ''} ${b.trip.mission?.kind || ''} ${b.trip.kraken ? 'abyss' : ''}">
    <div class="captain-bar">
-    ${icon('skull', 28)}
+    ${Cast.enemy(b) || icon('skull', 28)}
     <div><h2 id="panel-title" tabindex="-1">${b.name}</h2><small>Off ${port(b.trip.to)} · Round ${b.round}${F.support(s) ? ' · +' + F.support(s) + ' reserve power' : ''}</small></div>
     ${C.active(s, 'command') ? button('auto', delegating ? 'Stop' : 'Auto', 'command') : ''}
     ${tool('brief', 'Battle guide', 'info')}${speaker()}
@@ -283,7 +283,7 @@ const Sea = (() => {
     return frame(
       'The Black Ledger',
       `<div class="summary">${a.cleared} ${a.cleared === 1 ? 'bounty' : 'bounties'} claimed ${gold()}</div>
-   <div class="wanted">${sprite(h.kind === 0 ? 3 : h.kind === 3 ? 4 : h.kind >= 3 ? 2 : 1, true)}<div><small>Hunt ${h.kind + 1} of 6 · Season ${h.cycle + 1}</small><h3>${h.name}</h3>${port(h.to)} · ${plural(fleetSize, 'ship')}<strong>${money(h.price)} + ${fleetSize + 1} salvage</strong></div></div>
+   <div class="wanted">${Cast.portrait(h.name)}<div><small>Hunt ${h.kind + 1} of 6 · Season ${h.cycle + 1}</small><h3>${h.name}</h3>${port(h.to)} · ${plural(fleetSize, 'ship')}<strong>${money(h.price)} + ${fleetSize + 1} salvage</strong></div></div>
    <p>${h.story}</p>
    <p>${conflict ? 'Your campaign battle takes priority. Finish it first.' : tracked && s.port === h.to ? 'Sail away and return to retry, or cancel and take a new heading.' : 'Sail direct or cautious to meet this fleet. If you escape or lose, the contract stays open.'}</p>
    <div class="actions">${tracked ? button('track', 'Cancel bounty') + (s.port === h.to ? '' : button('dest ' + h.to, 'Plot course', 'gold')) : button('track', 'Accept bounty', 'gold', conflict)}

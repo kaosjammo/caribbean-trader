@@ -1,5 +1,11 @@
 # Caribbean Trader changelog
 
+## 4.1.0 · Faces of the Caribbean
+
+- Meet the cast in 80 new paintings across the campaign, the tavern, the seven ports and the fleet.
+- See a trading captain before hiring them and recognise your rivals across the bounty board, negotiations, wagers and battles.
+- See the winning candidate take office in each port after an election.
+
 ## 4.0.0 · A Caribbean empire
 
 - Trade through seven regional supply crises and decide how to respond to the food shortage in Santo Domingo.

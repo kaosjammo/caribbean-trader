@@ -8,7 +8,7 @@ const Island = (() => {
   function chase() {
     const l = lost()
     return l && !s.home?.away
-      ? `<div class="inset"><h3>Lost deed · ${l.ship.name}</h3>${G.T.rivals[l.rival]} sails off ${port(l.to)}. Take a Direct crossing and board the lead ship. ${button('pursue', 'Track deed', 'gold')}</div>`
+      ? `<div class="inset">${Cast.line(G.T.rivals[l.rival], '<h3>Lost deed · ' + l.ship.name + '</h3>', 'cast-small')}${G.T.rivals[l.rival]} sails off ${port(l.to)}. Take a Direct crossing and board the lead ship. ${button('pursue', 'Track deed', 'gold')}</div>`
       : ''
   }
   function passage() {

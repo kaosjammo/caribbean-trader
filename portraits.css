@@ -1,0 +1,117 @@
+/* The same burnished rim for a miniature on parchment or on the navy HUD. */
+.cameo {
+  display: inline-block;
+  flex: none;
+  width: clamp(50px, 11vw, 68px);
+  aspect-ratio: 1;
+  vertical-align: middle;
+  background: #10393b no-repeat;
+  background-size: 400% 400%;
+}
+.cameo,
+.face:not(.flagship-art),
+.capt-art,
+.specialist .portrait {
+  border-radius: 50%;
+  border: 2px solid #f0c47a;
+  box-shadow:
+    inset 0 0 0 1px #372113c9,
+    inset 0 -4px 7px #110b0340,
+    0 0 0 1px #552f18,
+    0 0 0 2px #cd9453,
+    0 3px 6px #2e170d59;
+}
+.cast-quayside {
+  background-image: url(assets/quayside.webp);
+}
+.lead .cameo {
+  float: left;
+  margin: 4px 10px 4px 2px;
+}
+.cast-harbourfolk {
+  background-image: url(assets/harbourfolk.webp);
+}
+.cast-skippers {
+  background-image: url(assets/skippers.webp);
+}
+.cast-townsfolk {
+  background-image: url(assets/townsfolk.webp);
+}
+.cast-council {
+  background-image: url(assets/council.webp);
+}
+.cast-portraits {
+  background-image: url(assets/portraits.webp);
+  background-size: 300% 300%;
+}
+.cast-captains {
+  background-image: url(assets/captains.webp);
+  background-size: 300% 300%;
+}
+.cast-line {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 16px);
+  min-width: 0;
+  padding: 4px 2px;
+}
+.cast-line > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.body .cast-line h3 {
+  margin: 0;
+}
+.cast-small {
+  width: clamp(32px, 8vw, 44px);
+}
+.cast-tiny {
+  width: 29px;
+}
+.cast-room {
+  width: clamp(68px, 16vw, 102px);
+}
+.cameo.opponent {
+  width: clamp(64px, 18vw, 92px);
+}
+.companion .cameo {
+  grid-row: span 2;
+  margin: auto;
+}
+.story-head .cast-line {
+  gap: 16px;
+}
+.story-head .cameo {
+  width: clamp(54px, 10vw, 74px);
+}
+.wanted .cameo {
+  width: min(29%, 110px);
+}
+.captain-bar .cameo {
+  width: clamp(32px, 5vh, 50px);
+}
+@media (max-height: 440px), (max-width: 400px) {
+  .captain-bar .cameo {
+    width: 28px;
+  }
+  .story-head .cameo {
+    width: 46px;
+  }
+  .cast-small {
+    width: 34px;
+  }
+}
+
+/* On low landscape screens the map markers must clear the fixed departure bar. */
+@media (max-height: 550px) and (orientation: landscape) {
+  .chart .mentor-tip .cameo {
+    display: none;
+  }
+  .chart .mentor-tip .cast-line {
+    padding: 0;
+  }
+  .chart .mentor-tip + .voyage .map {
+    max-width: max(270px, 95dvh);
+    margin-inline: auto;
+  }
+}

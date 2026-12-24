@@ -347,7 +347,7 @@ function yard() {
   return frame(
     'Shipyard',
     `<div class="summary">${plural(s.ships.length, 'ship')} · ${G.free(s)} free spaces ${gold()}</div>
-    ${repair()}<div class="actions">${button('outfit', 'Refit flagship', 'gold')}${button('fleet', 'Refit another ship')}${button('hunts', 'Bounty board')}</div><small>${s.admiralty.salvage} salvage · Upgrade cannons and fit specialist equipment in Ship’s papers.</small>${hulls.map((h, i) => `<div class="person">${Sea.sprite(i)}<div><h3>${h.name}</h3>${h.space} cargo · ${h.hands} crew · +${h.power} strength${h.role ? '<small>' + h.role + '</small>' : ''}</div>${button('ship ' + i, 'Buy · ' + money(h.price), 'gold', s.gold < h.price || s.ships.length >= 60)}</div>`).join('')}
+    ${Cast.line('foreman', repair(), 'cast-small')}<div class="actions">${button('outfit', 'Refit flagship', 'gold')}${button('fleet', 'Refit another ship')}${button('hunts', 'Bounty board')}</div><small>${s.admiralty.salvage} salvage · Upgrade cannons and fit specialist equipment in Ship’s papers.</small>${hulls.map((h, i) => `<div class="person">${Sea.sprite(i)}<div><h3>${h.name}</h3>${h.space} cargo · ${h.hands} crew · +${h.power} strength${h.role ? '<small>' + h.role + '</small>' : ''}</div>${button('ship ' + i, 'Buy · ' + money(h.price), 'gold', s.gold < h.price || s.ships.length >= 60)}</div>`).join('')}
     <p>Ships join your convoy immediately. Hire a captain in Fleet to send a spare ship out trading. Your charter covers up to 60 ships.</p>
     <div class="actions end">${button('supply', 'Supplies')}${button('fleet', 'Manage fleet')}</div>`
   )
@@ -431,7 +431,7 @@ function fleet() {
           b.krakenBane ? 'Kraken-Bane' : '',
         ].filter(Boolean)
         return `<div class="person ship-entry">${Sea.sprite(b.type)}<div><h3>${Adventure.pennant(b)} ${b.name}</h3>${honours.length ? '<small class="honours">' + icon('trophy', 15) + ' ' + honours.join(' · ') + '</small>' : ''}${h.name} · ${W.capacity(b)} cargo${stored ? ' · Laid up in ' + port(b.laidUp) : r ? '' : i === 0 ? ' · Flagship' : F.line(s).includes(b) ? ' · Escort' : ' · Reserve'}<br>${F.strength(b)} power · ${F.cannons[b.cannons || 0][0]}<div class="hull ship-health">${bar(F.hp(s, b), F.hp(s, b) < 35)} ${F.hp(s, b)}% hull</div>
-      ${r ? `Capt. ${r.captain} · ${port(r.from)} → ${port(r.to)}<br>${r.qty} ${good(r.good)} · ${plural(r.days, 'day')} left · ${money(r.profit)} earned${traffic(r.from, r.to, b)}` : ''}</div>
+      ${r ? `${Cast.line(r.captain, 'Capt. ' + r.captain + ' · ' + port(r.from) + ' → ' + port(r.to), 'cast-tiny')}${r.qty} ${good(r.good)} · ${plural(r.days, 'day')} left · ${money(r.profit)} earned${traffic(r.from, r.to, b)}` : ''}</div>
       <div class="stack">${stored ? '' : button('outfit ' + b.id, 'Refit & rename', 'link')}${r ? button('recall ' + b.id, 'Recall') : stored ? (b.laidUp === s.port ? '' : button('dest ' + b.laidUp, 'Plot course')) : i ? (s.empire ? button('dofleets select ' + b.id, 'Give orders') : '') + button('route ' + b.id, 'Trade route') + button('lead ' + b.id, 'Make flagship', 'link') + (!F.line(s).includes(b) ? button('escort ' + b.id, 'Make escort') : '') : button('yard', 'Shipyard')}${!r ? button('mooring ' + b.id, stored ? 'Launch or sell' : 'Lay up or sell', 'link') : ''}</div></div>`
       })
       .join('')}
@@ -452,6 +452,7 @@ function route() {
   return frame(
     'Trade route',
     `<div class="summary">${b.name} · ${port(s.port)} ${gold()}</div>
+    ${Cast.line(G.routeCaptain(b.id), `<small>Trading captain</small><h3>Capt. ${G.routeCaptain(b.id)}</h3>`)}
     ${Adventure.orders()}${C.active(s, 'routes') && Adventure.order < 0 ? '<p>Isaac picks a new destination after the first delivery. Choose fixed cargo to keep this route.</p>' : ''}<p>Hire a captain for 180 gold and set aside a refundable ${money(bond)} for cargo. Your share is ${(Adventure.style === 2 ? 75 : 65) + (G.L.lvl(s, 0) >= 2 ? 5 : 0) + (W.gear(b, 5) ? 8 : 0) + (s.world.service[2] >= 5 ? 5 : 0) + (s.empire ? Math.round(100 * G.X.legacy.route(s)) : 0)}% of the margin less 5 gold. Pirates or embargoes can wipe out a run’s profits.${E.rules(s).depth ? ' Ships between the same two ports share demand. The margin falls in both directions.' : ''}</p>
     ${G.free(s) < W.capacity(b) ? '<p class="danger">Sell cargo to free ' + (W.capacity(b) - G.free(s)) + ' more spaces first.</p>' : ''}
     ${ports.map((p, i) => (i === s.port ? '' : row(`<b>${p[0]}</b> · ${good(Adventure.order < 0 ? G.best(s, s.port, i).i : Adventure.order)} · ${plural(G.routeDays(b, s.port, i, Adventure.style), 'day')} each way${traffic(s.port, i, b)}`, button('assign ' + i, 'Hire · ' + money(bond + 180), '', s.gold < bond + 180 || G.free(s) < W.capacity(b))))).join('')}
@@ -477,16 +478,17 @@ function quests() {
   return frame(
     screen === 'quests' ? 'Quests' : 'Governor’s office',
     `<div class="summary">Day ${s.day} · ${port(s.port)} ${gold()}</div>
+    ${screen === 'governor' ? Cast.line(Cast.governor(s, s.port), '<small>Governor of ' + port(s.port) + '</small><h3>' + G.L.banner(s, s.port) + '</h3>') : ''}
     ${
       s.world.mode === 'free'
         ? '<h3>Free play</h3><p>Choose a contract or follow a tip from the tavern.</p>'
         : G.P.active(s)
-          ? '<h3>' +
-            G.P.episode(s.passage)[0] +
-            '</h3>' +
-            button(s.world.decisions.length <= s.stage ? 'tale' : 'brief', 'Continue story', 'gold')
+          ? Cast.line(
+              Cast.episodes[Math.floor(s.passage.step / 3)],
+              '<h3>' + G.P.episode(s.passage)[0] + '</h3>'
+            ) + button(s.world.decisions.length <= s.stage ? 'tale' : 'brief', 'Continue story', 'gold')
           : c
-            ? `<div class="person intro">${face(8)}<div><small>The Free Sea · Chapter ${s.stage + 1} of 7</small><h3>${c[0]}</h3></div></div>
+            ? `<div class="person intro">${screen === 'governor' && Cast.governor(s, s.port) === Cast.objectives[s.stage] ? '' : Cast.portrait(Cast.objectives[s.stage])}<div><small>The Free Sea · Chapter ${s.stage + 1} of 7</small><h3>${c[0]}</h3></div></div>
       <p>${c[1]}</p>${s.passage && s.world.mentor && [2, 6].includes(s.stage) && !s.bossWin ? '<p>Amara · Repair before sailing in. Recall your captains for extra support. Brace when you see a heavy attack coming and use Surge when it’s ready.</p>' : ''}${s.world.mode === 'story' ? button('tale', s.world.decisions.length <= s.stage ? 'Make a decision' : 'Read chapter') : ''}<div class="inset"><strong>${c[2]}</strong><br>${progress[s.stage]} · Reward ${money(c[3])}
       <div class="actions end">${campaignReady() && s.world.mode === 'story' && s.world.decisions.length <= s.stage ? button('tale', 'Continue story', 'gold') : campaignReady() ? button('complete', 'Claim reward', 'gold') : targetPort != null && s.port !== targetPort ? button('dest ' + targetPort, 'Plot course') : s.stage === 4 || s.stage === 6 ? button('fleet', 'Fleet') : s.stage === 1 ? button('crew', 'Crew') : button('market', 'Market')}</div></div>`
             : s.world.mode === 'story'

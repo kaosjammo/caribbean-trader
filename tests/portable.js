@@ -6,7 +6,16 @@ const { pathToFileURL } = require('node:url')
 const html = process.argv[2] || 'dist/Caribbean Trader.html'
 const page = fs.readFileSync(html, 'utf8')
 const files = new Set()
-for (const file of ['index.html', 'style.css', 'sea.css', 'expansion.css']) {
+for (const file of [
+  'index.html',
+  'style.css',
+  'sea.css',
+  'expansion.css',
+  'empire.css',
+  'tactics.css',
+  'updates.css',
+  'portraits.css',
+]) {
   for (const [path] of fs
     .readFileSync(file, 'utf8')
     .matchAll(/assets\/[\w.-]+\.(?:woff2|webp|mp3|mp4|svg)/g))

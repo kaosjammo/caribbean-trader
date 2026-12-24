@@ -36,7 +36,7 @@ async function run(browser, width) {
   const snap = async (label) => {
     await page.evaluate(async () => {
       await document.fonts.ready
-      for (const item of document.querySelectorAll('.imperial .map, .empire-banner')) {
+      for (const item of document.querySelectorAll('.imperial .map, .empire-banner, .imperial .cameo')) {
         const src = getComputedStyle(item).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
         if (!src) throw Error('Missing background ' + item.className)
         const image = new Image()
