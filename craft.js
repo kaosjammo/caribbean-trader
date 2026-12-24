@@ -319,7 +319,8 @@ function createCraft({ goods, ports, log, free, remove, world, company }) {
         }
   }
   const concession = (s, p) => s.industry?.concessions[p]
-  const blocked = (s, p) => concession(s, p)?.bought || concession(s, p)?.until >= s.day
+  const blocked = (s, p) =>
+    s.empire?.firms.houses[0].owned || concession(s, p)?.bought || concession(s, p)?.until >= s.day
   const festival = (s, p, i) => {
     const f = concession(s, p)?.festival
     return f?.i === i && f.end >= s.day
@@ -335,7 +336,7 @@ function createCraft({ goods, ports, log, free, remove, world, company }) {
     } else if (act === 'sponsor' && valid(s, i) && s.gold >= 480 && !(c.festival?.end >= s.day)) {
       c.festival = { i, end: s.day + 4 }
       s.gold -= 480
-    } else if (act === 'buyout' && !c.bought && s.gold >= 4400) {
+    } else if (act === 'buyout' && !s.empire?.firms.houses[0].owned && !c.bought && s.gold >= 4400) {
       c.bought = true
       s.gold -= 4400
     } else if (act === 'undercut' && !blocked(s, p) && s.cargo[item] >= 8) {

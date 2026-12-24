@@ -4,7 +4,12 @@ const Guild = (() => {
   const place = () => (s.home?.away ? 7 : s.port)
   const cue = (label, show, desc) =>
     show
-      ? label + '<span class="guild-signal" role="img" aria-label="' + desc + '" title="' + desc + '"></span>'
+      ? label +
+        '<span class="guild-signal" role="img" aria-label="' +
+        desc +
+        '" title="' +
+        desc +
+        '"></span>'
       : label
   function stock(p = place()) {
     if (!s.industry || !G.D.warehouse(s, p)) return 0
@@ -203,7 +208,11 @@ const Guild = (() => {
           : `<h3>Marlin Line · ${port(p)}</h3>${
               D.blocked(s, p)
                 ? '<p>' +
-                  (c.bought ? 'Branch acquired.' : 'Marlin suspended through day ' + c.until + '.') +
+                  (s.empire?.firms.houses[0].owned
+                    ? 'Marlin Line belongs to your company.'
+                    : c?.bought
+                      ? 'Branch acquired.'
+                      : 'Marlin suspended through day ' + c.until + '.') +
                   '</p>'
                 : '<p>Close this branch to stop Marlin buying local stock and depressing bids while their fleet visits.</p>' +
                   row(

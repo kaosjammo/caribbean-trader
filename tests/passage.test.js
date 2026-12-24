@@ -48,8 +48,12 @@ test('campaign gates, margin, distinct sales and partial deliveries survive relo
     assert.throws(() => reload({ ...s, passage: { ...s.passage, ...patch } }))
   }
 })
-test('full campaign from one sloop with real economy, voyages and chapter gates', (t) => {
+test('full campaign from one sloop with real economy, voyages and chapter gates', (t) =>
+  campaign(t, false))
+test('full campaign with Empire activated on the third crossing', (t) => campaign(t, true))
+function campaign(t, empire) {
   let s = story()
+  if (empire) s.empirePending = true
   const guard = () => assert.ok(s.day < 6000, 'stalled at ' + s.passage.step + ' on day ' + s.day)
   function fund(n) {
     while (s.gold < n) {
@@ -192,6 +196,14 @@ test('full campaign from one sloop with real economy, voyages and chapter gates'
       case 'refined':
         if (!s.cargo[6]) {
           sail(1)
+          // Extra crossings and cargo losses can exhaust the first batch.
+          if (empire && !s.world.branches[1].store[6]) {
+            for (const i of [0, 2]) {
+              buy(i, 8)
+              assert.ok(W.transfer(s, i, true))
+            }
+            G.advance(s, 4)
+          }
           assert.ok(W.transfer(s, 6, false))
         }
         sail(next)
@@ -255,5 +267,7 @@ test('full campaign from one sloop with real economy, voyages and chapter gates'
   }
   assert.equal(s.stage, 7)
   assert.equal(s.passage.step, 72)
+  assert.equal(!!s.empire, empire)
+  if (empire) assert.equal(s.empire.legacy.battle, 0)
   t.diagnostic(s.stats.voyages + ' crossings, day ' + s.day)
-})
+}

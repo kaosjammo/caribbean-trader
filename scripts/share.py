@@ -19,6 +19,18 @@ Play offline
    your own company, or Classic for the original campaign.
    No installation, account or internet connection is required.
 
+Empire
+------
+Story and Free play open Empire after three crossings. On older saves
+and in Classic, choose Fleet > Empire to open the ledger permanently.
+Check Living markets for shortages, chart passages, hear officer requests
+and dispatch spare ships. The flag in battle changes your formation.
+Found a company to negotiate with five trading houses. Agree two terms,
+then sign or counteroffer. A refusal locks you out for eight days.
+Buy all 189 titles and all five houses to control the seven ports.
+Game menu > What’s new lists changes. Offline copies never check the
+network. Download your save before opening a newer game file.
+
 Story mode
 ----------
 The full story includes 24 episodes with 72 assignments between

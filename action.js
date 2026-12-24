@@ -46,7 +46,7 @@ const Sea = (() => {
     const label = enemy ? 'Target ' : 'Cover with '
     const accessible = v.name.replaceAll('"', '&quot;')
     return `<button data-do="${enemy ? 'mark' : 'cover'} ${id}" aria-pressed="${chosen}" aria-label="${label}${accessible}, ${n} ${enemy && b.trip.kraken ? 'health' : 'hull'}" class="vessel ${enemy ? 'hostile' : 'friendly'} group-${group.length} slot-${i} ${chosen ? 'locked' : ''} ${left <= 35 ? 'listing' : ''}" style="--delay:${-i * 1.3 - (enemy ? 1 : 0)}s">
-     <span class="afloat"><i class="foam"></i>${enemy && b.trip.kraken ? beast(id) : sprite(v.type, enemy)}${left <= 35 ? '<i class="burn"></i>' : ''}</span>
+     <span class="afloat"><i class="foam"></i>${enemy && b.trip.kraken ? beast(id) : sprite(v.type, enemy)}${left <= 35 || v.fire ? '<i class="burn"></i>' : ''}</span>
      <span class="ship-tag">${chosen ? icon(enemy ? 'target' : 'shield', 15) : ''}<b>${name}</b><strong>${n}</strong>${bar(left, enemy)}</span>
     </button>`
   }
@@ -54,9 +54,91 @@ const Sea = (() => {
     if (b.trip.kraken) return ''
     const chance = F.boarding(s)
     return `<div class="tactics" role="group" aria-label="Volley type and boarding">
-      ${F.shots.map((shot, i) => `<button data-do="ammo ${shot}" aria-pressed="${(b.shot || 'round') === shot}"><i class="pellet ${shot}" aria-hidden="true"></i>${['Round', 'Chain', 'Grape'][i]}</button>`).join('')}
+      ${F.payloads(s)
+        .map(
+          (shot, i) =>
+            `<button data-do="ammo ${shot}" aria-pressed="${(b.shot || 'round') === shot}"><i class="pellet ${shot}" aria-hidden="true"></i>${['Round', 'Chain', 'Grape', 'Heated'][i]}</button>`
+        )
+        .join('')}
       ${button('turn board', chance ? 'Board ' + chance + '%' : 'Board ≤' + (v.grape ? 55 : 30) + '%', chance ? 'ready' : '', !chance)}
     </div>`
+  }
+  function orders(b) {
+    switch (F.objective(b)) {
+      case 'dispatch':
+        if (b.dispatch === 'taken')
+          return [
+            'Papers secured · win for 520 gold',
+            'Defeat the escorts to bring the dispatches home.',
+          ]
+        if (b.dispatch === 'lost')
+          return [
+            'Papers lost · defeat the escort',
+            'The dispatches are gone. You can still claim the ordinary raid reward.',
+          ]
+        return [
+          b.round > 5
+            ? 'Keep the courier pinned · board now'
+            : 'Board the captain by round 5 · 520 gold',
+          'Board the lead ship and win to seize her dispatches. From round 5 the courier slips away after each order unless you hold Pursuit or keep Chain on the lead ship. Grape makes boarding easier. Auto brings you alongside. You decide when to board.',
+        ]
+      case 'escape':
+        return [
+          'Escape the hunters · 230 gold',
+          'Lead the hunters away from a relief convoy. Escape for 230 gold and clear up to 2 Wanted. Fight to win the usual spoils instead.',
+        ]
+      case 'pilot':
+        return b.pilot
+          ? [
+              'Guard pilot · ' + b.pilot + ' hull · ' + plural(7 - b.round, 'round') + ' left',
+              'A pilot is trying to patch her boat. Win or hold out for six rounds with her afloat to earn 360 gold. Each enemy hit costs her 10 hull. Brace cuts that to 5 and Defensive circle cuts it to 1. Interrupt the attacker to prevent all damage.',
+            ]
+          : [
+              'Pilot lost · defeat the pirates',
+              'There is no-one left to guide you through the reef. Defeat the pirates or escape.',
+            ]
+      case 'vanguard':
+        return [
+          !b.foes[0].hp
+            ? b.late
+              ? 'Flagship down · defeat the escort'
+              : 'Reinforcements cut off · win for 280 gold'
+            : b.late
+              ? 'Reinforcements · +12 incoming'
+              : 'Stop flagship by round 4 · 280 gold',
+          'Sink or board the flagship by the end of round 4, then win to earn an extra 280 gold. Otherwise reinforcements add 12 to attacks until the flagship falls.',
+        ]
+      default:
+        return [
+          b.trip.kraken
+            ? 'Defeat the head'
+            : b.trip.pursuit
+              ? 'Board the captain for your deed'
+              : 'Defeat the enemy fleet',
+          '',
+        ]
+    }
+  }
+  function signals(b) {
+    if (!b.form) return ''
+    return `<div class="fleet-signal">
+      <button data-do="brief fleet" aria-label="Change formation · ${F.formations[b.form][0]}" aria-haspopup="dialog">${icon('flag', 16)}${F.formations[b.form][0]} ▾</button>
+      <span aria-live="polite">${orders(b)[0]}</span>
+    </div>`
+  }
+  function formations(b) {
+    if (!b.form) return ''
+    const [name, detail] = orders(b)
+    return `<p><b>${name}</b>${detail ? '<br>' + detail : ''}</p>
+      <h3>Formation</h3><p>Change formation before any order. No turn passes.</p>
+      <div class="fleet-signals" role="group" aria-label="Choose formation">${Object.entries(
+        F.formations
+      )
+        .map(
+          ([form, [label, tip]]) =>
+            `<button data-do="form ${form}" aria-pressed="${b.form === form}"><b>${label}</b><span>${tip}</span></button>`
+        )
+        .join('')}</div>`
   }
   function prize() {
     const { name, type } = s.prize
@@ -89,11 +171,11 @@ const Sea = (() => {
       )
     const note = b.foes[b.mark]
     const roles = {
-      Guard: 'Protects leader · −8 to your volley',
+      Guard: 'Protects leader · −' + (b.form === 'line' ? 4 : 8) + ' to your volley',
       Tender: 'Restores 8 leader hull each round',
       Cutter: 'Adds 9 to heavy assaults',
       Leader: guard
-        ? 'Guarded · −8 to your volley'
+        ? 'Guarded · −' + guard + ' to your volley'
         : b.foes.length > 1
           ? 'Tap an enemy to retarget'
           : 'Defeat the enemy fleet',
@@ -109,24 +191,28 @@ const Sea = (() => {
     }
     if (b.trip.mission?.kind === 'serpent' && threat === 1) roles.Leader = 'Brace or lose 8 morale'
     const status = [
+      note.fire ? 'Fire · ' + note.fire + ' left' : '',
       note.chain ? 'Chain · ' + note.chain + ' left' : '',
       note.grape ? 'Grape · ' + note.grape + ' left' : '',
     ]
       .filter(Boolean)
       .join(' / ')
     const tip =
-      b.shot === 'grape'
-        ? '45% damage · Board at 55% hull'
-        : b.shot === 'chain'
-          ? '65% damage · Weaken heavy orders'
-          : roles[note.role]
-    return `<div class="theatre ${b.trip.mission?.kind || ''} ${b.trip.kraken ? 'abyss' : ''}">
+      b.shot === 'heated'
+        ? '60% damage · burns for two orders'
+        : b.shot === 'grape'
+          ? '45% damage · Board at 55% hull'
+          : b.shot === 'chain'
+            ? '65% damage · Weaken heavy orders'
+            : roles[note.role]
+    return `<div class="theatre ${b.form ? 'fleet-orders' : ''} ${b.trip.mission?.kind || ''} ${b.trip.kraken ? 'abyss' : ''}">
    <div class="captain-bar">
     ${icon('skull', 28)}
     <div><h2 id="panel-title" tabindex="-1">${b.name}</h2><small>Off ${port(b.trip.to)} · Round ${b.round}${F.support(s) ? ' · +' + F.support(s) + ' reserve power' : ''}</small></div>
     ${C.active(s, 'command') ? button('auto', delegating ? 'Stop' : 'Auto', 'command') : ''}
     ${tool('brief', 'Battle guide', 'info')}${speaker()}
    </div>
+   ${signals(b)}
    <section class="ocean" aria-label="Battle at sea">
    <div class="ripples"></div>
    ${enemies.map((v, i) => ship(v, i, enemies, true)).join('')}
@@ -141,7 +227,7 @@ const Sea = (() => {
    <div class="controls battle-keys">
     ${command('press', 'Volley', 'crosshair', F.volley(s) === F.volley(s, 5) ? F.volley(s) + ' damage' : F.volley(s) + '–' + F.volley(s, 5) + ' damage', 'gold')}
     ${command('brace', 'Brace', 'shield', 'Guard + charge')}
-    ${command('surge', 'Surge', 'zap', b.focus ? 'Hit all ships' : 'Brace first', b.focus ? 'charged' : '')}
+    ${command('surge', 'Surge', 'zap', b.focus >= 14 ? 'Hit all ships' : 'Brace first', b.focus >= 14 ? 'charged' : '')}
     ${command('patch', 'Mend', 'wrench', '+32 · ' + b.kits + ' left')}
     ${command('flee', 'Escape', 'wind', G.escapeChance(s) + '% chance')}
     ${command('yield', 'Surrender', 'flag', 'Lose ¼ cargo')}
@@ -154,14 +240,18 @@ const Sea = (() => {
     if (old) {
       old.remove()
       root.querySelectorAll('[inert]').forEach((n) => (n.inert = false))
-      root.querySelector('[data-do=brief]').focus()
+      root
+        .querySelector(old.dataset.origin === 'fleet' ? '.fleet-signal button' : '[data-do=brief]')
+        .focus()
       return
     }
+    const origin = document.activeElement?.closest('.fleet-signal') ? 'fleet' : 'help'
     for (const child of root.children) child.inert = true
     root.insertAdjacentHTML(
       'beforeend',
-      `<div class="sea-guide" role="dialog" aria-label="Fleet orders">
+      `<div class="sea-guide" data-origin="${origin}" role="dialog" aria-label="Fleet orders">
    ${tool('brief', 'Return to battle', 'x')}<h3>Fleet orders</h3>
+   ${formations(s.battle)}
    <p>Tap an enemy to mark it. Tap a friendly ship to take the next hit. These choices cost no turn. Defeat the ship giving the next order to interrupt it.</p>
    <p>Volley hits one ship. Brace cuts damage by 85% and adds 14 power, up to 28. Spend that charge on a stronger volley or use Surge to hit every enemy. Mend restores up to 32 hull to each active ship.</p>
    ${s.battle.trip.mission?.kind === 'serpent' ? '<p>Defeat the Leviathan’s head. The Coil shields it and the Lash boosts its attack. Brace against heavy orders to avoid losing 8 morale to its roar.</p>' : s.battle.trip.kraken ? '<p>Sink the head to win. Coil absorbs 24 damage aimed at the head and Lash adds 9 to every hit. At half health the Kraken gains 12 attack.</p>' : '<p>Guards protect the leader. Tenders restore its hull. Cutters strengthen heavy assaults.</p>'}
@@ -170,7 +260,8 @@ const Sea = (() => {
        ? ''
        : `<h3>Volley types</h3>
    <p>Round deals full damage. Chain reduces heavy assaults, silences a Cutter’s bonus and adds 20 points to Escape. Grape halves that enemy’s attack and leaves at least 1 hull. Both effects last through the next two orders.</p>
-   <p>Board at 30% hull or less, or 55% with Grape. Stronger ships and higher morale help. Failure costs 4 morale. Capture a prize or ransom it for gold and salvage. A full fleet always takes the ransom. Surge and Auto use full damage. Auto leaves boarding to you.</p>`
+   ${s.battle.form ? '<p>Heated shot deals 60% damage. Fire burns 8 hull on each of the next two orders and blocks repairs to or from that ship. Fire can sink a ship even if you switch to Grape.</p>' : ''}
+   <p>Board at 30% hull or less, or 55% with Grape. Stronger ships and higher morale help. Failure costs 4 morale. Capture a prize or ransom it for gold and salvage. A full fleet always takes the ransom. Surge uses full damage. Auto leaves boarding to you.</p>`
    }
    <p>Hire Ana Cruz in Crew → Hire specialists to unlock Auto. She stops when all ships in the line fall below 32 hull. Tap Stop to take over at any time.</p>
    <h3>Your line · ${F.power(s)} power</h3>
@@ -211,7 +302,7 @@ const Sea = (() => {
     const a = s.admiralty
     return `<div class="forge"><div>${sprite(v.type)}<div><small>${hulls[v.type].name} · ${F.hp(s, v)}% hull · ${F.strength(v)} power</small><h3>${F.cannons[tier][0]}</h3>
     <div class="ranks">${[1, 2, 3].map((k) => `<i class="${k <= tier ? 'earned' : ''}"></i>`).join('')}</div></div></div>
-   ${next ? row('<b>' + next[0] + '</b> · +' + (next[3] - F.cannons[tier][3]) + ' power<br>' + money(next[1]) + (next[2] ? ' · ' + next[2] + ' salvage' : ''), button('cannons ' + v.id, 'Upgrade', 'gold', !!v.route || v.laidUp !== undefined || s.gold < next[1] || a.salvage < next[2])) : '<b>Highest cannon tier reached</b>'}
+   ${next ? row('<b>' + next[0] + '</b> · +' + (next[3] - F.cannons[tier][3]) + ' power<br>' + money(next[1]) + (next[2] ? ' · ' + next[2] + ' salvage' : ''), button('cannons ' + v.id, 'Upgrade', 'gold', !!v.route || !!v.duty || v.laidUp !== undefined || s.gold < next[1] || a.salvage < next[2])) : '<b>Highest cannon tier reached</b>'}
    <small>${a.salvage} salvage held · Earn more in battles and island expeditions.</small></div>`
   }
 
@@ -289,6 +380,7 @@ const Sea = (() => {
     function fire(from, to, t, kind = 'round') {
       const colour = {
         surge: '#ffb225',
+        heated: '#ff5926',
         chain: '#91e7ff',
         grape: '#ff9b7a',
         round: '#ffd36a',
@@ -337,8 +429,8 @@ const Sea = (() => {
           p: enemy[i],
           t: 0.25,
           diff,
-          down: !f.hp && order !== 'board',
-          prize: order === 'board' && !f.hp,
+          down: !f.hp && !(order === 'board' && i === prev.mark && (s.prize || prev.b.trip.conversion)),
+          prize: order === 'board' && i === prev.mark && !f.hp && (s.prize || prev.b.trip.conversion),
         })
     })
     const target = prev.allies.findIndex(([v]) => v.id === prev.victim)
@@ -350,7 +442,7 @@ const Sea = (() => {
     }
     prev.allies.forEach(([v, n], i) => {
       // At landfall, repairs have already been applied to the saved state.
-      const remaining = s.battle ? F.hp(s, v) : prev.b.hp ? 0 : n
+      const remaining = s.battle ? F.hp(s, v) : s.report?.title === 'Towed to shore' ? 0 : n
       const diff = remaining - n
       if (diff > 0) rings.push({ p: ally[i], t: 0, colour: '#7efec0', r: ally[i].beam * 0.45 })
       if (diff) labels.push({ p: ally[i], t: diff > 0 ? 0 : respond + 0.24, diff, down: !remaining })

@@ -302,7 +302,8 @@ function createPassage({ ports, goods, remove, log }) {
     const value = orders
       ? orders.filter(([i]) => p.loads[i] === qty).length
       : (holdings[kind]?.(s) ?? (counters[kind] ? counters[kind](s) - p.base : p.marks.length))
-    return { value, total, done: value >= total }
+    const sealed = !!s.empire?.legacy.seals.includes(p.step)
+    return { value, total, done: sealed || value >= total, sealed }
   }
   function mark(s, id) {
     const p = s.passage
@@ -330,7 +331,8 @@ function createPassage({ ports, goods, remove, log }) {
       mark(s, s.port)
   }
   function deliver(s) {
-    if (!active(s) || s.battle || s.home?.away) return false
+    if (!active(s) || s.battle || s.home?.away || s.empire?.legacy.seals.includes(s.passage.step))
+      return false
     const p = s.passage,
       { orders, qty } = current(p)
     const order = orders?.find(([to]) => to === s.port)
