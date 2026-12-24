@@ -96,7 +96,7 @@ test('Deeds affect risk, prices, salvage, standing and dividends and a Crown gra
   assert.equal(s.seas.governors[0], 0)
   assert.deepEqual(load(s), s)
 })
-test('All 189 titles and five negotiated buyouts unlock a persistent, reversible choice of trade policy', () => {
+function dominantCompany() {
   const s = start()
   sign(s)
   s.world.expeditions = 1
@@ -120,6 +120,10 @@ test('All 189 titles and five negotiated buyouts unlock a persistent, reversible
     acquire(s, i)
   }
   assert.equal(E.dominant(s), true)
+  return s
+}
+test('All 189 titles and five negotiated buyouts unlock a persistent, reversible choice of trade policy', () => {
+  const s = dominantCompany()
   const original = E.revenue(s)
   assert.equal(E.risk(s, 3), 47)
   E.act(s, 'policy', '1')
@@ -132,6 +136,40 @@ test('All 189 titles and five negotiated buyouts unlock a persistent, reversible
   E.act(restored, 'policy', '0')
   assert.equal(restored.empire.estates.policy, 0)
   assert.equal(E.dominant(load(restored)), true)
+})
+test('Losing a property at the tables ends tolls and clears either policy’s cooldown before autosave', () => {
+  for (const policy of [1, 0]) {
+    let s = dominantCompany()
+    s.port = 0
+    const base = E.revenue(s)
+    E.act(s, 'policy', '1')
+    if (policy === 0) {
+      G.advance(s, 30)
+      E.act(s, 'policy', '0')
+    }
+    assert.ok(G.H.found(s, 'Copper Cay'))
+    assert.ok(G.H.visit(s))
+    assert.equal(s.empire.estates.policy, policy)
+    assert.ok(s.empire.estates.next > s.day)
+    assert.ok(G.T.start(s, 1, 0, 'p0-4'))
+    s = load(s)
+    assert.ok(G.T.forfeit(s))
+    assert.equal(E.dominant(s), false)
+    s = load(s)
+    assert.equal(s.empire.estates.policy, 0)
+    assert.equal(s.empire.estates.next, 0)
+    assert.equal(E.risk(s, 0), 27)
+    assert.ok(s.log.some((entry) => entry.msg.includes('passage policy')))
+    const income = s.empire.estates.income
+    assert.ok(G.H.leave(s))
+    assert.equal(s.empire.estates.income - income, base)
+    buy(s, 0)
+    s = load(s)
+    assert.ok(E.dominant(s))
+    assert.equal(E.revenue(s), base)
+    E.act(s, 'policy', '1')
+    assert.equal(load(s).empire.estates.policy, 1)
+  }
 })
 test('Malformed deeds, forged Crown grants and premature company tolls cannot be imported', () => {
   for (const change of [

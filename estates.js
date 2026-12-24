@@ -39,8 +39,8 @@ function createEstates(G) {
       s.empire.estates.deeds[p].filter(Boolean).length
     )
   }
-  // All the underlying assets are permanent. Acquiring the parent company
-  // conveys the branches too, even if a local suspension hasn't expired.
+  // A lost wager can cost a port business. Check the current register each time.
+  // Buying Marlin conveys its branches even during a local suspension.
   const dominant = (s) =>
     count(s) === ports.length * sectors.length &&
     G.X.firms.count(s) === 5 &&
@@ -60,7 +60,7 @@ function createEstates(G) {
     for (const line of s.empire.estates.deeds)
       for (const [i, bought] of line.entries())
         if (bought) sum += sectors[i][2] + (i === 5 ? interest : 0)
-    return s.empire.estates.policy ? Math.floor(sum * 1.5) : sum
+    return s.empire.estates.policy && dominant(s) ? Math.floor(sum * 1.5) : sum
   }
   function daily(s) {
     const x = s.empire.estates

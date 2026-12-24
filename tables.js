@@ -117,6 +117,13 @@ function createTables({ H, D, W, C, ports, officers, hulls, yard, recall, log, r
         case 'p': {
           const b = s.world.branches[i]
           b.assets = b.assets.filter((v) => v !== j)
+          // Both policies require every title, including during the 30-day waiting period.
+          const estates = s.empire?.estates
+          if (estates?.policy || estates?.next) {
+            estates.policy = 0
+            estates.next = 0
+            log(s, 'Your passage policy has ended. Buy back the property to set a new policy.')
+          }
           break
         }
         case 'r':
