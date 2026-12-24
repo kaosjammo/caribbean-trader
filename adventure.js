@@ -145,13 +145,13 @@ const Adventure = (() => {
     const lines = {
       tavern: firstTrade
         ? festival
-          ? 'Word is all over the quay — Havana’s festival runs through day 6. Buy Jamaican rum at the Market before the tide turns.'
+          ? `Word is all over the quay — Havana’s festival runs through day ${ev.end}. Buy Jamaican rum at the Market before the tide turns.`
           : 'The festival has passed, but the Havana pilot still needs four rum. Check fresh leads for your next run.'
         : 'Listen for a hungry harbour before you spend a coin — your logbook keeps every lead.',
       planner:
         firstTrade && target === 1
           ? festival
-            ? 'Switch to Cautious — we still reach Havana by day 6. Tap Rum to load up in the Market.'
+            ? `Switch to Cautious — we still reach Havana by day ${ev.end}. Tap Rum to load up in the Market.`
             : 'The pilot still needs four rum even if we miss the festival. Check the arrival bid before buying extra.'
           : 'Green margins mean coin on arrival. Tap any good to jump straight to Market with that load ready.',
       market: firstTrade

@@ -253,7 +253,7 @@ function marketPreview(max, banned) {
     }
     return `<strong>Havana ${onTime ? 'festival' : 'run'} · ~${bid}g on arrival</strong><span>Buy 4 for the pilot — or tap Max buy (${max}) to sell ${Math.max(0, max - 4)} extra for ~${money(Math.max(0, max - 4) * bid)}</span>`
   }
-  if (ev.item === item && ev.p !== s.port && s.day <= ev.end) {
+  if (qty > 0 && ev.item === item && ev.p !== s.port && s.day <= ev.end) {
     const t = G.plan(s, ev.p, 'safe')
     if (s.day + t.days <= ev.end) {
       const est = E.estimate(s, ev.p, item, t, G.limit)

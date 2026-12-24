@@ -332,7 +332,7 @@ async function testOnboarding(browser, name) {
   assert.match(await mp.locator('#toast').textContent(), /Voyage auto-saved to Slot 1/)
   await motionCtx.close()
 
-  // 10. Mobile layout sanity (390x844) on Chapter 1 and Market with new preview/festival tag
+  // 11. Mobile layout sanity (390x844) on Chapter 1 and Market with new preview/festival tag
   await p.setViewportSize({ width: 390, height: 844 })
   await p.evaluate(() => localStorage.clear())
   await p.reload()
