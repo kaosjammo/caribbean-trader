@@ -120,6 +120,9 @@ function note(text) {
 function syncAudio(view) {
   music.sync(s, view, sound, G.forecast(s, s.port), view === 'chart' ? G.plan(s, target, mode) : null)
 }
+function wakeAudio() {
+  if (sound && (!music.started || music.blocked)) syncAudio(screen)
+}
 function mixer(id, label, value) {
   return `<div class="audio-controls"><label for="${id}">${label}</label><input id="${id}" type="range" min="0" max="100" value="${value}"><output for="${id}">${value}%</output></div>`
 }
@@ -1072,10 +1075,13 @@ function nextOrder() {
   }, 450)
 }
 function action(command, automatic = false) {
-  if (command === 'changes') return Updates.show()
+  if (command === 'changes') {
+    wakeAudio()
+    return Updates.show()
+  }
   // Muting while a volley is playing must leave its animation and orders intact.
   if (command === 'audio' && (Sea.playing || delegating || s.prize)) {
-    sound = !sound
+    if (!(sound && music.blocked)) sound = !sound
     syncAudio(screen)
     const el = panel.querySelector('[data-do=audio]')
     if (el) el.outerHTML = speaker()
@@ -1175,7 +1181,7 @@ function action(command, automatic = false) {
         if (screen === 'credits') music.listen(i)
         break
       case 'audio':
-        sound = !sound
+        if (!(sound && music.blocked)) sound = !sound
         break
       case 'effects':
         music.toggleEffects()
@@ -1627,13 +1633,25 @@ document.addEventListener('fullscreenchange', () => {
   if (toggle) toggle.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
 })
 document.addEventListener('click', (e) => {
-  if (e.target.closest('summary, .film-toggle, .film-skip')) audioFX.cue('tap')
   const button = e.target.closest('[data-do]')
   if (button && !button.disabled) {
     focusedCommand = button.dataset.do
     action(button.dataset.do)
     focusedCommand = null
-  } else if (e.target === panel && !s.battle) action('close')
+    if (button.dataset.do !== 'audio') wakeAudio()
+  } else if (e.target === panel && !s.battle) {
+    action('close')
+    wakeAudio()
+  } else {
+    wakeAudio()
+    if (e.target.closest('summary, .film-toggle, .film-skip')) audioFX.cue('tap')
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-do]')) return
+  wakeAudio()
 })
 // Repeated Escape can force a native dialog closed after a cancelled close
 // request. Keep mandatory encounters playable until their decision is made.

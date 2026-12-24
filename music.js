@@ -31,6 +31,7 @@ const music = (() => {
   let current,
     enabled = false,
     started = false,
+    blocked = false,
     fade,
     target = 0,
     duckTimer,
@@ -60,6 +61,7 @@ const music = (() => {
   }
   function play(track) {
     cancelStart()
+    blocked = false
     const request = { position: track.currentTime }
     pending = request
     function attempt(retry) {
@@ -69,8 +71,28 @@ const music = (() => {
           cancelStart()
           return
         }
+        // Let an active remote HTTP download finish instead of aborting it and
+        // retrying outside a user gesture. Local blob/file stalls still retry.
+        if (
+          !window.Portable &&
+          /^https?:/i.test(track.currentSrc || track.src) &&
+          track.networkState === HTMLMediaElement.NETWORK_LOADING &&
+          track.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
+        ) {
+          request.timer = setTimeout(() => {
+            if (pending !== request) return
+            if (track.currentTime !== request.position || track.ended || document.hidden) {
+              cancelStart()
+              return
+            }
+            cancelStart()
+            if (track.paused) blocked = true
+          }, 6000)
+          return
+        }
         if (!retry) {
           cancelStart()
+          blocked = true
           note('Music could not start. Check your browser’s audio settings.')
           return
         }
@@ -78,13 +100,21 @@ const music = (() => {
         request.position = 0
         attempt(false)
       }, 1800)
-      track.play().catch((error) => {
-        if (pending !== request || error.name === 'AbortError') return
-        if (error.name === 'NotAllowedError') {
-          cancelStart()
-          note('Tap the speaker to enable audio.')
-        }
-      })
+      track
+        .play()
+        .then(() => {
+          if (pending === request) blocked = false
+        })
+        .catch((error) => {
+          if (pending !== request || error.name === 'AbortError') return
+          if (error.name === 'NotAllowedError') {
+            cancelStart()
+            blocked = true
+            note('Tap the speaker to enable audio.')
+          } else {
+            blocked = true
+          }
+        })
     }
     attempt(true)
   }
@@ -96,6 +126,7 @@ const music = (() => {
     if (change) cancelStart()
     if (!started || !enabled || !volume || document.hidden) {
       cancelStart()
+      blocked = false
       cancelAnimationFrame(fade)
       for (const track of tracks) {
         track.pause()
@@ -104,10 +135,10 @@ const music = (() => {
       return
     }
     const level = (volume / 100) * duck
-    if (!force && !change && !current.paused && level === target) return
+    if (!force && !change && !blocked && !current.paused && level === target) return
     cancelAnimationFrame(fade)
     target = level
-    if (current.paused || current.ended) {
+    if (current.paused || current.ended || blocked) {
       const track = current
       window.Portable?.load(track)
       track.volume = 0
@@ -158,6 +189,12 @@ const music = (() => {
     if (e.persisted) resume()
   })
   return {
+    get started() {
+      return started
+    },
+    get blocked() {
+      return blocked
+    },
     get preview() {
       return preview
     },

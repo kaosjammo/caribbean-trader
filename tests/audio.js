@@ -169,6 +169,40 @@ run(async (browser) => {
   await tap('fleet')
   await tap('survey')
   await playing('explore')
+  // Dismissing the changelog or tapping the harbour scene starts music without
+  // needing to open the game menu first, and the speaker recovers after a block.
+  const wake = G.start(8)
+  wake.dismissedLesson = true
+  await p.evaluate((state) => {
+    localStorage.setItem('caribbean-trader-v1', JSON.stringify(state))
+    localStorage.setItem('caribbean-trader-changelog', '4.0.0')
+  }, wake)
+  await p.reload()
+  await silent()
+  await p.locator('#whats-new[open] button').tap()
+  await playing('harbour')
+  await p.reload()
+  await silent()
+  await p.touchscreen.tap(180, 220)
+  await playing('harbour')
+  await p.reload()
+  await p.evaluate(() => {
+    const t = document.getElementById('harbour-track')
+    const play = t.play.bind(t)
+    let blocked = true
+    t.play = () => {
+      if (!blocked) return play()
+      blocked = false
+      const err = new Error('Blocked')
+      err.name = 'NotAllowedError'
+      return Promise.reject(err)
+    }
+  })
+  await tap('market')
+  await p.waitForFunction(() => music.blocked)
+  await tap('audio')
+  await playing('harbour')
+  await tap('close')
   const s = G.start(8)
   s.dismissedLesson = true
   for (const [i, id] of [

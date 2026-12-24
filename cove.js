@@ -428,6 +428,7 @@ const Cove = (() => {
     }
     canvas.onpointerdown = (e) => {
       if (!scale || points.size >= 2 || e.button !== 0) return
+      if (typeof wakeAudio === 'function') wakeAudio()
       canvas.setPointerCapture(e.pointerId)
       const [x, y] = pos(e)
       points.set(e.pointerId, [x, y])

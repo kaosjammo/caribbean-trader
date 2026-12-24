@@ -3,6 +3,14 @@
 const Updates = (() => {
   const releases = [
     {
+      version: '4.1.1',
+      title: 'Music from the first tap',
+      news: [
+        'Music now starts on your first tap or keypress anywhere in the game, including after closing What’s new, without needing to open the game menu first.',
+        'Slow connections no longer abort a track mid-load, and tapping the speaker retries playback if the browser blocked it.',
+      ],
+    },
+    {
       version: '4.1.0',
       title: 'Faces of the Caribbean',
       news: [
