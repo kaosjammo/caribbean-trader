@@ -12,7 +12,7 @@ const Adventure = (() => {
     `<div class="actions">${links.map(([act, label, cls]) => button(act, label, cls)).join('')}</div>`
   const chapters = [
     [
-      3,
+      'Amara',
       'The ink that runs',
       'Amara presses a damp cloth to the harbour chart. A second coastline bleeds through. “My sister Nella drew that line the night her pilot boat went missing. The governor wants it washed away.” A pilot in Havana will trade his half of the chart for four casks of rum.',
       'Hide the chart with Amara',
@@ -21,7 +21,7 @@ const Adventure = (() => {
       'The governor pays in new coins stamped with a thorn.',
     ],
     [
-      6,
+      'pilot',
       'Six feet of water',
       'The Havana pilot lays four corks across the map. “Six feet of water at low tide. Enough for a pilot boat. Too little for the admiral.” Amara knows a teacher in Nassau who can read Nella’s soundings.',
       'Give the pilot a berth',
@@ -30,7 +30,7 @@ const Adventure = (() => {
       'A Marlin clerk copies every sounding into a red book.',
     ],
     [
-      7,
+      'teacher',
       'The woman with the red pennant',
       'In Nassau, a school slate bears a list of boats lost to false lights. The teacher draws a thorn beside each. “Voss pays the Shrike to keep witnesses bottled up off Santo Domingo.” Break the blockade and recover the light keeper’s ledger.',
       'Promise the witnesses passage',
@@ -39,7 +39,7 @@ const Adventure = (() => {
       'The agent has already put a price on each wreck.',
     ],
     [
-      3,
+      'Amara',
       'A light in the wrong place',
       'Between the ledger’s pages lies a letter. Nella is alive. She has been tending the true beacon alone, burning her furniture for fuel. The builders in San Juan need sixteen loads of timber for two permanent towers.',
       'Entrust the lights to local pilots',
@@ -48,7 +48,7 @@ const Adventure = (() => {
       'A toll collector orders a brass bell for the tower.',
     ],
     [
-      4,
+      'Nella',
       'Two wakes',
       'The first beacon answers the second. A boat comes through and Nella steps ashore barefoot. She unrolls a charter granting safe passage to every port. The council wants proof that another captain can use the route without you.',
       'Share the tide tables',
@@ -57,7 +57,7 @@ const Adventure = (() => {
       'A clerk delivers the first licence fee in a waxed purse.',
     ],
     [
-      6,
+      'messenger',
       'The coast votes',
       'A messenger brings an ultimatum. Voss will burn the charter unless every harbour puts its seal on it. Gather the seven seals and return to Port Royal. The last vote belongs to your own crew.',
       'Give each sailor a vote',
@@ -66,7 +66,7 @@ const Adventure = (() => {
       'The clerk folds the ballot before anyone can read it.',
     ],
     [
-      8,
+      'Admiral Voss',
       'The last toll',
       'Voss has moored his squadron across the passage to Cartagena. Nella asks for five ships. “When the lanterns change, take the channel we marked together.” Who will hold the charter once the blockade falls?',
       'Keep the passage open',
@@ -140,7 +140,9 @@ const Adventure = (() => {
         ? 'Collect your reward before trading or heading out again.'
         : 'Back in port, look for my next lesson on the waterfront.',
     }
-    return lines[screen] ? `<div class="mentor-tip"><b>Amara</b> ${lines[screen]}</div>` : ''
+    return lines[screen]
+      ? `<div class="mentor-tip">${Cast.line('Amara', '<b>Amara</b> ' + lines[screen], 'cast-small')}</div>`
+      : ''
   }
   function crewNotes() {
     const talks = [
@@ -163,7 +165,7 @@ const Adventure = (() => {
     ]
     return !s.staff.length
       ? ''
-      : `<details><summary>Talk to your officers</summary><p>Officers become loyal after five voyages together.</p>${items(s.staff, (i) => `<p><b>${G.officers[i][0]} · ${s.world.service[i]}/5</b><br>“${talks[i][0]}”<small>${s.world.service[i] >= 5 ? 'Active' : 'At 5 voyages'} · ${talks[i][1]}</small></p>`)}</details>`
+      : `<details><summary>Talk to your officers</summary><p>Officers become loyal after five voyages together.</p>${items(s.staff, (i) => Cast.line(G.officers[i][0].split(' ')[0], `<p><b>${G.officers[i][0]} · ${s.world.service[i]}/5</b><br>“${talks[i][0]}”<small>${s.world.service[i] >= 5 ? 'Active' : 'At 5 voyages'} · ${talks[i][1]}</small></p>`, 'cast-small'))}</details>`
   }
   function islands() {
     return (
@@ -220,7 +222,7 @@ const Adventure = (() => {
       .join('')
     return frame(
       'The Free Sea',
-      `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head"><small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3></div>
+      `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head">${Cast.line(portrait, `<small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3>`)}</div>
     <p>${text}</p>${empireNotice()}${s.stage === 0 && choice === undefined ? row(s.passage ? 'Full campaign · 24 extra episodes with Amara' : 'Short story · Seven chapters', button('length', s.passage ? 'Play short story' : 'Play full campaign')) : ''}${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 0))}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>' + G.X.legacy.effect(s, s.stage, 1))}</div>` : `<div class="inset">${choice ? rb : ra}${G.X.legacy.effect(s, s.stage, choice)}</div>${G.X.legacy.muster(s)}${actions(P.active(s) ? ['brief', 'Open voyage journal', 'gold'] : s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
     ${history ? '<details><summary>Your decisions</summary>' + history + '</details>' : ''}`,
       'storyframe'
@@ -519,9 +521,8 @@ const Adventure = (() => {
       '<details><summary>Voyage journal · ' +
       count +
       ' complete</summary>' +
-      items(
-        P.episodes.slice(0, count),
-        ([name, , , ending]) => '<p><b>' + name + '</b><br>' + ending + '</p>'
+      items(P.episodes.slice(0, count), ([name, , , ending], i) =>
+        Cast.line(Cast.episodes[i], '<p><b>' + name + '</b><br>' + ending + '</p>', 'cast-small')
       ) +
       '</details>'
     )
@@ -580,7 +581,7 @@ const Adventure = (() => {
       'The Free Sea',
       status() +
         '<div class="person intro">' +
-        face(3) +
+        Cast.portrait(Cast.episodes[Math.floor(p.step / 3)]) +
         '<div><small>Episode ' +
         (Math.floor(p.step / 3) + 1) +
         ' of ' +
@@ -704,7 +705,7 @@ const Adventure = (() => {
     return items(all ? notes : notes.filter((r) => r.day === s.day), (r) => {
       const expired = r.end < s.day
       const confirmed = ['Informant', 'Dockmaster', 'Merchant', 'Courier', 'Pilot'].includes(r.source)
-      return `<div class="row lead"><div><small>${r.source} · ${expired ? 'Expired' : confirmed ? 'Confirmed' : 'Word of mouth'} · ${r.day === s.day ? 'Today' : plural(s.day - r.day, 'day') + ' ago'} · until day ${r.end}</small>${r.text}</div>
+      return `<div class="row lead"><div>${Cast.portrait(Cast.source(r), 'cast-tiny')}<small>${r.source} · ${expired ? 'Expired' : confirmed ? 'Confirmed' : 'Word of mouth'} · ${r.day === s.day ? 'Today' : plural(s.day - r.day, 'day') + ' ago'} · until day ${r.end}</small>${r.text}</div>
       ${r.p === s.port || expired ? '' : button('compare ' + r.p, 'Compare')}</div>`
     })
   }
@@ -761,17 +762,18 @@ const Adventure = (() => {
     const w = s.world,
       j = w.job
     const deal = W.fence(s)
+    const contacts = { letter: 'chartmaker', silks: 'smuggler', race: 'Marlin skipper' }
     const titles = { letter: 'The chartmaker', silks: 'Black market silk', race: 'Beat the Marlin Line' }
     const letter = w.rumours.find((r) => r.source === 'Stranger' && r.day === s.day)
     return frame(
       'Side jobs',
       status() +
         (j
-          ? `<h3>${titles[j.kind]}</h3><p>Reach ${port(j.to)} by day ${j.end}${j.kind === 'race' ? ' with three ' + good(j.i) : ''}. Payment on arrival · ${money(j.pay)}.</p>
+          ? `${Cast.line(contacts[j.kind], '<h3>' + titles[j.kind] + '</h3>')}<p>Reach ${port(j.to)} by day ${j.end}${j.kind === 'race' ? ' with three ' + good(j.i) : ''}. Payment on arrival · ${money(j.pay)}.</p>
        ${actions(j.to === s.port ? ['market', 'Get cargo'] : ['dest ' + j.to, 'Plot course', 'gold'], ['dropjob', 'Abandon job'])}`
-          : `${letter ? row('Ferry the chartmaker to ' + port(letter.p) + ' in eight days. Earn 175 gold and a chart fragment.', button('job letter', 'Accept')) : '<p>Buy a round at the tavern to meet a stranger.</p>'}
-       ${row('Smuggle a sealed case of silk to ' + port((s.port + 3) % 7) + ' in eight days. Earn ' + money(w.career === 4 ? 660 : 480) + ', gain 3 wanted levels and lose 2 standing.', button('job silks', 'Smuggle'))}
-       ${G.X.firms.owns(s, 0) ? '' : row('Race to ' + port((s.port + 2) % 7) + ' with 3 ' + good(ports[s.port][4]) + ' by day ' + (s.day + G.plan(s, (s.port + 2) % 7).days) + ' for 340 gold.', button('job race', 'Race'))}`) +
+          : `${letter ? row(Cast.line(contacts.letter, 'Ferry the chartmaker to ' + port(letter.p) + ' in eight days. Earn 175 gold and a chart fragment.', 'cast-small'), button('job letter', 'Accept')) : '<p>Buy a round at the tavern to meet a stranger.</p>'}
+       ${row(Cast.line(contacts.silks, 'Smuggle a sealed case of silk to ' + port((s.port + 3) % 7) + ' in eight days. Earn ' + money(w.career === 4 ? 660 : 480) + ', gain 3 wanted levels and lose 2 standing.', 'cast-small'), button('job silks', 'Smuggle'))}
+       ${G.X.firms.owns(s, 0) ? '' : row(Cast.line(contacts.race, 'Race to ' + port((s.port + 2) % 7) + ' with 3 ' + good(ports[s.port][4]) + ' by day ' + (s.day + G.plan(s, (s.port + 2) % 7).days) + ' for 340 gold.', 'cast-small'), button('job race', 'Race'))}`) +
         `<details><summary>Black market · ${goods[deal.i][0]}</summary><p>A broker pays 40% over the local bid, up to five units per sale. Gain 3 wanted levels and lose 2 standing each time.</p>${button('fence', deal.qty ? 'Sell ' + deal.qty + ' for ' + money(deal.pay) : 'None aboard', '', !deal.qty)}</details>`,
       '',
       'tavern'
@@ -850,7 +852,7 @@ const Adventure = (() => {
       `${status()}
     ${s.company.name ? `<div class="inset"><h3>${s.company.name}</h3><strong>${region.title} · ${region.n}/7 ports</strong><br>Based in ${port(s.company.home)} · ${region.rate} gold per port daily${region.next ? ' · Next rank at ' + region.next + ' ports' : ''}</div>` : '<p>Found a trading company to collect a daily dividend from every port with property.</p>'}
     <div class="actions">${button('charter', s.company.name ? 'Charter' : 'Found a company', 'gold')}${button('branch', 'Port business')}${button('specialists', 'Specialists')}</div>
-    <div class="person">${face(6)}<div><small>${Trader.L.banner(s, s.port)} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
+    <div class="person">${Cast.portrait(Cast.governor(s, s.port))}<div><small>${Trader.L.banner(s, s.port)} · Local standing ${signed(w.standing[s.port])}</small><h3>${W.careers[w.career]?.[0] || 'Independent'}</h3>${W.careers[w.career]?.[1] || 'Pick a career to earn a bonus.'}</div>${button('careers', 'Career')}</div>
     ${Guild.notices()}
     ${actions(['storage', 'Warehouse'], ['survey', 'Expeditions'], ['jobs', 'Side jobs'])}
     ${actions(['workshops', 'Workshops'], ['rivalry', 'Harbour charters'])}<h3>Trading report</h3>
@@ -958,7 +960,7 @@ const Adventure = (() => {
     const first = [s.food < 2, !G.free(s), false, s.hp <= 5, s.gold < 20, false, false, s.food < 3][i]
     return frame(
       'At sea',
-      `${illustration(7)}<h3>${title}</h3><p>${desc}</p>
+      `${illustration(7)}${Cast.line(Cast.incidents[i], '<h3>' + title + '</h3>')}<p>${desc}</p>
       ${status()}<p>${s.food} provisions · ${s.hp}% hull · ${G.free(s)} free spaces</p>
       <div class="decisions">${button('resolve 1', a, '', first)}${button('resolve 0', b, '', i === 6 && s.hp <= 6)}</div>`,
       'incident'

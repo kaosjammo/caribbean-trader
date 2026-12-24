@@ -368,7 +368,9 @@ function createMarkets(G) {
     if (active(s)) {
       const full = s.cargo[0] >= 36 && s.food >= 12
       parts.push(
-        '<section class="inset"><h3>The Price of Hunger</h3><p>Santo Domingo has food until day ' +
+        '<section class="inset">' +
+          Cast.line(Cast.governor(s, 3), '<h3>The Price of Hunger</h3>') +
+          '<p>Santo Domingo has food until day ' +
           f.end +
           '. ' +
           (G.has(s, 3) ? 'Elias has family there. ' : '') +

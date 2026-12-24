@@ -388,6 +388,7 @@ const Trader = (() => {
     r.unit = quote(s, i, r.from, true).buy
     r.qty = W.embargo(s, r.from, i, b) ? 0 : Math.min(W.capacity(b), Math.floor(bond(b) / r.unit))
   }
+  const routeCaptain = (id) => captains[(id + captains.length - 1) % captains.length]
   function assign(s, id, to, style = 0, order = -1) {
     if (!W.captains[style] || !Number.isInteger(order) || order < -1 || order >= goods.length)
       return false
@@ -414,7 +415,7 @@ const Trader = (() => {
       to,
       profit: 0,
       trips: 0,
-      captain: captains[(id + captains.length - 1) % captains.length],
+      captain: routeCaptain(id),
     }
     load(s, b)
     log(s, 'Captain ' + b.route.captain + ' took command of ' + b.name + '.')
@@ -1104,6 +1105,7 @@ const Trader = (() => {
     bond,
     best,
     assign,
+    routeCaptain,
     recall,
     advance,
     work,

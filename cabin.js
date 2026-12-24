@@ -229,7 +229,7 @@ const Cabin = (() => {
         '<h3>Island conquest</h3><p>Bring three active ships and win four battles to challenge a port outside a blockade. Your ports waive customs. Visit to appoint a governor.</p>' +
         list(ports, ([name], i) =>
           row(
-            '<b>' + name + '</b><br>' + L.banner(s, i),
+            Cast.line(Cast.governor(s, i), '<b>' + name + '</b><br>' + L.banner(s, i), 'cast-small'),
             L.flag(s, i) === 3
               ? x.governors[i] < 0
                 ? 'Vacant'
@@ -363,7 +363,7 @@ const Cabin = (() => {
         (s.staff.length > 1
           ? '<p>Friends gain loyalty at sea. Rivals lose it. Victories bring officers closer, while raids upset Tomás.</p>'
           : '') +
-        '<h3>Companions</h3>' +
+        Cast.line(x.partner >= 0 ? H.companions[x.partner][0] : name, '<h3>Companions</h3>') +
         (x.partner >= 0
           ? '<p>' +
             H.companions[x.partner][0] +
@@ -384,7 +384,7 @@ const Cabin = (() => {
               : '') +
             list(H.companions, ([who], j) =>
               row(
-                who,
+                Cast.line(who, '<b>' + who + '</b>', 'cast-small'),
                 x.dates[j] === 3
                   ? button('court ' + j, 'Commit for life', 'gold', x.lastDate === s.day)
                   : x.dates[j] + ' / 3 evenings'
@@ -397,7 +397,11 @@ const Cabin = (() => {
     return page(
       'Reward ' + first(officer),
       status() +
-        '<p>Each gift is permanent. Gain 25 loyalty and 8 morale. Your officer stays aboard and shares the proceeds.</p><h3>Estate · 8 gold daily</h3>' +
+        Cast.line(
+          first(officer),
+          '<p>Each gift is permanent. Gain 25 loyalty and 8 morale. Your officer stays aboard and shares the proceeds.</p>'
+        ) +
+        '<h3>Estate · 8 gold daily</h3>' +
         (b.estate >= 0
           ? port(b.estate)
           : button('estate ' + officer, 'Buy in ' + port(s.port) + ' · 900 gold', '', s.gold < 900)) +
@@ -567,7 +571,7 @@ const Cabin = (() => {
         if (s.seas.dates[i] === 3)
           return review(
             'Commit for life?',
-            `<h3>${H.companions[i][0]}</h3><p>${L.letters[i][2]}</p><p>You gain 3 morale every voyage. This choice closes the other romances permanently.</p>`,
+            `${Cast.line(H.companions[i][0], '<h3>' + H.companions[i][0] + '</h3>')}<p>${L.letters[i][2]}</p><p>You gain 3 morale every voyage. This choice closes the other romances permanently.</p>`,
             'Commit',
             () => L.date(s, i)
           )

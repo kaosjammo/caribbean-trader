@@ -34,7 +34,18 @@ const fixed = {
   'assets/lurrighan.mp3': 'Vocal',
 }
 function files() {
-  const sources = ['index.html', 'sea.css', 'style.css', 'expansion.css'].map(read).join('\n')
+  const sources = [
+    'index.html',
+    'sea.css',
+    'style.css',
+    'expansion.css',
+    'empire.css',
+    'tactics.css',
+    'updates.css',
+    'portraits.css',
+  ]
+    .map(read)
+    .join('\n')
   const names = [...sources.matchAll(/assets\/[\w.-]+\.(?:woff2|webp|mp3|mp4|svg)/g)].map((m) => m[0])
   return [...new Set([...names, 'icons.js', 'sound.js'])].sort().map((file) => {
     const group =

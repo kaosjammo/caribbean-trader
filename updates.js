@@ -3,9 +3,19 @@
 const Updates = (() => {
   const releases = [
     {
+      version: '4.1.0',
+      title: 'Faces of the Caribbean',
+      news: [
+        'Meet the people behind the charter in 80 new painted portraits, from the Havana pilot to the printer who takes on Voss.',
+        'See who will command a trade route before you hire them. Recognise the same captains at the tavern, at the negotiating table and in battle.',
+        'Each port has its own governor and candidates. The winner of your election appears in the governor’s office and on the council.',
+      ],
+    },
+    {
       version: '4.0.0',
       title: 'A Caribbean empire',
       news: [
+        'Open Fleet → Empire to expand an existing voyage. New Story and Free play voyages open Empire after three crossings.',
         'Five trading houses compete for cargo. Follow their fortunes, make allies and negotiate a takeover before a rival grows too expensive.',
         'Buy businesses and harbour rights across the seven ports. Rebuild after shortages or profit from them, then face the political consequences.',
         'Give spare ships their own orders, uncover secret passages and help your officers pursue their ambitions.',
@@ -56,7 +66,6 @@ const Updates = (() => {
       <div class="title">${icon('sailboat', 29)}<h2 id="news-title">What’s new</h2><b>${version}</b></div>
       <div class="body" tabindex="0" aria-label="Changelog">
         <h3>${latest.title}</h3>
-        <p>Open <b>Fleet → Empire</b> to expand an existing voyage. New Story and Free play voyages open Empire after three crossings.</p>
         ${items(latest)}
         ${older.map((r) => `<details><summary>${r.version} · ${r.title}</summary>${items(r)}</details>`).join('')}
         <p class="news-source">${hosted() ? 'The game checks for updates when you return or play. New releases load after your voyage is safely saved.' : 'This copy plays offline. To upgrade, download your save, open the new game file and import the save.'}</p>

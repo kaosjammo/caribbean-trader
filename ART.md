@@ -131,3 +131,15 @@ Four silent H.264 clips from Google Flow’s Veo 3.1 Lite play over the game’s
 * `assets/blockade.mp4` shows Voss’s red-sailed squadron outside Cartagena. The camera moves past the pennant into the storm.
 
 The two story illustrations used as first frames were rendered separately from the existing atlas. The game falls back to its own ship sprites, beacon and animated chart if a browser declines video playback.
+
+## Faces of the Caribbean · 4.1
+
+Five original sheets of 16 portraits were made with the built-in image generator and encoded as 960 × 960 WebP images. Each square uses warm sunlight on a dark teal ground, following the existing oil-painted officer portraits. The four columns and rows have no gutters. Read each sheet from left to right, starting at the top.
+
+- `assets/harbourfolk.webp` shows the seven governors in port order, Nella, the pilot, teacher, messenger, sailor, clerk, Widow, Captain Glass and Mother Tempest.
+- `assets/skippers.webp` shows the twelve trading captains in hiring order, the heads of Marlin Line and the Gilded Crown, the Regent and the foreman.
+- `assets/townsfolk.webp` shows Inez, Ruby, Celeste, the Marlin skipper, eight people from the campaign, the chartmaker and three opposing captains.
+- `assets/council.webp` shows the seven millers and seven admirals in port order, followed by a Black Reef pirate and a smuggler.
+- `assets/quayside.webp` shows the seven dockmasters, seven informants, a grower and the cutter captain.
+
+The existing officer, specialist and rival paintings remain in use. The game selects portraits from the current voyage without adding fields to saved games.

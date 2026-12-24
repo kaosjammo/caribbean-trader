@@ -315,9 +315,13 @@ function createLegacy(G) {
       ][n] +
       '</p>' +
       (eligible(s)
-        ? '<p>You can trade that support for a defection. Meet the cutter’s captain in Nassau. ' +
-          (price(s) ? 'He wants 2,500 gold.' : 'The witnesses will vouch for you.') +
-          '</p>' +
+        ? Cast.line(
+            'cutter',
+            '<p>You can trade that support for a defection. Meet the cutter’s captain in Nassau. ' +
+              (price(s) ? 'He wants 2,500 gold.' : 'The witnesses will vouch for you.') +
+              '</p>',
+            'cast-small'
+          ) +
           (s.port === 2
             ? button(
                 'dolegacy turn',
@@ -341,7 +345,7 @@ function createLegacy(G) {
     return (
       muster(s) +
       (s.stage === 7 || s.bossWin ? ending(s) : '') +
-      '<h3>The captain’s ledger</h3>' +
+      Cast.line('Amara', '<h3>The captain’s ledger</h3>') +
       '<p>' +
       money(income(s)) +
       ' each day · ' +
