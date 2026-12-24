@@ -3537,3 +3537,134 @@ summary {
   margin: 0 0 10px;
   font-size: 15px;
 }
+
+@keyframes nudge-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px #ffe48d,
+      0 0 14px 3px #f5ad3666;
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px #ffe48d,
+      0 0 22px 6px #f5ad3699;
+  }
+}
+.nudge:enabled {
+  outline: 2px solid #ffe48d;
+  outline-offset: 2px;
+  animation: nudge-glow 2.2s ease-in-out infinite;
+}
+.body .nudge:enabled {
+  outline: 2px solid #a0481e;
+  outline-offset: 2px;
+}
+.nudge:enabled:focus-visible {
+  outline: 3px solid #fff6cf;
+  outline-offset: 3px;
+}
+.body .nudge:enabled:focus-visible {
+  outline: 3px solid #7f2908;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nudge:enabled {
+    animation: none;
+    box-shadow: 0 0 0 3px #ffe48d;
+  }
+}
+
+.story-length {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--muted);
+}
+.body .story-length button.link {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.festival-tag {
+  display: inline-block;
+  max-width: calc(100% - 6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #144a42;
+  color: #ffefc4;
+}
+.trade-preview {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: #144a4214;
+  border: 1px solid #144a424d;
+  font-size: 14px;
+  line-height: 1.32;
+}
+.trade-preview strong {
+  display: block;
+  color: #144a42;
+}
+.profit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(120deg, #fff5d0, #f5dca0);
+  border: 1.5px solid #a86b1d;
+  color: #2d1604;
+  font-size: 15px;
+  line-height: 1.32;
+}
+.profit-banner > div {
+  flex: 1 1 200px;
+}
+.profit-banner strong {
+  display: block;
+  color: #6b2e07;
+  font-size: 16px;
+}
+.horizon-unlock h3 {
+  margin-top: 0;
+}
+.horizon-teaser {
+  margin: 8px 0;
+  padding: 7px 10px;
+  border-left: 3px solid #a86b1d;
+  background: #d5943618;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.grace-notice {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 3px solid #963915;
+  background: #c75a1a18;
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (max-width: 520px) {
+  .festival-tag {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+}

@@ -52,6 +52,16 @@ const Sea = (() => {
   }
   function tactics(b, v) {
     if (b.trip.kraken) return ''
+    if (
+      s.world.mentor &&
+      !s.stats.victories &&
+      !s.admiralty.cleared &&
+      s.ships.length === 1 &&
+      !b.form &&
+      !b.trip.pursuit &&
+      !b.trip.mission
+    )
+      return ''
     const chance = F.boarding(s)
     return `<div class="tactics" role="group" aria-label="Volley type and boarding">
       ${F.payloads(s)
@@ -62,6 +72,22 @@ const Sea = (() => {
         .join('')}
       ${button('turn board', chance ? 'Board ' + chance + '%' : 'Board ≤' + (v.grape ? 55 : 30) + '%', chance ? 'ready' : '', !chance)}
     </div>`
+  }
+  function firstBattleTip(b, threat) {
+    if (!s.world.mentor || s.stats.victories || s.admiralty.cleared || b.trip.kraken || b.round > 3)
+      return ''
+    const speaker = G.has(s, 3) ? 'Elias' : 'Amara'
+    const text =
+      b.focus >= 14
+        ? '<b>Surge</b> is charged — unleash it to hit every enemy hull at once!'
+        : threat === 1
+          ? 'Heavy broadside coming! <b>Brace</b> cuts the blow by 85% and charges <b>Surge</b>.'
+          : b.round === 1
+            ? 'Open with a <b>Volley</b>. Watch the red warning — <b>Brace</b> whenever a heavy assault is coming.'
+            : ''
+    return text
+      ? `<div class="battle-tip">${Cast.line(speaker, `<b>${speaker}</b> ` + text, 'cast-tiny')}</div>`
+      : ''
   }
   function orders(b) {
     switch (F.objective(b)) {
@@ -222,6 +248,7 @@ const Sea = (() => {
    </section>
    <div class="order-strip" aria-live="polite">
    ${tactics(b, note)}
+   ${firstBattleTip(b, threat)}
    <span class="warning-order ${threat === 1 ? 'heavy' : ''}">${icon('flag', 16)} ${attacker.role === 'Leader' && enemies.length > 1 && !b.trip.kraken ? 'Captain' : attacker.role === 'Leader' ? attacker.name : attacker.role} · ${intent} → ${target.name} · ${incomingMin}–${Math.max(1, incoming + 3 - armour)}</span>
    <span class="round-result">${b.record}</span></div>
    <div class="controls battle-keys">

@@ -1,5 +1,11 @@
 # Caribbean Trader changelog
 
+## 4.2.0 · The golden voyage
+
+- Streamline the first crossing in Story mode: Chapter 1 keeps choices above the fold with plain-English stakes, Market highlights festival arrival profits directly, and soft golden highlights guide your next step without disabling other controls.
+- Unfold the Caribbean step by step: Crew, Trade Planner, Shipyard, Bounties, Company, Captain’s Papers (voyage 5), the eighth island Stronghold (voyage 8) and Empire (voyage 9) now unlock at distinct milestones instead of colliding on early crossings.
+- Add live in-character coaching in your first sea battle, first-voyage profit celebration cards, Day-10 grace-period notices, next-horizon arrival teasers, instant Port Royal starts in Free play, and seamless transition from the guided walkthrough into Story mode.
+
 ## 4.1.2 · Wax-sealed orders
 
 - Story choices and sea incidents now use brass-riveted vellum plates with faction wax seals and colour-coded ink consequences.

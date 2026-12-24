@@ -68,7 +68,7 @@ const Trader = (() => {
   const story = [
     [
       'A cask for Havana',
-      'The governor slides a letter across the desk. “A harbour pilot in Havana has a chart I need. Bring him four casks of rum for his trouble.”',
+      'A harbour pilot in Havana holds the other half of a secret reef chart. Bring him four casks of rum for his trouble.',
       'Deliver 4 rum to Havana',
       280,
     ],
@@ -686,7 +686,7 @@ const Trader = (() => {
     L.land(s, trip, title)
     P.land(s, trip, title)
     if (s.empire) X.land(s, trip, title)
-    else if (s.empirePending && s.stats.voyages >= 3) X.start(s)
+    else if (s.empirePending && s.stats.voyages >= 9) X.start(s)
   }
   function sail(s, to, mode) {
     if (s.seas?.unrest) return false

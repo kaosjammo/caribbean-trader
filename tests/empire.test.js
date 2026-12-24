@@ -3,17 +3,21 @@ const assert = require('node:assert/strict')
 const G = require('../engine')
 const { X } = G
 const reload = (s) => G.restore(JSON.stringify(s))
-test('only new campaigns with a pending ledger open automatically after crossing three', () => {
+test('only new campaigns with a pending ledger open automatically after crossing nine', () => {
   for (const pending of [true, false]) {
     let s = G.start(444)
     s.world.mode = 'free'
+    s.food = 90
     if (pending) s.empirePending = true
-    for (const to of [1, 0, 1]) {
+    for (const to of [1, 0, 1, 0, 1, 0, 1, 0, 1]) {
       assert.equal(s.empire, undefined)
+      G.supply(s, 'repair')
       assert.ok(G.sail(s, to, 'safe'))
-      assert.equal(s.battle, null)
-      if (s.world.event !== null) G.W.resolve(s, false)
-      if (s.empirePending && s.stats.voyages >= 3) X.start(s)
+      while (s.battle) G.turn(s, 'yield')
+      if (s.world.event !== null) {
+        G.W.resolve(s, false)
+        if (s.empirePending && s.stats.voyages >= 9) X.start(s)
+      }
       s = reload(s)
     }
     assert.equal(!!s.empire, pending)

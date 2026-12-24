@@ -3,6 +3,15 @@
 const Updates = (() => {
   const releases = [
     {
+      version: '4.2.0',
+      title: 'The golden voyage',
+      news: [
+        'Smoother Story mode opening: Chapter 1 fits cleanly above the fold, soft golden highlights guide your first crossing without locking controls, and Market shows arrival festival profits directly.',
+        'Progressive discovery: Crew, Shipyard, Tavern rumours, Company, Captain’s Papers (voyage 5), Stronghold (voyage 8) and Empire (voyage 9) now unfold room by room as your fleet grows.',
+        'Live first-battle tips, first-haul profit celebrations, Day-10 customs heads-up, instant sunlit Free play, and seamless transition from the guided walkthrough into Amara’s full campaign.',
+      ],
+    },
+    {
       version: '4.1.2',
       title: 'Wax-sealed orders',
       news: [

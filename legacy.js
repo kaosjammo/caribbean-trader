@@ -297,7 +297,7 @@ function createLegacy(G) {
     return msg
   }
   function effect(s, i, n) {
-    return s.empire || s.empirePending ? '<small>' + chapters[i][1 + n] + '</small>' : ''
+    return s.empire ? '<small>' + chapters[i][1 + n] + '</small>' : ''
   }
   function muster(s) {
     if (!story(s) || s.stage !== 6 || s.bossWin || s.world.decisions.length !== 7) return ''

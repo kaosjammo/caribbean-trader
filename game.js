@@ -141,7 +141,9 @@ function harbour() {
   const p = ports[s.port],
     w = G.forecast(s, s.port),
     flagship = s.ships[0]
-  const early = s.world.mentor && !s.stats.voyages && !tutorial.step()
+  const early = !Adventure.unlocked('fleet') && !tutorial.step()
+  const showYard = Adventure.unlocked('yard')
+  const showGov = Adventure.unlocked('governor')
   const compact = (n) =>
     n >= 10000 ? n.toLocaleString('en-AU', { notation: 'compact', maximumFractionDigits: 1 }) : number(n)
   const stat = (i, n, label, act, brief = n) =>
@@ -174,7 +176,7 @@ function harbour() {
       <div class="weather">${icon(weather[w][1], 20)}${weather[w][0]}${s.heat ? ' · Wanted ' + s.heat + '/10' : ''}</div>
     </div>
     <div class="quay">
-      ${early ? '' : pin('yard', 'Shipyard', 8) + pin('governor', 'Governor', 11)}
+      ${showYard ? pin('yard', 'Shipyard', 8) : ''}${showGov ? pin('governor', 'Governor', 11) : ''}
       ${pin('market', 'Market', 9)}${pin('tavern', 'Tavern', 10)}
     </div>
     ${saved ? saveGuide() : '<div class="warning">Autosave unavailable. Open Game menu to download a save file.</div>'}
@@ -233,6 +235,36 @@ function frame(title, body, cls = '', back = '', foot = '') {
   ${parent && !tutorial.step() && cls !== 'passage' ? tool(parent, 'Back', 'arrow-left') : badge == null ? '' : art(badge)}<h2 id="panel-title">${title}</h2>
   ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || s.club?.game || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${s.home?.away || s.club?.game || cls === 'passage' ? '' : Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
 }
+const eventLabels = ['fair', 'wharf order', 'festival', 'coffee boom', 'dyers’ order', 'royal wedding']
+function eventTag(ev) {
+  return port(ev.p) + ' ' + (eventLabels[ev.item] || 'surge')
+}
+function marketPreview(max, banned) {
+  if (banned || !max) return ''
+  const ev = G.news(s)
+  if (s.world.mode !== 'free' && s.stage === 0 && s.port === 0 && item === 2) {
+    const t = G.plan(s, 1, 'safe')
+    const est = E.estimate(s, 1, 2, t, G.limit)
+    const bid = est.bid || G.quote(s, 2, 1).sell
+    const onTime = ev.p === 1 && ev.item === 2 && s.day + t.days <= ev.end
+    const extra = Math.max(0, qty - 4)
+    if (qty >= 4) {
+      return `<strong>Havana ${onTime ? 'festival' : 'run'} · ~${bid}g on arrival</strong><span>Keep 4 for the pilot’s chart${extra ? ' · sell ' + extra + ' for ~' + money(extra * bid) : ' · tap Max buy (' + max + ') to sell ' + Math.max(0, max - 4) + ' extra'}</span>`
+    }
+    return `<strong>Havana ${onTime ? 'festival' : 'run'} · ~${bid}g on arrival</strong><span>Buy 4 for the pilot — or tap Max buy (${max}) to sell ${Math.max(0, max - 4)} extra for ~${money(Math.max(0, max - 4) * bid)}</span>`
+  }
+  if (qty > 0 && ev.item === item && ev.p !== s.port && s.day <= ev.end) {
+    const t = G.plan(s, ev.p, 'safe')
+    if (s.day + t.days <= ev.end) {
+      const est = E.estimate(s, ev.p, item, t, G.limit)
+      const q = E.lot(s, item, qty, true)
+      if (est.bid && est.bid > q.average) {
+        return `<strong>${eventTag(ev)} · ~${est.bid}g on arrival</strong><span>${qty} ${good(item)} could bring ~${money(Math.round(qty * est.bid))} (until day ${ev.end})</span>`
+      }
+    }
+  }
+  return ''
+}
 function market() {
   const held = s.cargo[item]
   const max = G.limit(s, item, true)
@@ -240,26 +272,46 @@ function market() {
   const available = Math.max(max, sell)
   const delivery =
     campaignReady() && (s.stage === 0 || s.stage === 3) && item === (s.stage === 0 ? 2 : 1)
+  const firstHaul =
+    s.stats.voyages === 1 &&
+    s.port === 1 &&
+    s.stage === 1 &&
+    !s.cargo[2] &&
+    !G.has(s, 0) &&
+    s.gold >= 1300
   const proceeds = E.lot(s, item, held, false)
+  const ev = G.news(s)
   const top = ports
     .map((_, p) => [p, W.embargo(s, p, item) ? 0 : G.quote(s, item, p).sell])
     .sort((a, b) => b[1] - a[1])[0]
   const banned = W.embargo(s, s.port, item)
+  const evHere = ev.item === item && ev.p !== s.port && s.day <= ev.end
+  const evEst = evHere ? E.estimate(s, ev.p, item, G.plan(s, ev.p, 'safe'), G.limit) : null
+  const preview = marketPreview(max, banned)
+  const dutiesLine =
+    proceeds.rate || E.wages(s) ? `${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>` : ''
+  const bidLine =
+    evHere && evEst?.bid
+      ? `${eventTag(ev)} · ${G.quote(s, item, ev.p).sell}g today, ~${evEst.bid}g on arrival (until day ${ev.end}).`
+      : `Best single bid today · ${port(top[0])} pays ${top[1]}.`
   const stepper = (act, label, id, disabled) =>
     `<button data-do="${act}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(id)}</button>`
   return frame(
     'Market',
     `<div class="summary"><span>${port(s.port)} · ${G.free(s)} free spaces</span>${gold()}</div>
     ${delivery ? button('quests', icon('scroll-text', 20) + 'Deliver ' + (s.stage === 0 ? 4 : 16) + ' ' + good(item) + ' for ' + money(story[s.stage][3]) + ' before selling', 'delivery') : ''}
+    ${firstHaul ? `<div class="profit-banner"><div><strong>First voyage haul · +${money(s.gold - 850)}</strong><span>Started with 850 gold — now ${money(s.gold)} in your purse.</span></div>${button('crew', 'Hire Amara · 360 gold', 'gold')}</div>` : ''}
     ${Guild.tabs()}<div class="tradegrid"><div class="stock">
       ${Guild.list()
         .map((i) => {
           const name = goods[i][0]
           const q = G.quote(s, i)
           const banned = W.embargo(s, s.port, i)
+          const boosted = ev.item === i && ev.p !== s.port && s.day <= ev.end
           return `<button data-do="item ${i}" class="commodity ${i === item ? 'active' : ''}" aria-pressed="${i === item}">
           ${Guild.image(i)}
           <b>${name}</b>${s.cargo[i] ? `<em>${s.cargo[i]}<span class="sr"> aboard</span></em>` : ''}
+          ${boosted ? `<span class="festival-tag">${eventTag(ev)}</span>` : ''}
           <small>${banned ? 'Embargo' : `Buy ${q.buy} · Sell ${q.sell}`}</small></button>`
         })
         .join('')}
@@ -272,11 +324,12 @@ function market() {
       ${stepper('more', 'Increase quantity', 'plus', qty >= available)}</div>
       <div class="limits">${button('maxbuy', 'Max buy · ' + max, 'link', !max)}${button('maxsell', 'Max sell · ' + G.limit(s, item, false), 'link', !G.limit(s, item, false))}</div>
       <div id="prices" data-buy="${max}" data-sell="${sell}">${tradeButtons(max, sell)}</div>
-      <p class="hint"><strong class="depth">${marketDepth(proceeds)}</strong>${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>${item >= 6 ? 'Collectors · ' + port(G.D.recipes[item - 6][2]) + '. ' : ''}${G.D.festival(s, s.port, item) ? 'Festival · ' : ''}${banned ? 'Local embargo. ' : ''}Best single bid today · ${port(top[0])} pays ${top[1]}.</p>
+      <div class="trade-preview"${preview ? '' : ' hidden'}>${preview}</div>
+      <p class="hint"><strong class="depth">${marketDepth(proceeds)}</strong>${dutiesLine}${item >= 6 ? 'Collectors · ' + port(G.D.recipes[item - 6][2]) + '. ' : ''}${G.D.festival(s, s.port, item) ? 'Festival · ' : ''}${banned ? 'Local embargo. ' : ''}${bidLine}</p>
     </div></div>${Ledger.holdLink()}${s.empire ? row(G.X.markets.headline(s), button('xmarkets', 'Living markets')) : ''}${bulletin()}`,
     'wide exchange',
     '',
-    button('planner', 'Compare ports') +
+    (Adventure.unlocked('planner') ? button('planner', 'Compare ports') : '') +
       button('supply', 'Supplies') +
       button('chart', 'Plan voyage ' + icon('arrow-right', 17), 'gold')
   )
@@ -327,6 +380,13 @@ function updateQuantity(source) {
     b.lastElementChild.textContent = a.detail
     if (!buying) panel.querySelector('.depth').textContent = marketDepth(a.q)
   }
+  const previewEl = panel.querySelector('.trade-preview')
+  if (previewEl) {
+    const html = marketPreview(+buy, W.embargo(s, s.port, item))
+    previewEl.innerHTML = html
+    previewEl.hidden = !html
+  }
+  Adventure.spotlight()
 }
 function supply() {
   return frame(
@@ -358,12 +418,19 @@ function yard() {
   )
 }
 function crew() {
+  const crewActions = [
+    s.empire ? button('xcrew', 'Officer stories') : '',
+    Adventure.unlocked('specialists') ? button('specialists', 'Hire specialists', 'gold') : '',
+    Adventure.unlocked('company') ? button('company', 'Company') : '',
+  ]
+    .filter(Boolean)
+    .join('')
   return frame(
     screen === 'crew' ? 'Crew' : 'The Salted Gull',
     `<div class="summary">${G.total(s, 'hands')} sailors · ${s.staff.length} officers ${gold()}</div>
     ${row('Morale · ' + s.world.morale + '/100', button('feast', 'Crew feast · 60 gold', '', s.gold < 60 || s.world.morale >= 100))}
     <small>A feast adds 15 morale. At 85 or more, gain 4 strength. Below 35, lose 3.</small>
-    <div class="actions">${s.empire ? button('xcrew', 'Officer stories') : ''}${button('specialists', 'Hire specialists', 'gold')}${button('company', 'Company')}</div>
+    ${crewActions ? `<div class="actions">${crewActions}</div>` : ''}
     ${s.seas ? button('bonds', s.seas.unrest ? 'Mutiny · hear grievances' : 'Loyalty & companions', 'gold') : ''}
     ${Adventure.crewNotes()}${G.officers.map(([name, role, cost, desc], i) => `<div class="person">${face(i + 3)}<div><h3>${name}</h3><b>${role}</b> · ${desc}</div>${G.has(s, i) ? '<strong>Aboard</strong>' : button('hire ' + i, 'Hire · ' + money(cost), 'gold', s.gold < cost)}</div>`).join('')}
     ${bulletin()}${dockWork()}<div class="actions end">${button('fleet', 'Trading captains')}</div>`
@@ -410,18 +477,29 @@ function fleet() {
     : ''
   const orders =
     button('yard', 'Buy ships') + button('wait', 'Wait 3 days', 'gold', !traders.length && !away.length)
+  const empireBar = Adventure.unlocked('empire')
+    ? `<div class="actions">${button('empire', 'Empire', 'gold')}${s.empire ? button('xfleets', 'Fleet orders') : ''}</div>`
+    : ''
+  const fleetLinks = [
+    Adventure.unlocked('company') ? button('company', 'Your company') : '',
+    Adventure.unlocked('expeditions') ? button('survey', 'Expeditions') : '',
+    Adventure.unlocked('bounties') ? button('hunts', 'Bounty board') : '',
+    Adventure.unlocked('stronghold') ? button('passage', 'Stronghold') : '',
+  ]
+    .filter(Boolean)
+    .join('')
   return frame(
     'Your fleet',
     `<div class="summary">${plural(s.ships.length, 'ship')} · ${G.free(s)} free spaces ${gold()}</div>
-    <div class="actions">${button('empire', 'Empire', 'gold')}${s.empire ? button('xfleets', 'Fleet orders') : ''}</div>
-    ${Cabin.entry()}
+    ${empireBar}
+    ${Adventure.unlocked('cabin') ? Cabin.entry() : ''}
     <div class="fleet-stats"><div>${icon('shield', 17)}<b>${F.power(s)}</b><small>Strength</small></div><div>${icon('users', 17)}<b>${G.total(s, 'hands')}</b><small>Crew</small></div><div>${icon('coins', 17)}<b>${number(E.wages(s))}</b><small>Daily wages</small></div></div>
-    <div class="actions">${button('company', 'Your company')}${button('survey', 'Expeditions')}${button('hunts', 'Bounty board')}${button('passage', 'Stronghold')}</div>${Island.chase()}${Guild.notices()}
+    ${fleetLinks ? `<div class="actions">${fleetLinks}</div>` : ''}${Island.chase()}${Guild.notices()}
     ${s.industry?.known.includes(19) ? row('Masterwork flagship · +8 power', s.ships[0].master ? 'Fitted' : button('masterfit', '1 astrolabe + 2 brass', '', !s.cargo[19] || s.cargo[11] < 2)) : ''}
     ${traders.length ? row('Trading profit · ' + money(s.stats.profit), 'Next in ' + plural(traders[0].route.days, 'day')) : ''}
     ${F.repairBill(s) ? repair() : ''}
     ${filters}
-    ${['all', 'convoy'].includes(fleetGroup) ? '<small>Three ships fight at once. Reserves add ' + F.support(s) + ' power. Trading captains sail separately.</small>' : ''}
+    ${['all', 'convoy'].includes(fleetGroup) && (s.ships.length > 1 || !s.world.mentor) ? '<small>Three ships fight at once. Reserves add ' + F.support(s) + ' power. Trading captains sail separately.</small>' : ''}
     ${ships
       .map((b) => {
         const i = s.ships.indexOf(b)
@@ -500,7 +578,21 @@ function quests() {
               ? button('tale', 'Read your ending', 'gold')
               : `<h3>${icon('trophy')} The Free Sea</h3><p>The charter bears all seven seals. Pilots keep the beacons lit from Cartagena to Nassau. Your company sails on under its own flag.</p>`
     }
-    <div class="actions">${s.seas ? button('colours', s.seas.war ? 'War · ' + port(s.seas.war.blocked) : 'War & governors') : ''}${button('jobs', 'Side jobs')}${button('hunts', s.admiralty.to === null ? 'Bounty board' : 'Tracked bounty')}${button('company', 'Company & standing')}</div>
+    ${(() => {
+      const links = [
+        s.seas
+          ? button('colours', s.seas.war ? 'War · ' + port(s.seas.war.blocked) : 'War & governors')
+          : '',
+        Adventure.unlocked('jobs') ? button('jobs', 'Side jobs') : '',
+        Adventure.unlocked('bounties')
+          ? button('hunts', s.admiralty.to === null ? 'Bounty board' : 'Tracked bounty')
+          : '',
+        Adventure.unlocked('company') ? button('company', 'Company & standing') : '',
+      ]
+        .filter(Boolean)
+        .join('')
+      return links ? `<div class="actions">${links}</div>` : ''
+    })()}
     ${s.empire && s.world.mode === 'story' ? button('xlegacy', s.stage === 6 ? 'Prepare for Voss' : 'Amara’s ledger') : ''}
     <h3>${s.job ? (expired ? 'Expired contract' : 'Active contract') : 'Contract board'}</h3>
     <p>Deliver ${j.qty} ${good(j.i)} to ${port(j.to)} by day ${j.end} for ${money(j.reward)}. Claim payment in Quests at the destination.</p>
@@ -512,10 +604,10 @@ function journal() {
   return frame(
     'Captain’s log',
     `<div class="summary">${date()} · Day ${s.day} ${gold()}</div>
-    ${Cabin.entry()}
+    ${Adventure.unlocked('cabin') ? Cabin.entry() : ''}
     ${s.seas ? row(port(s.port), G.L.banner(s, s.port)) : ''}
     <p>${s.stats.voyages} voyages · ${s.stats.victories} victories · ${s.stats.raids} raids · ${s.stats.contracts} contracts</p>
-    <div class="actions">${button('empire', 'Empire', 'gold')}${button('record', 'Rumour book')}${button('company', 'Company')}${s.world.mode === 'story' ? button('tale', 'Story') : ''}</div>${bulletin()}<p>Visited ${s.visited.map(port).join(', ')}.</p>
+    <div class="actions">${Adventure.unlocked('empire') ? button('empire', 'Empire', 'gold') : ''}${button('record', 'Rumour book')}${Adventure.unlocked('company') ? button('company', 'Company') : ''}${s.world.mode === 'story' ? button('tale', 'Story') : ''}</div>${bulletin()}<p>Visited ${s.visited.map(port).join(', ')}.</p>
     ${s.log.map((x) => `<div class="entry"><b>Day ${x.day}</b><span>${x.msg}</span></div>`).join('')}`
   )
 }
@@ -554,36 +646,82 @@ function chart() {
       ${row(icon(w[1], 17) + ' ' + w[0], plural(t.days, 'day') + ' · Day ' + (s.day + t.days))}
       ${row('Hull · ' + s.hp + '%', t.damage ? '−' + t.damage + ' in weather' : 'No storm loss')}
       ${row('Provisions · ' + s.food + ' aboard', t.food + ' needed')}
-      ${row('Wages · ' + money(t.wages), duty + '% customs on arrival')}
+      ${t.wages || duty || s.day > 10 || !s.world.mentor ? row('Wages · ' + money(t.wages), duty + '% customs on arrival') : ''}
       ${t.level >= 2 ? '<strong>Hunter squadron possible</strong>' : ''}
       ${t.stormRisk ? '<strong>Storm · ' + t.stormRisk + '% chance of lost cargo</strong>' : ''}
       ${t.blockade ? '<strong>Blockade · elevated danger</strong>' : ''}${t.watch ? '<strong>' + (t.convoy ? 'Silver convoy · +220 gold' : 'Wanted · Merchant escort') + ' · ' + (1 + Math.max(t.watch, Math.min(2, F.line(s).length - 1))) + ' ships</strong>' : t.convoy && mode === 'raid' && !t.boss ? '<strong>Silver convoy · 220 extra gold on victory</strong>' : ''}
       ${s.seas?.unrest ? button('bonds', 'Settle mutiny', 'gold') : ''}
       <p>${t.mission ? '' : t.pursuit ? 'Lost deed · board the lead ship to recover ' + s.club.lost.ship.name + '.' : t.bait ? 'Kraken hunt · uses 5 salvage.' : t.deep ? 'Includes a 2% chance of the Kraken. Choose Cautious to avoid it.' : t.hunt ? 'Bounty · ' + F.hunt(s).name + ' awaits. Reward ' + money(F.hunt(s).price) + '.' : t.boss ? 'A campaign battle lies ahead.' : mode === 'raid' ? 'Challenge a merchant escort. Wanted level rises by 4.' : mode === 'safe' ? 'Two extra days reduce storm damage and encounter risk.' : 'The fastest route. Pirates or patrols may intercept you.'}</p>
-      <div class="chart-tools">${G.H.available(s) ? button('passage', 'Stronghold', 'gold') : ''}${s.empire ? button('xatlas', 'Hidden passages') : ''}${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day' + (E.wages(s) ? ' · ' + money(E.wages(s)) : ''))}${button('planner', 'Compare cargo')}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
+      <div class="chart-tools">${G.H.available(s) ? button('passage', 'Stronghold', 'gold') : ''}${s.empire ? button('xatlas', 'Hidden passages') : ''}${button('market', 'Market')}${button('supply', 'Supplies')}${button('rest', 'Wait a day' + (E.wages(s) ? ' · ' + money(E.wages(s)) : ''))}${Adventure.unlocked('planner') ? button('planner', 'Compare cargo') : ''}${s.world.found.length ? button('survey', icon('star', 16) + 'Expeditions', 'island-list') : ''}</div>
     </div></div>`,
     'chart',
     '',
     `<span>${stop || (t.bill ? 'Departure · ' + money(t.bill) : 'Fully provisioned')}</span>${button('sail', icon('ship-wheel', 23) + ' Depart for ' + port(target), 'gold depart', !!stop)}`
   )
 }
+function nextHorizon() {
+  if (s.seas?.unrest || s.empire?.since === s.day || (!s.seas && s.stats.voyages === 5)) return ''
+  if (!s.home && G.H.available(s) && s.stats.voyages === 8)
+    return 'A break in the reef — you’ve found the uncharted eighth island! Open Stronghold in Fleet to claim it.'
+  if (!s.empire && s.empirePending && s.stats.voyages === 8)
+    return 'Next horizon · One more crossing until the five rival trading houses open the Empire ledger.'
+  if (!s.seas && s.stats.voyages === 4)
+    return 'Next horizon · One more crossing to sign your Captain’s Papers and unlock skills, rivals and treasure charts.'
+  if (s.ships.length === 1 && s.gold >= 500 && s.gold < 1100 && s.stats.voyages >= 2)
+    return (
+      'Next horizon · ' +
+      money(1100 - s.gold) +
+      ' more to buy a second ship and hire your first trading captain.'
+    )
+  if (s.ships.length === 1 && s.gold >= 1100 && s.stats.voyages >= 2)
+    return 'Next horizon · Enough coin for a second ship at the Shipyard — send a captain to earn gold while you sail.'
+  if (s.world.fragments % 2 === 1 && s.world.found.length < 3)
+    return 'Next horizon · One more chart fragment reveals an uncharted island.'
+  if (!s.home && !G.H.available(s) && s.stats.voyages >= 6 && s.stats.voyages < 8)
+    return (
+      'Next horizon · ' +
+      plural(8 - s.stats.voyages, 'more crossing') +
+      ' to uncover a hidden eighth island.'
+    )
+  return ''
+}
+function graceNotice(t) {
+  if (s.ships.length !== 1 || s.ships[0].type !== 0 || !E.rules(s).duty) return ''
+  if (s.day >= 8 && s.day <= 10)
+    return `<p class="grace-notice"><b>Harbour notice</b> · Your rookie grace period ends after day 10. Crew wages and ${E.rules(s).duty}% local customs begin on day 11 — keep coin in reserve, or build a trading house later to waive dues.</p>`
+  if (s.day > 10 && s.day - (t?.days || 1) <= 10)
+    return `<p class="grace-notice"><b>Harbour notice</b> · Day ${s.day}: crew wages and local customs now apply. Build a trading house or earn +8 local standing to waive customs.</p>`
+  return ''
+}
 function arrival() {
   const { title, detail, trip: t } = s.report
+  const ev = G.news(s)
+  const firstLandfall =
+    s.world.mode !== 'free' && s.stats.voyages === 1 && s.port === 1 && s.stage === 0 && s.cargo[2] >= 4
+  const havanaFestival = ev.p === 1 && ev.item === 2 && s.day <= ev.end
+  const extraRum = s.cargo[2] - 4
+  const landfallBanner = firstLandfall
+    ? `<div class="profit-banner"><div><strong>${havanaFestival ? 'Made Havana in time!' : 'Docked in Havana!'}</strong><span>Claim the pilot’s 280 gold reward first (4 casks)${extraRum > 0 ? (havanaFestival ? ', then sell the remaining ' + extraRum + ' at Market while festival bids hold.' : ', then check Market for the remaining ' + extraRum + '.') : ' to unlock the next clue.'}</span></div></div>`
+    : ''
+  const horizon = nextHorizon()
   return frame(
     title,
     `<div class="landfall ${ports[s.port][7]}"><span class="port-seal" aria-hidden="true">${icon(title === 'Victory' ? 'trophy' : 'anchor', 26)}</span><h3>${port(s.port)} · Day ${s.day}</h3></div>
     <p>${detail}</p>
-    ${s.seas?.unrest ? button('bonds', 'Settle mutiny', 'gold') : t.mission ? button({ siege: 'colours', commission: 'colours', rival: 'nemeses' }[t.mission.kind] || 'treasure', 'Review ' + G.L.enemy(t.mission)) : !s.seas && s.stats.voyages === 3 ? Cabin.entry() : s.seas?.war?.blocked === s.port ? button('colours', 'Siege · deliver relief') : ''}
-    ${s.empire ? (s.empire.since === s.day ? row('Five trading houses enter the race.', button('empire', 'Explore Empire', 'gold')) : row(G.X.markets.headline(s), button('xmarkets', 'Living markets'))) : s.stats.voyages === 4 ? button('empire', 'Discover Empire') : ''}
+    ${landfallBanner}
+    ${s.seas?.unrest ? button('bonds', 'Settle mutiny', 'gold') : t.mission ? button({ siege: 'colours', commission: 'colours', rival: 'nemeses' }[t.mission.kind] || 'treasure', 'Review ' + G.L.enemy(t.mission)) : !s.seas && s.stats.voyages === 5 ? `<div class="inset horizon-unlock"><h3>Sign your Captain’s Papers</h3><p>Word of your flag is spreading. Name your captain to unlock skills, rival captains, island wars and treasure charts.</p>${Cabin.entry()}</div>` : s.seas?.war?.blocked === s.port ? button('colours', 'Siege · deliver relief') : ''}
+    ${s.empire ? (s.empire.since === s.day ? `<div class="inset horizon-unlock"><h3>Five houses put your name on the board</h3><p>The great trading companies have noticed your fleet. Living markets, rival takeovers and fleet orders are now open.</p>${button('empire', 'Explore Empire', 'gold')}</div>` : row(G.X.markets.headline(s), button('xmarkets', 'Living markets'))) : ''}
+    ${t.earnings ? `<div class="profit-banner"><div><strong>Trading captain payout · +${money(t.earnings)}</strong><span>Your hired captain earned coin while you were at sea.</span></div></div>` : ''}
+    ${graceNotice(t)}
+    ${horizon ? `<p class="horizon-teaser">${horizon}</p>` : ''}
     ${Ledger.holdLink()}
     ${row(weather[t.w][0] + ' · ' + plural(t.days, 'day'), t.food + ' provisions used')}
     ${s.seas ? row('Captain ' + s.seas.name, '+' + (title === 'Victory' ? 3 : 1) + ' XP' + (s.stats.voyages % 3 === 0 ? ' · +1 fragment' : '')) : ''}
-    ${t.wages === undefined ? '' : row('Crew wages · ' + money(t.wages), E.tariff(s) + '% local customs')}
+    ${t.wages === undefined || (!t.wages && !E.tariff(s) && s.day <= 10) ? '' : row('Crew wages · ' + money(t.wages), E.tariff(s) + '% local customs')}
     ${t.spoiled ? row('Storm losses', t.spoiled.n + ' ' + good(t.spoiled.i)) : ''}
     ${t.propertyIncome ? row('Island income', money(t.propertyIncome)) : ''}
     ${F.repairBill(s) ? repair() : row('Flagship hull', s.hp + '%')}
     ${t.hunt ? button('hunts', title === 'Victory' ? 'Next bounty' : 'Bounty board') : ''}
-    ${t.earnings ? row('Captain earnings', money(t.earnings)) : ''}
     `,
     '',
     '',
@@ -615,7 +753,7 @@ function difficulty() {
   )
 }
 function saveGuide() {
-  if (Saves.guided() || tutorial.step() || s.stats.voyages > 0) return ''
+  if (Saves.guided() || tutorial.step() || s.stats.voyages !== 1) return ''
   return `<aside class="save-guide" role="region" aria-label="How saving works">
     <div>
       <strong>Auto-saving · Slot ${Saves.active() + 1} of ${Saves.count}</strong>
@@ -810,12 +948,12 @@ function settings() {
     <div class="mixer-switch">${button('effects', 'Effects ' + (music.effects ? 'on' : 'off'))}<small>Includes taps and ambience</small></div>
     ${sound ? '' : '<small>All audio is muted. Use the speaker above to turn it back on.</small>'}
     ${Adventure.songs()}
-    ${Cabin.entry()}
+    ${Adventure.unlocked('cabin') ? Cabin.entry() : ''}
     <h3>Captain’s guide</h3>
     <div class="actions">${s.world.mode === 'free' ? '' : button('coach', s.passage && s.stage > 0 ? (s.world.mentor ? 'Hide hints' : 'Show hints') : s.world.mentor ? 'Pause lessons' : 'Enable Amara’s lessons')}${button('advice', s.passage && s.stage > 0 ? 'Voyage journal' : 'Syllabus')}</div>
     ${button('tutorial', icon('book-open') + (tutorial.fresh() && s.world.mode === 'classic' ? ' Start tutorial' : ' Practise your first voyage'), 'gold')}
     ${tutorial.fresh() && s.world.mode === 'classic' ? '' : '<small>Practice keeps your current game safe. Return to it at any time.</small>'}
-    <p>Buy rum at the market in Port Royal. Choose Set Sail, select Havana on the chart, then depart. Keep four casks for the governor’s quest and sell the rest. Open Quests to collect your reward.</p>
+    <p>Buy rum at the market in Port Royal. Choose Set Sail, select Havana on the chart, then depart. Keep four casks for the Havana pilot’s chart and sell the rest. Open Quests to collect your reward.</p>
     <p>Each port sells a local export cheaply. Prices change every three days. Check the forecast and stock up before you leave. If you run short, work a day at the tavern.</p>
     <p>Bulk orders move prices on Captain and Cutthroat. Mix cargo or store surplus until demand recovers. The trade planner keeps voyage costs aside. A trading house or +8 standing waives local customs. Lay up unused ships to save wages. Dock work covers the day’s wages.</p>
     <p>Buy ships at the shipyard. The flagship and first two escorts fight with their own hulls. Further ships contribute reserve power. Choose Refit & rename for cannons and specialist equipment. Find bounties in Quests. In Fleet, assign spare ships to trade routes. Captains trade while you travel, work or wait.</p>
@@ -972,6 +1110,7 @@ function draw(next = '', message = '') {
     lastFocus = null
   }
   tutorial.show()
+  Adventure.spotlight()
   window.Portable?.paint()
   if (screen === 'prologue') Cinema.mount(old !== 'prologue')
   if (screen === 'tale') Cinema.mount(old !== 'tale' && s.world.decisions[s.stage] === undefined)
@@ -1001,7 +1140,7 @@ function bulletin() {
 
 // Resolve and persist the voyage before showing its short, skippable passage.
 let crossing
-function passage(from, next) {
+function passage(from, next, message = '') {
   const trip = (s.battle || s.report).trip
   const a = ports[from],
     b = ports[trip.to]
@@ -1040,7 +1179,7 @@ function passage(from, next) {
     motion.removeEventListener('change', skip)
     crossing = null
     syncAudio(next)
-    draw(next)
+    draw(next, message)
   }
   panel.querySelector('[data-do=skip]').focus({ preventScroll: true })
 }
@@ -1198,8 +1337,10 @@ function action(command, automatic = false) {
         next = tutorial.begin()
         break
       case 'endlesson':
+        next = tutorial.end(false)
+        break
       case 'finish':
-        next = tutorial.end()
+        next = tutorial.end(true)
         break
       case 'fleetgroup':
         fleetGroup = arg
@@ -1315,8 +1456,11 @@ function action(command, automatic = false) {
         msg = 'Day ' + s.day + ' · Forecast updated'
         break
       case 'sail':
-        if (G.sail(s, target, mode))
+        if (G.sail(s, target, mode)) {
           next = s.battle ? 'battle' : s.world.event !== null ? 'incident' : 'arrival'
+          if (next === 'arrival' && s.stats.voyages === 1 && saved && !Saves.guided())
+            msg = 'Voyage auto-saved to Slot ' + (Saves.active() + 1) + '.'
+        }
         break
       case 'layup':
       case 'launch':
@@ -1595,7 +1739,7 @@ function action(command, automatic = false) {
   if (next === 'workshops' && G.D.warehouse(s, s.home?.away ? 7 : s.port)) G.D.unlock(s)
   if (!s.prize && next !== 'arrival' && next !== 'incident') s.report = null
   if (act === 'story' || act === 'free') s.empirePending = true
-  if (s.empirePending && s.stats.voyages >= 3) G.X.start(s)
+  if (s.empirePending && s.stats.voyages >= 9) G.X.start(s)
   Adventure.learn()
   const castingOff =
     act === 'sail' && next !== 'chart' && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1620,7 +1764,7 @@ function action(command, automatic = false) {
     return
   }
   if (castingOff) {
-    passage(from, next)
+    passage(from, next, msg)
     return
   }
   if (prev)

@@ -65,8 +65,20 @@ async function testSlots(browser, name) {
     assert.deepEqual(issues, [], 'title issues at ' + w + 'x' + h)
   }
 
-  // Start a Classic game in Slot 1 -> first-play save guide appears and doesn't obscure pins
+  // Start a Classic game in Slot 1 -> Day 1 pier stays unobstructed; save guide appears after first voyage
   await click('dismiss')
+  assert.equal(await p.locator('.save-guide').count(), 0)
+  // Make distinct progress in Slot 1 (buy rum, sail to Havana)
+  await click('market')
+  await p.getByLabel('Quantity', { exact: true }).fill('10')
+  await click('buy')
+  await click('chart')
+  await click('mode safe')
+  await click('sail')
+  await click('close')
+  assert.equal(await p.locator('h1').textContent(), 'Havana')
+
+  // First-voyage save guide appears in Havana and doesn't obscure any controls
   await p.locator('.save-guide').waitFor()
   for (const [w, h] of [
     [1280, 800],
@@ -94,16 +106,6 @@ async function testSlots(browser, name) {
   assert.equal(await p.locator('.save-guide').count(), 0)
   await p.reload()
   assert.equal(await p.locator('.save-guide').count(), 0)
-
-  // Make distinct progress in Slot 1 (buy rum, sail to Havana)
-  await click('market')
-  await p.getByLabel('Quantity', { exact: true }).fill('10')
-  await click('buy')
-  await click('chart')
-  await click('mode safe')
-  await click('sail')
-  await click('close')
-  assert.equal(await p.locator('h1').textContent(), 'Havana')
 
   // Open Save slots & backups -> verify explainer + save copy to Slot 2
   await click('settings')
@@ -219,12 +221,20 @@ async function testSlots(browser, name) {
     await click('close')
   }
 
-  // Test Story mode first-play saveGuide overlap check (with .objective visible)
+  // Test Story mode: Day 1 pier is clean; after Voyage 1 saveGuide appears with zero overlap at 390x844
   await p.setViewportSize({ width: 390, height: 844 })
   await p.evaluate(() => localStorage.clear())
   await p.reload()
   await click('story')
   await click('decide 0')
+  await click('close')
+  assert.equal(await p.locator('.save-guide').count(), 0)
+  await click('market')
+  await click('maxbuy')
+  await click('buy')
+  await click('chart')
+  await click('mode safe')
+  await click('sail')
   await click('close')
   await p.locator('.save-guide').waitFor()
   const storyOverlaps = await p.evaluate(() => {
