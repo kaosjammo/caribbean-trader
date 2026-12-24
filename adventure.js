@@ -10,6 +10,60 @@ const Adventure = (() => {
   const items = (arr, fn) => arr.map(fn).join('')
   const actions = (...links) =>
     `<div class="actions">${links.map(([act, label, cls]) => button(act, label, cls)).join('')}</div>`
+  let sealSeq = 0
+  const waxSeal = (kind) => {
+    const palette = {
+      pilot: [
+        'wax-pilot',
+        '#3a8173',
+        '#1d564c',
+        '#10342e',
+        '#0e2a25',
+        '#8ad3c2',
+        '<path d="M28 16v22M22 23h12M20 31c1.5 5 5 7 8 7s6.5-2 8-7" fill="none" stroke="#e9f5ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="14.5" r="2.2" fill="none" stroke="#e9f5ee" stroke-width="1.6"/>',
+      ],
+      crown: [
+        'wax-crown',
+        '#c4442f',
+        '#8b2217',
+        '#511009',
+        '#3d0b06',
+        '#f6c79a',
+        '<path d="M18 35h20l2-12-6 4.5-6-7.5-6 7.5-6-4.5z" fill="none" stroke="#fde8d2" stroke-width="1.9" stroke-linejoin="round"/>',
+      ],
+      compass: [
+        'wax-compass',
+        '#b97831',
+        '#804816',
+        '#4c2708',
+        '#381a04',
+        '#ffe0a3',
+        '<circle cx="28" cy="28" r="10.5" fill="none" stroke="#fff0d1" stroke-width="1.7"/><path d="M32.5 23.5 30 30l-6.5 2.5L26 26z" fill="#fff0d1" fill-opacity="0.28" stroke="#fff0d1" stroke-width="1.6" stroke-linejoin="round"/>',
+      ],
+    }
+    const [base, hi, mid, lo, rim, ring, glyph] = palette[kind] || palette.pilot
+    const id = `${base}-${++sealSeq}`
+    return `<span class="wax-seal" aria-hidden="true"><svg viewBox="0 0 56 56" width="48" height="48"><defs><radialGradient id="${id}" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="${hi}"/><stop offset="62%" stop-color="${mid}"/><stop offset="100%" stop-color="${lo}"/></radialGradient></defs><path d="M28 3 C33 2,38 5,42 7 C47 9,50 14,52 19 C54 24,52 29,52 34 C51 40,47 46,42 49 C37 52,31 54,26 53 C20 52,14 49,10 45 C6 41,3 35,4 29 C4 23,5 16,10 11 C14 7,21 4,28 3 Z" fill="url(#${id})" stroke="${rim}" stroke-width="1.2"/><circle cx="28" cy="28" r="17.5" fill="none" stroke="${rim}" stroke-opacity="0.5" stroke-width="1.5"/><circle cx="28" cy="28" r="16" fill="none" stroke="${ring}" stroke-opacity="0.58" stroke-width="1.2"/>${glyph}</svg></span>`
+  }
+  const statTone = (text) =>
+    /gold/i.test(text)
+      ? 'gold-ink'
+      : /^(?:−|-|lose\b)|(?:−|-)\d+|\b\d+\s+(?:hull|supplies)\b|\brisk\b/i.test(text)
+        ? 'neg'
+        : 'pos'
+  const decisionStats = (parts) =>
+    parts.length
+      ? `<span class="choice-stats">${parts
+          .map((t) => `<span class="${statTone(t)}">${t}</span>`)
+          .join('<span class="choice-dot" aria-hidden="true">·</span>')}</span>`
+      : ''
+  const decisionPlate = (act, title, stats, note, seal, disabled = false) =>
+    button(
+      act,
+      `${waxSeal(seal)}<span class="choice-copy"><span class="choice-title">${title}</span>${stats}${note}</span>`,
+      'choice-plate',
+      disabled
+    )
   const chapters = [
     [
       'Amara',
@@ -335,7 +389,7 @@ const Adventure = (() => {
     return frame(
       'The Free Sea',
       `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head">${Cast.line(portrait, `<small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3>`)}</div>
-    <p>${text}</p>${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>' + aid[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 0))}${button('decide 1', b + '<small>' + terms[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 1))}</div>${s.stage === 0 ? `<div class="story-length"><span>${s.passage ? 'Full campaign · 24 guided episodes' : 'Short story · 7 chapters'}</span>${button('length', s.passage ? 'Play short story' : 'Play full campaign', 'link')}</div>` : ''}` : `<div class="inset">${choice ? rb : ra}${G.X.legacy.effect(s, s.stage, choice)}</div>${G.X.legacy.muster(s)}${nextAction}`}
+    <p>${text}</p>${choice === undefined ? `<div class="choice-heading" aria-hidden="true"><span>Captain’s orders</span></div><div class="decisions">${decisionPlate('decide 0', a, decisionStats(aid[s.stage].split(' · ')), G.X.legacy.effect(s, s.stage, 0), 'pilot')}${decisionPlate('decide 1', b, decisionStats(terms[s.stage].split(' · ')), G.X.legacy.effect(s, s.stage, 1), 'crown')}</div>${s.stage === 0 ? `<div class="story-length"><span>${s.passage ? 'Full campaign · 24 guided episodes' : 'Short story · 7 chapters'}</span>${button('length', s.passage ? 'Play short story' : 'Play full campaign', 'link')}</div>` : ''}` : `<div class="inset">${choice ? rb : ra}${G.X.legacy.effect(s, s.stage, choice)}</div>${G.X.legacy.muster(s)}${nextAction}`}
     ${history ? '<details><summary>Your decisions</summary>' + history + '</details>' : ''}`,
       'storyframe'
     )
@@ -1096,11 +1150,13 @@ const Adventure = (() => {
     const i = s.world.event,
       [title, desc, a, b] = W.events[i]
     const first = [s.food < 2, !G.free(s), false, s.hp <= 5, s.gold < 20, false, false, s.food < 3][i]
+    const [headA, ...statsA] = a.split(' · ')
+    const [headB, ...statsB] = b.split(' · ')
     return frame(
       'At sea',
       `${illustration(7)}${Cast.line(Cast.incidents[i], '<h3>' + title + '</h3>')}<p>${desc}</p>
       ${status()}<p>${s.food} provisions · ${s.hp}% hull · ${G.free(s)} free spaces</p>
-      <div class="decisions">${button('resolve 1', a, '', first)}${button('resolve 0', b, '', i === 6 && s.hp <= 6)}</div>`,
+      <div class="decisions">${decisionPlate('resolve 1', headA, decisionStats(statsA), '', 'pilot', first)}${decisionPlate('resolve 0', headB, decisionStats(statsB), '', 'compass', i === 6 && s.hp <= 6)}</div>`,
       'incident'
     )
   }

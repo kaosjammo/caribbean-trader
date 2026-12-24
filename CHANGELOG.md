@@ -6,6 +6,11 @@
 - Unfold the Caribbean step by step: Crew, Trade Planner, Shipyard, Bounties, Company, Captain’s Papers (voyage 5), the eighth island Stronghold (voyage 8) and Empire (voyage 9) now unlock at distinct milestones instead of colliding on early crossings.
 - Add live in-character coaching in your first sea battle, first-voyage profit celebration cards, Day-10 grace-period notices, next-horizon arrival teasers, instant Port Royal starts in Free play, and seamless transition from the guided walkthrough into Story mode.
 
+## 4.1.2 · Wax-sealed orders
+
+- Story choices and sea incidents now use brass-riveted vellum plates with faction wax seals and colour-coded ink consequences.
+- Move the campaign-length switch to an inline link above chapter orders so decisions stay the focal point.
+
 ## 4.1.1 · Music from the first tap
 
 - Start music on the first tap, click or keypress anywhere in the game — including after dismissing What’s new — instead of waiting for a game menu action.

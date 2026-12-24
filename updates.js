@@ -12,6 +12,14 @@ const Updates = (() => {
       ],
     },
     {
+      version: '4.1.2',
+      title: 'Wax-sealed orders',
+      news: [
+        'Story decisions and sea incidents now sit on brass-riveted vellum plates with faction wax seals and colour-coded ledger notes.',
+        'The campaign length switch now rests quietly above your orders so each chapter’s choice takes centre stage.',
+      ],
+    },
+    {
       version: '4.1.1',
       title: 'Music from the first tap',
       news: [

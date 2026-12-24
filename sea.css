@@ -1567,7 +1567,10 @@
   .storyframe .story-head {
     margin-top: 5px;
   }
-  .storyframe .decisions button {
+  .storyframe .decisions button.choice-plate {
     padding-block: 8px;
+  }
+  .storyframe .choice-heading {
+    margin: 6px 0 6px;
   }
 }
