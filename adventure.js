@@ -76,73 +76,167 @@ const Adventure = (() => {
     ],
   ]
   const aid = [
-    '+2 local standing',
-    '14 provisions',
-    'Chart fragment',
-    '+5 San Juan standing',
-    '+1 standing in every port',
-    'Clear wanted level',
-    'Restore full hull',
+    'Crew rallies (+8 morale) · Port Royal remembers (+2 standing)',
+    'Crew rallies (+8 morale) · 14 free provisions',
+    'Crew rallies (+8 morale) · +1 chart fragment',
+    'Crew rallies (+8 morale) · San Juan remembers (+5 standing)',
+    'Crew rallies (+8 morale) · +1 standing in every port',
+    'Crew rallies (+8 morale) · Clears Wanted level',
+    'Crew rallies (+8 morale) · Restores full hull',
   ]
   const terms = [
-    '120 gold',
-    '180 gold',
-    '220 gold',
-    '300 gold · −2 in San Juan',
-    '400 gold',
-    '500 gold · −3 in Port Royal',
-    '800 gold',
+    'Quick coin (+120 gold) · Crew mutters (−3 morale)',
+    'Quick coin (+180 gold) · Crew mutters (−3 morale)',
+    'Quick coin (+220 gold) · Crew mutters (−3 morale)',
+    'Quick coin (+300 gold) · −2 San Juan · −3 morale',
+    'Quick coin (+400 gold) · Crew mutters (−3 morale)',
+    'Quick coin (+500 gold) · −3 Port Royal · −3 morale',
+    'Quick coin (+800 gold) · Crew mutters (−3 morale)',
   ]
   const illustration = (i) =>
     `<div class="story-art" role="img" aria-label="${i === 7 ? 'A dinghy off a hidden cove' : chapters[i][1]}" style="background-position:${(i % 2) * 100}% ${[0, 33.333, 66.667, 100][Math.floor(i / 2)]}%"></div>`
+  function unlocked(feature) {
+    if (feature === 'stronghold') return G.H.available(s)
+    const guided = s.world.mode === 'story' && s.world.mentor && !tutorial.step()
+    if (!guided) return true
+    const v = s.stats.voyages
+    switch (feature) {
+      case 'crew':
+      case 'fleet':
+      case 'governor':
+      case 'planner':
+        return v >= 1 || s.stage >= 1 || s.world.planned > 0
+      case 'yard':
+        return v >= 2 || s.stage >= 2 || s.hp < 90 || s.gold >= 1000
+      case 'jobs':
+        return v >= 2 || !!s.world.job || s.world.round === s.day
+      case 'bounties':
+        return v >= 3 || s.stats.victories >= 1 || s.admiralty.to !== null || s.admiralty.cleared > 0
+      case 'salon':
+        return v >= 3 || !!s.club
+      case 'company':
+      case 'specialists':
+      case 'expeditions':
+        return (
+          v >= 4 ||
+          s.ships.length >= 2 ||
+          !!s.company.name ||
+          s.world.found.length > 0 ||
+          s.world.fragments >= 2
+        )
+      case 'cabin':
+        return v >= 5 || !!s.seas
+      case 'empire':
+        return v >= 6 || !!s.empire
+      default:
+        return true
+    }
+  }
   function coaching() {
     const w = s.world
-    if (s.passage && s.stage > 0) return ''
     if (!w.mentor || tutorial.step() || w.training >= 10) return ''
+    if (s.passage && s.stage > 0 && s.stats.voyages >= 6) return ''
     const firstTrade = s.stage === 0 && s.port === 0
     const festival = firstTrade && s.day + G.plan(s, 1, 'safe').days <= 6
     const lines = {
-      tavern: festival
-        ? 'Choose Plan trade beside the Havana tip. The festival ends on day 6.'
-        : 'Read the date of a rumour before setting out. The logbook keeps your leads.',
+      tavern: firstTrade
+        ? festival
+          ? 'Word is all over the quay — Havana’s festival runs through day 6. Buy Jamaican rum at the Market before the tide turns.'
+          : 'The festival has passed, but the Havana pilot still needs four rum. Check fresh leads for your next run.'
+        : 'Listen for a hungry harbour before you spend a coin — your logbook keeps every lead.',
       planner:
         firstTrade && target === 1
           ? festival
-            ? 'Choose Cautious. We can reach Havana by the last day of the festival. Choose the rum load to review it.'
+            ? 'Switch to Cautious — we still reach Havana by day 6. Tap Rum to load up in the Market.'
             : 'The pilot still needs four rum even if we miss the festival. Check the arrival bid before buying extra.'
-          : 'Compare the arrival bid with your cost. Choose a cargo and review it before paying.',
+          : 'Green margins mean coin on arrival. Tap any good to jump straight to Market with that load ready.',
       market: firstTrade
         ? s.cargo[2] >= 4
-          ? 'The pilot’s four casks are aboard. Choose Plan voyage and check that Havana is selected.'
-          : 'Buy at least four rum. Choose Plan voyage when you’re ready.'
+          ? 'Rum’s stowed in the hold. Tap Plan voyage and set our course for Havana.'
+          : 'Four casks buy the Havana pilot’s chart. Fill all twenty-four spaces and the festival pays for our whole voyage.'
         : s.port === 1 && s.stage === 0
           ? s.cargo[2] < 4
-            ? 'Select rum and buy enough to bring your total to four. You can still deliver it here in Havana.'
-            : 'Save four rum for the pilot. Claim the quest before selling the rest.'
+            ? 'We’re short of four rum for the pilot. Pick up the rest here so we can claim the chart.'
+            : 'Save four casks for the pilot! Tap the delivery banner above before selling the rest.'
           : s.port === 1 && s.stage === 1 && s.cargo[2] && item === 2
-            ? 'Choose Max sell, then Sell. Our next stop is Nassau.'
-            : 'The best bid shows today’s price. Compare ports for an arrival estimate.',
+            ? 'Seventy-one a cask — we paid twenty-nine! Tap Max sell, then Sell and count the coin.'
+            : 'Buy a harbour’s cheap export and sail where buyers are hungry. Check the arrival estimate before you load.',
       chart:
         s.hp < 60
-          ? 'The ship needs attention. Open Supplies and repair before leaving.'
-          : 'Compare your arrival day, supplies and risk. A cautious crossing takes two extra days.',
+          ? 'She’s taking on water, Captain. Patch the hull in Supplies before we cast off.'
+          : firstTrade
+            ? 'Direct is quicker, but Black Reef watches the lane. Take Cautious to Havana — five days, zero pirates, and we still catch the festival.'
+            : 'Compare arrival day, provisions and risk. Cautious adds two days at sea to steer clear of pirates.',
       crew: !G.has(s, 0)
-        ? 'Hire me and we’ll take a day off each voyage. We need to visit Nassau.'
-        : 'Each officer has a different speciality. Completing voyages together builds loyalty.',
+        ? 'Put me at the chart table and I’ll shave a day off every crossing. Nassau’s waiting.'
+        : 'Every officer pulls their weight — five voyages together unlocks a loyal bonus.',
       fleet:
         s.ships.length === 1
-          ? 'A second ship adds space. You can also give it to a captain to earn gold while you travel.'
-          : 'Choose Trade route for a spare ship. Wait or sail to see your earnings.',
+          ? 'A second hull doubles your hold — or put a hired captain at the helm to earn gold while you sail.'
+          : 'Tap Trade route on a spare ship to send a captain trading on their own.',
       route:
-        'An automatic order lets the captain choose goods. The bond comes back when you recall the ship.',
-      yard: 'Repair the hull here. To improve the ship itself, choose Refit flagship.',
+        'Leave cargo on Automatic and your captain picks the best margin each leg. Your bond returns when you recall them.',
+      yard: 'Patch battle scars here, or tap Refit flagship to bolt on cargo racks, thicker oak or faster canvas.',
       arrival: campaignReady()
-        ? 'Collect your reward before trading or heading out again.'
-        : 'Back in port, look for my next lesson on the waterfront.',
+        ? 'Claim the pilot’s reward first — before you sell the rest of your cargo!'
+        : s.stats.voyages === 1 && s.port === 1 && s.cargo[2]
+          ? 'Now visit the Market and empty the hold while Havana’s festival prices hold.'
+          : 'Step ashore and check the objective card for your next lead.',
     }
     return lines[screen]
       ? `<div class="mentor-tip">${Cast.line('Amara', '<b>Amara</b> ' + lines[screen], 'cast-small')}</div>`
       : ''
+  }
+  function spotlight() {
+    for (const old of document.querySelectorAll('.nudge')) old.classList.remove('nudge')
+    if (tutorial.step() || !s.world.mentor) return
+    const root = screen ? panel : game
+    let cmd = ''
+    const firstRun = s.stage === 0 && s.port === 0 && !s.stats.voyages
+    const havanaLandfall = s.port === 1 && s.stats.voyages === 1
+    if (screen === 'battle') {
+      if (!s.stats.victories && !s.admiralty.cleared && !s.battle.trip.kraken) {
+        const { threat } = F.forecast(s)
+        if (s.battle.focus >= 14 && F.allowed(s, 'surge')) cmd = 'turn surge'
+        else if (threat === 1 && F.allowed(s, 'brace')) cmd = 'turn brace'
+        else if (s.battle.round === 1 && F.allowed(s, 'press')) cmd = 'turn press'
+      }
+    } else if (!screen) {
+      if (firstRun) cmd = s.cargo[2] >= 4 ? 'chart' : 'market'
+      else if (campaignReady()) cmd = 'quests'
+      else if (havanaLandfall && s.stage === 1 && s.cargo[2]) cmd = 'market'
+      else if (havanaLandfall && s.stage === 1 && !s.cargo[2] && !G.has(s, 0)) cmd = 'crew'
+    } else if (screen === 'market') {
+      if (firstRun) {
+        if (s.cargo[2] >= 4) cmd = 'chart'
+        else if (item !== 2) cmd = 'item 2'
+        else if (qty < 4 && G.limit(s, 2, true) >= 4) cmd = 'maxbuy'
+        else cmd = 'buy'
+      } else if (havanaLandfall && s.stage === 0 && s.cargo[2] >= 4) {
+        cmd = 'quests'
+      } else if (havanaLandfall && s.stage === 1 && s.cargo[2]) {
+        if (item !== 2) cmd = 'item 2'
+        else if (qty < s.cargo[2]) cmd = 'maxsell'
+        else cmd = 'sell'
+      }
+    } else if (screen === 'chart' && firstRun && s.cargo[2] >= 4) {
+      if (target !== 1) cmd = 'dest 1'
+      else if (mode !== 'safe') cmd = 'mode safe'
+      else cmd = 'sail'
+    } else if (screen === 'arrival' && campaignReady()) {
+      cmd = 'quests'
+    } else if (screen === 'quests' && campaignReady()) {
+      cmd = 'complete'
+    } else if (screen === 'crew' && !G.has(s, 0) && s.gold >= 360 && s.stage >= 1) {
+      cmd = 'hire 0'
+    }
+    if (!cmd) return
+    const el = root.querySelector(
+      screen
+        ? `[data-do="${cmd}"]:enabled`
+        : `.pin[data-do="${cmd}"]:enabled, nav [data-do="${cmd}"]:enabled`
+    )
+    if (el) el.classList.add('nudge')
   }
   function crewNotes() {
     const talks = [
@@ -199,12 +293,6 @@ const Adventure = (() => {
             ]
     return `<h3>${name}</h3><p>${text}</p><p>${votes} of seven decisions favoured the pilots. Your fleet can keep sailing.</p>`
   }
-  const empireNotice = () =>
-    s.empirePending
-      ? s.world.mode === 'story'
-        ? '<p>Empire opens after three crossings. Your choices will shape the trade routes and the fight for the passage.</p>'
-        : '<p>Empire opens after three crossings. Visit Fleet to meet the five rival houses.</p>'
-      : ''
   function tale() {
     if (s.stage === 7)
       return frame(
@@ -220,72 +308,82 @@ const Adventure = (() => {
     const history = s.world.decisions
       .map((n, i) => `<p>${chapters[i][1]} · ${chapters[i][5 + n]}</p>`)
       .join('')
+    const nextAction =
+      s.stage === 0 && s.world.mentor && !s.cargo[2] && s.port === 0
+        ? actions(['cargo 2', 'Buy Jamaican rum', 'gold'], ['advice', 'Ask Amara'])
+        : actions(
+            P.active(s)
+              ? ['brief', 'Open voyage journal', 'gold']
+              : s.world.mentor && lesson() && !campaignReady()
+                ? ['advice', 'Ask Amara', 'gold']
+                : ['quests', 'View objective', 'gold']
+          )
     return frame(
       'The Free Sea',
       `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head">${Cast.line(portrait, `<small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3>`)}</div>
-    <p>${text}</p>${empireNotice()}${s.stage === 0 && choice === undefined ? row(s.passage ? 'Full campaign · 24 extra episodes with Amara' : 'Short story · Seven chapters', button('length', s.passage ? 'Play short story' : 'Play full campaign')) : ''}${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 0))}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>' + G.X.legacy.effect(s, s.stage, 1))}</div>` : `<div class="inset">${choice ? rb : ra}${G.X.legacy.effect(s, s.stage, choice)}</div>${G.X.legacy.muster(s)}${actions(P.active(s) ? ['brief', 'Open voyage journal', 'gold'] : s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
+    <p>${text}</p>${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>' + aid[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 0))}${button('decide 1', b + '<small>' + terms[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 1))}</div>${s.stage === 0 ? `<div class="story-length"><span>${s.passage ? 'Full campaign · 24 guided episodes' : 'Short story · 7 chapters'}</span>${button('length', s.passage ? 'Play short story' : 'Play full campaign', 'link')}</div>` : ''}` : `<div class="inset">${choice ? rb : ra}${G.X.legacy.effect(s, s.stage, choice)}</div>${G.X.legacy.muster(s)}${nextAction}`}
     ${history ? '<details><summary>Your decisions</summary>' + history + '</details>' : ''}`,
       'storyframe'
     )
   }
   const lessons = [
     [
-      'Your first command',
-      'The Sea Wren carries 24 goods. Open the tavern and listen for a buyer before you spend a single coin.',
-      'tavern',
-      'Hear rumours',
-    ],
-    [
-      'A merchant’s opportunity',
-      'Compare Havana’s bids. A high price today can vanish during a long voyage. Look for a profit after provisions.',
-      'compare 1',
-      'Compare Havana',
-    ],
-    [
-      'Buy for a reason',
-      'Select rum and buy at least four casks for the pilot. Max buy leaves you twenty more to sell in Havana.',
+      'Fill the hold with rum',
+      'Twenty-four empty spaces aboard the Sea Wren. Buy Jamaican rum at the Market — four casks claim the pilot’s chart, and twenty more pay off big at Havana’s festival.',
       'cargo 2',
       'Buy rum',
     ],
     [
-      'Across the water',
-      'Choose Cautious for Havana. Count the days against your provisions and check the festival deadline. Claim the quest before selling your rum.',
+      'Set sail for Havana',
+      'Plot a Cautious course to Havana. Five days at sea, zero pirates, and we land before the festival ends.',
       'dest 1',
       'Plot course',
     ],
     [
-      'A profitable venture',
-      'Turn in the four casks, then sell the rest. Hire Amara and compare goods for Nassau. Try choosing your own cargo this time.',
+      'Cash in & hire Amara',
+      'Hand four casks to the pilot, sell the remaining rum for a small fortune, then hire Amara in Crew to shave a day off every crossing.',
       'quests',
       'Review the quest',
     ],
     [
-      'Trouble at sea',
-      'Sail to Santo Domingo. Repair first. Brace against heavy assaults, then use Surge to hit the whole fleet. Escape if the hull runs low.',
+      'Hear word on the quay',
+      'Now your purse is full, step into The Salted Gull for harbour rumours and compare ports before choosing your own cargo.',
+      'tavern',
+      'Hear rumours',
+    ],
+    [
+      'Sail your own cargo',
+      'Compare Nassau’s arrival bids, load a profitable hold and meet Amara’s old teacher in the Bahamas.',
+      'compare 2',
+      'Plan for Nassau',
+    ],
+    [
+      'Trouble off Santo Domingo',
+      'The Shrike waits outside Santo Domingo. Patch the hull first, Brace against heavy broadsides, then unleash Surge to strike every enemy ship.',
       'dest 3',
       'Check the route',
     ],
     [
       'A ship worth keeping',
-      'Repair battle damage at the shipyard. Fit your flagship with cargo racks, stronger sheathing, fast canvas or better cabins.',
+      'Visit the Shipyard to repair battle scars and refit your flagship with cargo racks, oak sheathing or fast canvas.',
       'outfit',
       'Refit your ship',
     ],
     [
       'A trusted crew',
-      'Hire a second officer. Kit repairs damage after each crossing. Tomás improves your prices and forecasts. Elias helps in battle.',
+      'Hire a second officer in Crew. Kit repairs hull on arrival, Tomás sharpens bids and forecasts, and Elias strengthens every broadside.',
       'crew',
       'Meet the crew',
     ],
     [
-      'Expanding the business',
-      'Buy a second ship when you can spare 1,100 gold. If you need funds, follow a rumour and trade another cargo.',
+      'Expanding the fleet',
+      'When you can spare 1,100 gold, buy a second hull at the Shipyard — ready to sail with you or earn coin on its own.',
       'yard',
       'Visit the shipyard',
     ],
     [
       'Captain of captains',
-      'Choose a Trade route for your spare ship. Reserve gold for the captain and cargo bond. Sail or wait until a run turns a profit.',
+      'Put a spare ship on a Trade route in Fleet. Your hired captain buys, sails and earns gold while you chase the chart.',
       'fleet',
       'Set up a route',
     ],
@@ -294,10 +392,10 @@ const Adventure = (() => {
     const w = s.world
     if (!w.mentor || tutorial.step()) return
     const milestones = [
-      w.heard || s.stage > 0,
-      w.planned || s.stage > 0,
       s.cargo[2] >= 4 || s.stage > 0,
       s.port === 1 || s.stage > 0,
+      (s.stage >= 1 && G.has(s, 0) && (!s.cargo[2] || s.port !== 1)) || s.stage >= 2,
+      (w.heard && w.planned) || s.stage >= 2,
       s.stage >= 2,
       s.stage >= 3 || (s.stage === 2 && s.bossWin),
       w.improved,
@@ -311,76 +409,67 @@ const Adventure = (() => {
     const w = s.world
     if (!w.mentor || w.training >= 10) return null
     const l = lessons[w.training]
-    if (w.training === 0 && s.port === 1)
-      return [
-        lessons[0][0],
-        'You are already in Havana. Visit the tavern for fresh demand reports.',
-        'tavern',
-        'Tavern',
-      ]
-    if (w.training === 1 && s.port === 1)
-      return [
-        l[0],
-        'Compare Jamaican prices. You can also buy any missing rum here in Havana and deliver it to the pilot.',
-        'compare 0',
-        'Compare Port Royal',
-      ]
-    if (w.training >= 2 && s.stage === 0 && s.cargo[2] < 4) {
+    if (s.stage === 0 && s.cargo[2] < 4) {
       const missing = 4 - s.cargo[2]
       if (G.free(s) < missing)
         return [
-          lessons[2][0],
-          'Sell some of your other goods to make room for four casks of rum.',
+          lessons[0][0],
+          'Sell a few other crates to make room for four casks of rum.',
           'market',
           'Make room',
         ]
       if (s.gold < E.lot(s, 2, missing, true).value)
         return [
-          lessons[2][0],
+          lessons[0][0],
           'Work a day at the tavern or sell spare cargo to pay for the missing rum.',
           'tavern',
           'Visit the tavern',
         ]
       return [
-        lessons[2][0],
-        'Buy ' +
-          plural(missing, 'cask') +
-          ' of rum for the pilot. ' +
-          (s.port === 1
-            ? 'You can hand it over here in Havana.'
-            : 'You can sell any extra casks in Havana.'),
+        lessons[0][0],
+        s.port === 1
+          ? 'Buy ' +
+            plural(missing, 'cask') +
+            ' of rum right here in Havana and hand it over to the pilot.'
+          : lessons[0][1],
         'cargo 2',
         'Buy rum',
       ]
     }
-    if (w.training === 4 && s.stage === 0 && s.port !== 1)
+    if (w.training === 2 && s.stage === 0 && s.port !== 1)
       return [
         l[0],
-        'The pilot is in Havana. Bring at least four rum back to claim the reward.',
+        'The pilot is waiting in Havana. Bring at least four rum back to claim the chart.',
         'dest 1',
         'Return to Havana',
       ]
-    if (w.training === 4 && s.stage >= 1) {
+    if (w.training === 2 && s.stage >= 1) {
       if (s.port === 1 && s.cargo[2])
         return [
-          l[0],
-          'Open the Market, select rum and sell the remaining casks. Compare your sale with the price you paid.',
+          'Sell the festival haul',
+          'Twenty casks left while Havana pays 71 gold each! Open Market and empty the hold.',
           'cargo 2',
-          'Sell your cargo',
+          'Sell your rum',
         ]
       if (!G.has(s, 0))
         return [
-          l[0],
-          'Hire Amara to shorten every crossing. Next we’ll try a trade you choose yourself.',
+          'Hire your navigator',
+          'Put Amara at the chart table for 360 gold — she cuts a full day off every crossing.',
           'crew',
           'Hire Amara',
         ]
-      if (s.port !== 2) return [l[0], l[1], 'compare 2', 'Plan for Nassau']
     }
+    if (w.training === 3 && w.heard && !w.planned)
+      return [
+        'Compare ports',
+        'Now open the Trade Planner to see what Nassau pays on arrival before you load cargo.',
+        'compare 2',
+        'Compare Nassau',
+      ]
     if (w.training === 5 && s.hp < 85)
       return [
         l[0],
-        'Before facing the Shrike, repair your hull. Work a day at the docks if you need gold.',
+        'Patch the hull before facing the Shrike. Work a day at the docks if you need gold.',
         'supply',
         'Supplies',
       ]
@@ -394,7 +483,7 @@ const Adventure = (() => {
     if (w.training === 9 && s.ships.some((b) => b.route))
       return [
         l[0],
-        'A captain is already sailing. Choose Wait 3 days in Fleet or make a voyage. Look in the logbook for your first profit.',
+        'Your captain is already underway. Wait 3 days in Fleet or make a crossing to see your first payout.',
         'fleet',
         'Review captains',
       ]
@@ -672,6 +761,8 @@ const Adventure = (() => {
       ]
     if (s.passage && s.stage === 7)
       return ['The Free Sea · Complete', 'Read your voyage journal', 'tale', 'Ending']
+    if (w.mode === 'free' && !s.stats.voyages)
+      return ['Free play · Port Royal', 'Buy cheap rum or hear harbour leads', 'market', 'Market']
     return ['Open waters', 'Find a profitable voyage', 'tavern', 'Rumours']
   }
   function objective() {
@@ -683,7 +774,7 @@ const Adventure = (() => {
     if (s.passage && s.stage > 0)
       return frame(
         'Voyage journal',
-        '<h3>The Free Sea</h3><p>Each episode gives you one guided task and two chances to try it yourself. Your progress saves after each action.</p>' +
+        '<h3>The Free Sea</h3><p>Three steps to every lead — first we sail it together, then I leave the helm to you.</p>' +
           actions(
             P.active(s) ? ['brief', 'Current episode', 'gold'] : ['quests', 'Current chapter', 'gold']
           ) +
@@ -702,12 +793,30 @@ const Adventure = (() => {
   function rumourList(all = false) {
     const notes = s.world.rumours
     if (!notes.length) return '<p>Ask around at the tavern to record your first leads.</p>'
-    return items(all ? notes : notes.filter((r) => r.day === s.day), (r) => {
-      const expired = r.end < s.day
-      const confirmed = ['Informant', 'Dockmaster', 'Merchant', 'Courier', 'Pilot'].includes(r.source)
-      return `<div class="row lead"><div>${Cast.portrait(Cast.source(r), 'cast-tiny')}<small>${r.source} · ${expired ? 'Expired' : confirmed ? 'Confirmed' : 'Word of mouth'} · ${r.day === s.day ? 'Today' : plural(s.day - r.day, 'day') + ' ago'} · until day ${r.end}</small>${r.text}</div>
+    const curated =
+      !all &&
+      s.world.mode === 'story' &&
+      s.world.mentor &&
+      s.stats.voyages < 2 &&
+      s.world.round !== s.day
+    const today = all ? notes : notes.filter((r) => r.day === s.day)
+    const featured = G.news(s).p
+    const shown = curated
+      ? [...today.filter((r) => (s.stage === 0 && r.p === 1) || r.p === featured), ...today]
+          .filter((r, idx, arr) => arr.indexOf(r) === idx)
+          .slice(0, 3)
+      : today
+    return (
+      items(shown, (r) => {
+        const expired = r.end < s.day
+        const confirmed = ['Informant', 'Dockmaster', 'Merchant', 'Courier', 'Pilot'].includes(r.source)
+        return `<div class="row lead"><div>${Cast.portrait(Cast.source(r), 'cast-tiny')}<small>${r.source} · ${expired ? 'Expired' : confirmed ? 'Confirmed' : 'Word of mouth'} · ${r.day === s.day ? 'Today' : plural(s.day - r.day, 'day') + ' ago'} · until day ${r.end}</small>${r.text}</div>
       ${r.p === s.port || expired ? '' : button('compare ' + r.p, 'Compare')}</div>`
-    })
+      }) +
+      (curated && today.length > shown.length
+        ? '<small>Showing the three sharpest leads today. More dockside chatter unlocks as you sail further.</small>'
+        : '')
+    )
   }
   function songs() {
     const choice = (i) =>
@@ -722,12 +831,19 @@ const Adventure = (() => {
   function tavern() {
     const w = s.world
     const ev = newsLead()
+    const tavernLinks = [
+      ['crew', 'Hire crew'],
+      ...(unlocked('jobs') ? [['jobs', 'Side jobs']] : []),
+      ['songbook', 'Sea songs'],
+      ['work', 'Work a day'],
+      ...(unlocked('salon') ? [['salon', 'Tavern games']] : []),
+    ]
     return frame(
       'The Salted Gull',
       `${status()}
       ${W.owned(s, 4) ? '<small>Your tavern · 10 gold daily and 6 morale on arrival</small>' : ''}
       <div class="person">${face(5)}<div><small>Word on the quay</small><h3>${ev[0]}</h3>${ev[1]}</div>${button('compare ' + ev[2], 'Plan trade', 'gold')}</div>
-      ${actions(['crew', 'Hire crew'], ['jobs', 'Side jobs'], ['songbook', 'Sea songs'], ['work', 'Work a day'], ['salon', 'Tavern games'])}
+      ${actions(...tavernLinks)}
     ${s.seas ? actions(['bonds', 'Companions'], ['nemeses', 'Rival captains']) : ''}
     ${W.owned(s, 5) ? button('companynight', 'The Velvet Room', 'gold') : ''}${Island.chase()}
       <h3>Tavern rumours</h3>
@@ -792,7 +908,7 @@ const Adventure = (() => {
       <div class="destinations">${items(ports, ([name], i) => (i === s.port ? '' : button('compare ' + i, name, target === i ? 'active' : '')))}</div>
       <div class="summary"><h3>${port(target)} · Day ${s.day + t.days}</h3>
       <div class="modes">${button('method trade', 'Direct', mode === 'trade' ? 'active' : '')}${button('method safe', 'Cautious', mode === 'safe' ? 'active' : '')}</div></div>
-      <p>${weather[t.w][0]} · ${plural(t.days, 'day')} · ${t.risk}% current risk · ${t.food} provisions<br>Restock ${money(t.provisions)} · Wages ${money(t.wages)} · ${rows[0].rate}% arrival customs</p>
+      <p>${weather[t.w][0]} · ${plural(t.days, 'day')} · ${t.risk}% current risk · ${t.food} provisions${t.provisions || t.wages || rows[0].rate ? '<br>Restock ' + money(t.provisions) + ' · Wages ' + money(t.wages) + ' · ' + rows[0].rate + '% arrival customs' : ''}</p>
       ${ev.p === target && s.day + t.days > ev.end ? '<p class="negative">The current price surge ends before you arrive.</p>' : ''}
       ${Guild.tabs()}<div class="price-table"><div><span>Goods</span><span>Avg buy</span><span>Avg bid</span><span>Gain/unit</span><span>Load</span></div>
       ${items(
@@ -804,7 +920,7 @@ const Adventure = (() => {
       )}</div>
       ${best ? `<p class="positive">A load of ${best.qty} ${good(best.i)} could earn ${money(best.net)} after costs.</p>` : !resale.length && rows.some((r) => r.qty) ? '<p class="negative">No single load covers this crossing. Mix goods or try another port.</p>' : ''}
       ${items(resale, (r) => `<p>${s.cargo[r.i]} ${good(r.i)} aboard · ${r.bid === null ? 'embargo on arrival' : (r.exact ? '' : '≈') + signed(r.resale - s.cost[r.i]) + ' gold after customs, before voyage costs'}</p>`)}
-      <small>${uncertainty ? '≈ Estimated bid (±' + uncertainty + '%). ' : ''}Fresh trade rumours cover one good. An informant covers their port and an active cartographer covers all ports. Tomás narrows the range. Loads stop when extra units lose money and leave departure costs aside.</small>
+      <small>${unlocked('company') ? (uncertainty ? '≈ Estimated bid (±' + uncertainty + '%). ' : '') + 'Fresh trade rumours cover one good. An informant covers their port and an active cartographer covers all ports. Tomás narrows the range. Loads stop when extra units lose money and leave departure costs aside.' : (uncertainty ? '≈ Estimated arrival bid (±' + uncertainty + '%). Fresh tavern rumours firm up a good’s bid. ' : 'Confirmed by your tavern lead. ') + 'Suggested loads leave departure costs aside.'}</small>
       ${actions(['chart', 'Review voyage', 'gold'], ['tavern', 'More rumours'])}`,
       'wide'
     )
@@ -874,8 +990,7 @@ const Adventure = (() => {
   function careers() {
     return frame(
       'Choose a career',
-      empireNotice() +
-        `<p>Change course freely in port. One bonus applies at a time.</p>
+      `<p>Change course freely in port. One bonus applies at a time.</p>
       ${items(W.careers, ([name, text], i) => row('<b>' + name + '</b><br>' + text, button('career ' + i, i === s.world.career ? 'Current' : 'Choose', '', i === s.world.career)))}`,
       '',
       'company'
@@ -1037,7 +1152,8 @@ const Adventure = (() => {
         w.mode = 'free'
         w.career = 0
         s.dismissedLesson = true
-        next = 'careers'
+        next = ''
+        msg = 'Port Royal is yours. Trade at the market, or pick a career in Company.'
         break
       case 'decide':
         if (!W.decide(s, i)) break
@@ -1064,7 +1180,11 @@ const Adventure = (() => {
         const line = screen === 'planner' ? W.compare(s, target, mode).rows.find((v) => v.i === i) : null
         qty =
           line?.qty ||
-          (screen === 'advice' && s.stage === 0 && i === 2 ? Math.max(1, 4 - s.cargo[2]) : 1)
+          (screen === 'tale' && s.stage === 0 && i === 2
+            ? G.limit(s, 2, true)
+            : screen === 'advice' && s.stage === 0 && i === 2
+              ? Math.max(1, 4 - s.cargo[2])
+              : 1)
         next = 'market'
         break
       }
@@ -1143,6 +1263,8 @@ const Adventure = (() => {
     learn,
     crewNotes,
     coaching,
+    spotlight,
+    unlocked,
     islands,
     objective,
     songs,

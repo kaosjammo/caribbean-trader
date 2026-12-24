@@ -50,7 +50,7 @@ test('campaign gates, margin, distinct sales and partial deliveries survive relo
 })
 test('full campaign from one sloop with real economy, voyages and chapter gates', (t) =>
   campaign(t, false))
-test('full campaign with Empire activated on the third crossing', (t) => campaign(t, true))
+test('full campaign with Empire activated automatically at crossing eight', (t) => campaign(t, true))
 function campaign(t, empire) {
   let s = story()
   if (empire) s.empirePending = true

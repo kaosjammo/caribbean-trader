@@ -51,7 +51,7 @@ async function play(browser) {
   await fit('story')
   await snap('story')
   await tap('decide 0')
-  await tap('advice')
+  await tap('close')
   await tap('tavern')
   await fit('tavern')
   await tap('compare 1')

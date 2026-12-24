@@ -1,6 +1,6 @@
 {
   "name": "caribbean-trader",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "An offline trading adventure on the Caribbean Sea",
   "private": true,
   "scripts": {
@@ -16,6 +16,7 @@
     "test:adventure": "node tests/adventure.js",
     "test:mobile": "node tests/mobile.js",
     "test:island": "node tests/island.js",
+    "test:onboarding": "node tests/onboarding.js",
     "test:saves": "node tests/saves.js"
   },
   "devDependencies": {

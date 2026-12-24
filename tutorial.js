@@ -18,7 +18,7 @@ const tutorial = (() => {
       'market',
       'buy',
       'Buy the rum',
-      'We have room for 24 casks. Buy them for 29 gold each. Keep four for the governor’s quest.',
+      'Room for 24 casks at 29 gold each. Keep four for the Havana pilot’s chart and sell the rest at the festival.',
     ],
     [
       'market',
@@ -54,7 +54,7 @@ const tutorial = (() => {
       'quests',
       'complete',
       'Claim your reward',
-      'Hand over four casks for 280 gold. You’ll also get the next chapter of the governor’s story.',
+      'Hand over four casks for 280 gold and claim the next clue to Nella’s secret chart.',
     ],
     [
       'quests',
@@ -84,7 +84,7 @@ const tutorial = (() => {
       'market',
       'close',
       'Check your earnings',
-      'Close the Market with the ×. Including the governor’s reward, you’ve gained 1,004 gold since leaving Port Royal.',
+      'Close the Market with the ×. Including the pilot’s reward, you’ve gained 1,004 gold since leaving Port Royal.',
     ],
     [
       '',
@@ -102,7 +102,7 @@ const tutorial = (() => {
       'crew',
       'finish',
       'You have the helm',
-      'I’ll stay with you for the next voyages. Ask me in the harbour for help with Nassau, battles, refits and captains.',
+      'Amara’s full campaign is now open. I’ll guide you room by room as your fleet, crew and trade routes grow.',
     ],
   ]
   function step() {
@@ -129,9 +129,9 @@ const tutorial = (() => {
         <h1>Caribbean <span>Trader</span></h1>
         <div class="year">West Indies &nbsp; ◆ &nbsp; 1690</div>
         <div class="paths">
-        ${button('story', art(6) + '<span>Story mode<small>Amara’s full campaign</small></span>' + icon('chevron-right'), 'begin')}
-        ${button('free', art(13) + '<span>Free play<small>Build your own fleet</small></span>' + icon('chevron-right'), 'begin')}
-        <div class="options">${button('tutorial', icon('book-open', 17) + 'Start tutorial')}${button('dismiss', 'Classic')}</div>
+        ${button('story', art(6) + '<span>Story mode<small>Amara’s campaign · Guided first voyage</small></span>' + icon('chevron-right'), 'begin')}
+        ${button('free', art(13) + '<span>Free play<small>Open Caribbean · Sail at once</small></span>' + icon('chevron-right'), 'begin')}
+        <div class="options">${button('tutorial', icon('book-open', 17) + 'Guided walkthrough')}${button('dismiss', 'Classic')}</div>
         <button data-do="slots" class="save-bar">${icon('download', 15)}<span><b>Save slots &amp; backups</b> · Slot ${Saves.active() + 1} of ${Saves.count}${slotCountLabel()}</span><small>${saveBarSub()}</small></button>
         </div>
       </div>
@@ -164,6 +164,10 @@ const tutorial = (() => {
     if (practiceSave) s = practiceSave
     else {
       if (s.lesson === steps.length - 1) {
+        s.world.mode = 'story'
+        if (!s.world.decisions.length) s.world.decisions = [0]
+        if (!s.passage) G.P.start(s)
+        if (!s.empire) s.empirePending = true
         s.world.mentor = true
         s.world.training = 4
       }
