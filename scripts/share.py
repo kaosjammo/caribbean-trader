@@ -174,12 +174,15 @@ background sounds. Music starts with your first action.
 
 Keep your progress
 ------------------
-Use the same browser and file location each time. Before switching
-computers, moving the game or upgrading from an older version, use
-Export save in the gear menu. Open the new game and choose Import save.
-Saves from version 1.x open in Classic mode. To play the new story, keep a backup
-of your old save, start a new game and select Story mode.
-Avoid private browsing if you want your progress saved automatically.
+The game auto-saves to your active slot in this browser and supports
+three save slots (Slot 1–3) for separate voyages or checkpoints.
+Open Save slots & backups (from the title screen or gear menu) to
+switch slots, copy a checkpoint, or download a .json save file.
+On a phone or before moving devices or upgrading, save a backup file
+(or Share / Save to Files) and use Load save file to restore it into
+any slot. Avoid private browsing if you want automatic local saves.
+Saves from version 1.x open in Classic mode. To play the new story,
+start a voyage in another slot or back up your save first.
 """
 with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=9) as output:
     output.write(game, game.name)
