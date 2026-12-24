@@ -48,6 +48,7 @@ let s = G.start(),
   selected,
   sound = true,
   saved = true,
+  activeCorrupt = false,
   pending,
   importTarget = Saves.active(),
   slotAction = null
@@ -55,14 +56,14 @@ let timer, lastFocus, focusedCommand
 try {
   const loaded = Saves.load()
   if (loaded.ok) s = loaded.state
+  else if (loaded.corrupt) activeCorrupt = true
   else if (loaded.unavailable) saved = false
   sound = localStorage.getItem('caribbean-sound') !== 'off'
 } catch {
   saved = false
 }
-function isBlankStart() {
+function isUntouchedState() {
   return (
-    !Saves.hasData() &&
     tutorial.fresh() &&
     !s.dismissedLesson &&
     E.mode(s) === 'captain' &&
@@ -70,14 +71,33 @@ function isBlankStart() {
     !s.lesson
   )
 }
+function isBlankStart() {
+  return (activeCorrupt || !Saves.hasData()) && isUntouchedState()
+}
+function slotOpts() {
+  return { started: !isBlankStart(), corrupt: activeCorrupt }
+}
+function slotCountLabel() {
+  const c = Saves.savedCount(s, slotOpts())
+  return c ? ' (' + c + ' saved)' : ''
+}
+function saveBarSub() {
+  if (activeCorrupt)
+    return 'Slot ' + (Saves.active() + 1) + ' could not be read · Open to recover or clear'
+  if (!saved) return 'Browser storage blocked · Download a save file to keep progress'
+  return 'Auto-saves in this browser · Download a save file anytime'
+}
 function saveCurrentIfStarted() {
-  if (tutorial.practising || isBlankStart()) return
-  if (!Saves.write(s)) saved = false
+  if (tutorial.practising || isBlankStart()) return true
+  const ok = Saves.write(s)
+  if (!ok) saved = false
+  return ok
 }
 function save() {
   try {
     if (!tutorial.practising && !isBlankStart()) {
       saved = Saves.write(s)
+      if (saved) activeCorrupt = false
     }
     localStorage.setItem('caribbean-sound', sound ? 'on' : 'off')
     music.save()
@@ -582,8 +602,8 @@ function saveGuide() {
   if (Saves.guided() || tutorial.step() || s.stats.voyages > 0) return ''
   return `<aside class="save-guide" role="region" aria-label="How saving works">
     <div>
-      <strong>Saving · Slot ${Saves.active() + 1} of ${Saves.count}</strong>
-      <span>Auto-saves in this browser. Open <b>Save slots</b> anytime to keep 3 voyages or download a backup file.</span>
+      <strong>Auto-saving · Slot ${Saves.active() + 1} of ${Saves.count}</strong>
+      <span>Saves in this browser. Open <b>Save slots</b> anytime to keep 3 voyages or download a backup file.</span>
     </div>
     <div class="save-guide-actions">${button('slots', 'Save slots')}${button('dismissguide', 'Got it', 'gold')}</div>
   </aside>`
@@ -598,7 +618,9 @@ function downloadSave(state, slotIdx) {
   const link = document.createElement('a')
   link.download = name
   link.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }))
+  document.body.append(link)
   link.click()
+  link.remove()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
   Saves.markBackedUp(slotIdx)
   return name
@@ -607,39 +629,45 @@ async function shareSave(state, slotIdx) {
   const name = Saves.filename(state, slotIdx)
   try {
     const backup = new File([JSON.stringify(state)], name, { type: 'application/json' })
-    await navigator.share({
-      files: [backup],
-      title: 'Caribbean Trader · Slot ' + (slotIdx + 1) + ' (Day ' + state.day + ')',
-      text: 'Caribbean Trader save file for ' + state.ships[0].name + ' (Day ' + state.day + ').',
-    })
+    await navigator.share({ files: [backup] })
     Saves.markBackedUp(slotIdx)
     if (['slots', 'settings', 'slotconfirm'].includes(screen)) draw(screen, 'Backup file shared.')
     else note('Backup file shared.')
   } catch (err) {
     if (err?.name === 'AbortError') return
-    const savedName = downloadSave(state, slotIdx)
-    if (['slots', 'settings', 'slotconfirm'].includes(screen)) draw(screen, 'Saved ' + savedName)
-    else note('Saved ' + savedName)
+    try {
+      downloadSave(state, slotIdx)
+      const msg = 'Share unavailable — started download. If nothing saved, tap Download file.'
+      if (['slots', 'settings', 'slotconfirm'].includes(screen)) draw(screen, msg)
+      else note(msg)
+    } catch {
+      note('Share unavailable. Tap Download file instead.')
+    }
   }
 }
 function slotMetaLine(slot) {
   const parts = []
   if (slot.updated) parts.push('Saved ' + Saves.formatTime(slot.updated))
+  else if (slot.active && !saved) parts.push('Not saved in browser')
   parts.push(slot.backedUp ? 'File backup ' + Saves.formatTime(slot.backedUp) : 'No file backup yet')
   return parts.join(' · ')
 }
 function slotsView() {
-  const active = Saves.active()
-  const slots = Saves.list(s)
+  const opts = slotOpts()
+  const slots = Saves.list(s, opts)
   const canCopy = !isBlankStart()
   const shareable = Saves.canShare()
   const cards = slots
     .map((slot) => {
       const n = slot.slot + 1
-      const badge = slot.active
-        ? '<span class="slot-badge active">Active · Auto-saving</span>'
-        : slot.corrupt
-          ? '<span class="slot-badge warn">Unreadable</span>'
+      const badge = slot.corrupt
+        ? '<span class="slot-badge warn">' +
+          (slot.active ? 'Active · Unreadable' : 'Unreadable') +
+          '</span>'
+        : slot.active
+          ? saved
+            ? '<span class="slot-badge active">Active · Auto-saving</span>'
+            : '<span class="slot-badge warn">Active · Local save off</span>'
           : slot.empty
             ? '<span class="slot-badge">Empty</span>'
             : '<span class="slot-badge saved">Saved</span>'
@@ -648,7 +676,7 @@ function slotsView() {
         detail =
           '<small>This slot’s local data could not be read. You can clear it or load a save file here.</small>'
         actions = [
-          button('importslot ' + slot.slot, icon('upload') + ' Load file here'),
+          button('importslot ' + slot.slot, icon('upload') + ' Load file here', 'gold'),
           button('deleteslot ' + slot.slot, 'Clear slot'),
         ].join('')
       } else if (slot.empty) {
@@ -709,7 +737,7 @@ function slotConfirmView() {
   if (!slotAction || !Saves.valid(slotAction.slot)) return slotsView()
   const i = slotAction.slot
   const n = i + 1
-  const info = Saves.summary(i, s)
+  const info = Saves.summary(i, s, slotOpts())
   const deleting = slotAction.kind === 'delete'
   const details =
     info && !info.empty && !info.corrupt
@@ -746,15 +774,17 @@ function slotConfirmView() {
 }
 function settings() {
   const active = Saves.active()
-  const count = Saves.savedCount(s)
+  const opts = slotOpts()
+  const count = Saves.savedCount(s, opts)
   const backed = Saves.backedUpAt(active)
   const shareable = Saves.canShare()
+  const blank = isBlankStart()
   return frame(
     'Game menu',
     `<h3>Slot ${active + 1} · ${esc(s.ships[0].name)} · Day ${s.day}</h3>
-    <p>${saved ? 'Progress auto-saves to Slot ' + (active + 1) + ' in this browser.' : 'Local saves are unavailable.'} ${backed ? 'Last file backup: ' + Saves.formatTime(backed) + '.' : 'Download a backup file anytime to protect your voyage or move devices.'}</p>
+    <p>${activeCorrupt ? 'Slot ' + (active + 1) + ' could not be read. Open Save slots to recover or clear it.' : saved ? 'Progress auto-saves to Slot ' + (active + 1) + ' in this browser.' : 'Local saves are unavailable.'} ${backed ? 'Last file backup: ' + Saves.formatTime(backed) + '.' : 'Download a backup file anytime to protect your voyage or move devices.'}</p>
     ${row('Save slots · ' + count + ' of ' + Saves.count + ' used', button('slots', 'Save slots & backups', 'gold'))}
-    <div class="actions">${button('export', icon('download') + ' Export save')}${shareable ? button('shareslot ' + active, icon('upload') + ' Share file') : ''}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}${document.fullscreenEnabled ? button('fullscreen', document.fullscreenElement ? 'Exit full screen' : 'Full screen') : ''}</div>
+    <div class="actions">${button('export', icon('download') + ' Export save', '', blank)}${shareable ? button('shareslot ' + active, icon('upload') + ' Share file', '', blank) : ''}${button('import', icon('upload') + ' Import save')}${button('reset', 'New game')}${document.fullscreenEnabled ? button('fullscreen', document.fullscreenElement ? 'Exit full screen' : 'Full screen') : ''}</div>
     ${row('Difficulty', button('difficulty', E.modes[E.mode(s)].name + ' · Change'))}
     <div class="actions">${button('prologue', icon('sailboat') + ' Watch introduction')}${button('credits', 'Credits & licences')}</div>
     <h3>Audio</h3>
@@ -780,7 +810,7 @@ function confirmChange() {
   if (pending) {
     const dest = Saves.valid(importTarget) ? importTarget : Saves.active()
     const incoming = Saves.describe(pending, dest)
-    const slots = Saves.list(s)
+    const slots = Saves.list(s, slotOpts())
     const targetInfo = slots[dest]
     const picker = slots
       .map((slot) => {
@@ -805,7 +835,7 @@ function confirmChange() {
   return frame(
     'Replace this game?',
     `<p>Start again in Port Royal in Slot ${active} and replace your current progress. Your other save slots stay untouched. Export a copy first if you want to keep it.</p>
-    <div class="actions">${button('settings', 'Cancel')}${button('export', 'Export save')}${button('replace', 'Replace game', 'gold')}</div>`
+    <div class="actions">${button('settings', 'Cancel')}${isBlankStart() ? '' : button('export', 'Export save')}${button('replace', 'Replace game', 'gold')}</div>`
   )
 }
 const views = {
@@ -1051,7 +1081,8 @@ function action(command, automatic = false) {
     i = Number(arg)
   let next = screen,
     msg = ''
-  let prev
+  let prev,
+    skipSave = false
   if (s.prize && act !== 'settle') return
   if (s.battle && act === 'brief') {
     Sea.guide()
@@ -1072,6 +1103,12 @@ function action(command, automatic = false) {
     if (act === 'slots') {
       Saves.markGuided()
       slotAction = null
+      pending = null
+      skipSave = true
+    }
+    if (act === 'settings') {
+      pending = null
+      skipSave = true
     }
     if (act === 'companynight') Salon.reset()
     Cabin.open(act, i)
@@ -1106,7 +1143,10 @@ function action(command, automatic = false) {
         if (next === 'manifest') Ledger.opening()
         break
       case 'close':
+        pending = null
+        slotAction = null
         next = ''
+        skipSave = true
         break
       case 'listen':
         if (screen === 'credits') music.listen(i)
@@ -1277,6 +1317,7 @@ function action(command, automatic = false) {
         break
       case 'dismissguide':
         Saves.markGuided()
+        skipSave = true
         break
       case 'loadslot': {
         if (!Saves.valid(i) || i === Saves.active()) return
@@ -1285,8 +1326,21 @@ function action(command, automatic = false) {
           note('That slot cannot be loaded.')
           return
         }
-        saveCurrentIfStarted()
-        Saves.setActive(i)
+        if (!saveCurrentIfStarted()) {
+          draw(
+            screen,
+            'Could not save Slot ' +
+              (Saves.active() + 1) +
+              ' locally. Download a backup file before switching slots.'
+          )
+          return
+        }
+        if (!Saves.setActive(i)) {
+          saved = false
+          draw(screen, 'Browser storage is unavailable. Download a backup file to keep your progress.')
+          return
+        }
+        activeCorrupt = false
         s = res.state
         trail.length = 0
         pending = null
@@ -1297,14 +1351,28 @@ function action(command, automatic = false) {
         item = ports[s.port][4]
         qty = 1
         Cove.reset()
+        skipSave = true
         next = initialScreen()
         msg = 'Loaded Slot ' + (i + 1) + ' · ' + s.ships[0].name + ' · Day ' + s.day
         break
       }
       case 'newslot': {
         if (!Saves.valid(i) || i === Saves.active()) return
-        saveCurrentIfStarted()
-        Saves.setActive(i)
+        if (!saveCurrentIfStarted()) {
+          draw(
+            screen,
+            'Could not save Slot ' +
+              (Saves.active() + 1) +
+              ' locally. Download a backup file before switching slots.'
+          )
+          return
+        }
+        if (!Saves.setActive(i)) {
+          saved = false
+          draw(screen, 'Browser storage is unavailable. Download a backup file to keep your progress.')
+          return
+        }
+        activeCorrupt = false
         s = G.start()
         trail.length = 0
         pending = null
@@ -1315,12 +1383,14 @@ function action(command, automatic = false) {
         item = 2
         qty = 1
         Cove.reset()
+        skipSave = true
         next = ''
         msg = 'Slot ' + (i + 1) + ' ready · Choose a mode to begin.'
         break
       }
       case 'copyslot': {
         if (!Saves.valid(i) || i === Saves.active() || isBlankStart()) return
+        skipSave = true
         if (Saves.hasData(i)) {
           slotAction = { kind: 'copy', slot: i }
           next = 'slotconfirm'
@@ -1335,6 +1405,7 @@ function action(command, automatic = false) {
       case 'confirmcopy': {
         if (!Saves.valid(i) || i === Saves.active() || isBlankStart()) return
         slotAction = null
+        skipSave = true
         msg = Saves.copy(s, i)
           ? 'Saved a copy of your voyage to Slot ' + (i + 1) + '.'
           : 'Could not save to Slot ' + (i + 1) + '.'
@@ -1342,16 +1413,28 @@ function action(command, automatic = false) {
         break
       }
       case 'deleteslot': {
-        if (!Saves.valid(i) || (!Saves.hasData(i) && (i !== Saves.active() || isBlankStart()))) return
+        if (
+          !Saves.valid(i) ||
+          (!Saves.hasData(i) && (i !== Saves.active() || (isBlankStart() && !activeCorrupt)))
+        )
+          return
         slotAction = { kind: 'delete', slot: i }
+        skipSave = true
         next = 'slotconfirm'
         break
       }
       case 'confirmdelete': {
         if (!Saves.valid(i)) return
         slotAction = null
-        Saves.remove(i)
+        skipSave = true
+        const removed = Saves.remove(i)
+        if (!removed && Saves.hasData(i)) {
+          next = 'slots'
+          msg = 'Could not clear Slot ' + (i + 1) + ' in browser storage.'
+          break
+        }
         if (i === Saves.active()) {
+          activeCorrupt = false
           s = G.start()
           trail.length = 0
           pending = null
@@ -1372,9 +1455,9 @@ function action(command, automatic = false) {
       case 'export':
       case 'exportslot': {
         const slotIdx = act === 'exportslot' && Saves.valid(i) ? i : Saves.active()
-        const state = slotIdx === Saves.active() ? s : slotState(slotIdx)
+        const state = slotState(slotIdx)
         if (!state) {
-          note('That slot has no saved voyage.')
+          note('Start a voyage before downloading a save file.')
           return
         }
         const name = downloadSave(state, slotIdx)
@@ -1384,9 +1467,9 @@ function action(command, automatic = false) {
       }
       case 'shareslot': {
         const slotIdx = Saves.valid(i) ? i : Saves.active()
-        const state = slotIdx === Saves.active() ? s : slotState(slotIdx)
+        const state = slotState(slotIdx)
         if (!state) {
-          note('That slot has no saved voyage.')
+          note('Start a voyage before sharing a save file.')
           return
         }
         shareSave(state, slotIdx)
@@ -1399,6 +1482,7 @@ function action(command, automatic = false) {
         return
       case 'importtarget':
         if (Saves.valid(i)) importTarget = i
+        skipSave = true
         next = 'reset'
         break
       case 'replace':
@@ -1406,15 +1490,39 @@ function action(command, automatic = false) {
         if (pending) {
           const dest = Saves.valid(importTarget) ? importTarget : Saves.active()
           if (dest !== Saves.active()) {
-            saveCurrentIfStarted()
-            Saves.setActive(dest)
+            if (!saveCurrentIfStarted()) {
+              draw(
+                screen,
+                'Could not save Slot ' +
+                  (Saves.active() + 1) +
+                  ' locally. Download a backup file before loading into another slot.'
+              )
+              return
+            }
+            if (!Saves.setActive(dest)) {
+              saved = false
+              draw(
+                screen,
+                'Browser storage is unavailable. Load into the active slot or free browser storage.'
+              )
+              return
+            }
           }
           s = pending
           pending = null
-          Saves.write(s, dest)
-          msg = 'Loaded save into Slot ' + (dest + 1) + '.'
+          activeCorrupt = false
+          const wrote = Saves.write(s, dest, { clearBackup: true })
+          saved = wrote
+          skipSave = true
+          msg = wrote
+            ? 'Loaded save into Slot ' + (dest + 1) + '.'
+            : 'Loaded in memory, but browser storage is full or blocked. Download a backup file to keep it.'
         } else {
           s = G.start()
+          activeCorrupt = false
+          const wrote = Saves.write(s, Saves.active(), { clearBackup: true })
+          saved = wrote
+          skipSave = true
         }
         slotAction = null
         selected = undefined
@@ -1467,7 +1575,7 @@ function action(command, automatic = false) {
     audioFX.cue('tap')
   else if (act !== 'complete' || s.stage !== 7)
     audioFX.cue(['effects', 'audio'].includes(act) ? 'toggle' : act)
-  save()
+  if (!skipSave) save()
   // Editing a piece or moving the camera leaves the canvas and pointer handlers intact.
   if (screen === 'cove' && next === 'cove' && act !== 'room' && act !== 'audio') {
     Cove.refresh()

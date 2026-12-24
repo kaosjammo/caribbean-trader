@@ -151,7 +151,17 @@ async function testSlots(browser, name) {
   await click('confirmdelete 1')
   assert.equal(await p.evaluate(() => localStorage.getItem('caribbean-trader-v1-slot-2')), null)
 
-  // Import the Slot 1 backup file into empty Slot 2 without overwriting Slot 1 or Slot 3
+  // Import the Slot 1 backup file -> cancelling clears pending state cleanly
+  await p.locator('#import').setInputFiles(await download.path())
+  await p.getByText('Choose destination slot').waitFor()
+  await click('slots')
+  await click('close')
+  await click('settings')
+  await click('reset')
+  await p.getByText('Replace this game?').waitFor()
+  await click('settings')
+
+  // Import into empty Slot 2 without overwriting Slot 1 or Slot 3
   await p.locator('#import').setInputFiles(await download.path())
   await p.getByText('Choose destination slot').waitFor()
   await click('importtarget 1')
@@ -161,21 +171,210 @@ async function testSlots(browser, name) {
   assert.ok(await p.evaluate(() => localStorage.getItem('caribbean-trader-v1') !== null))
   assert.ok(await p.evaluate(() => localStorage.getItem('caribbean-trader-v1-slot-3') !== null))
 
-  // Clear active Slot 2 -> returns to title screen and leaves slot empty
+  // Replace an occupied slot via import & verify Download Slot first works and stale backup clears
   await click('settings')
   await click('slots')
+  const dl2Promise = p.waitForEvent('download')
+  await click('exportslot 1')
+  const dl2 = await dl2Promise
+  assert.ok(
+    await p
+      .locator('.slot-card.active')
+      .getByText(/File backup Just now/)
+      .isVisible()
+  )
+
+  await p.locator('#import').setInputFiles(await dl2.path())
+  await click('importtarget 1')
+  const dlConfirmPromise = p.waitForEvent('download')
+  await click('exportslot 1')
+  await dlConfirmPromise
+  await click('replace')
+  await click('settings')
+  await click('slots')
+  assert.ok(
+    await p
+      .locator('.slot-card.active')
+      .getByText(/No file backup yet/)
+      .isVisible()
+  )
+
+  // Clear active Slot 2 -> returns to title screen and leaves slot empty
   await click('deleteslot 1')
   await click('confirmdelete 1')
   await p.locator('.opening').waitFor()
   assert.equal(await p.evaluate(() => localStorage.getItem('caribbean-trader-v1-slot-2')), null)
 
-  // Verify Save slots modal fits cleanly on narrow 390px phone screen with zero horizontal overflow
+  // Verify Save slots modal fits cleanly at 320px and 390px with zero horizontal overflow
+  for (const [w, h] of [
+    [320, 568],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width: w, height: h })
+    await click('slots')
+    const over = await p.evaluate(() =>
+      [document.body, document.querySelector('.body')].map((e) => e.scrollWidth - e.clientWidth)
+    )
+    assert.ok(Math.max(...over) < 3, 'slots overflow at ' + w + ': ' + over)
+    await click('close')
+  }
+
+  // Test Story mode first-play saveGuide overlap check (with .objective visible)
   await p.setViewportSize({ width: 390, height: 844 })
+  await p.evaluate(() => localStorage.clear())
+  await p.reload()
+  await click('story')
+  await click('decide 0')
+  await click('close')
+  await p.locator('.save-guide').waitFor()
+  const storyOverlaps = await p.evaluate(() => {
+    const bad = []
+    for (const el of document.querySelectorAll('#game button')) {
+      const r = el.getBoundingClientRect()
+      if (!r.width) continue
+      const centre = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      if (!el.contains(centre)) bad.push(el.dataset.do + ' covered by ' + centre?.className)
+    }
+    return bad
+  })
+  assert.deepEqual(storyOverlaps, [], 'story mode harbour guide overlap at 390x844')
+
+  // Test legacy caribbean-trader-v1 upgrade in place (no slot/meta keys)
+  const legacy = G.start(9)
+  G.sail(legacy, 2, 'safe')
+  legacy.report = null
+  await p.evaluate((raw) => {
+    localStorage.clear()
+    localStorage.setItem('caribbean-trader-v1', raw)
+  }, JSON.stringify(legacy))
+  await p.reload()
+  assert.equal(await p.locator('h1').textContent(), 'Nassau')
+
+  // Test corrupt active slot is NOT silently overwritten on click and shows Unreadable badge
+  await p.evaluate(() => {
+    localStorage.clear()
+    localStorage.setItem('caribbean-trader-v1', '{broken-json')
+  })
+  await p.reload()
   await click('slots')
-  const over = await p.evaluate(() =>
-    [document.body, document.querySelector('.body')].map((e) => e.scrollWidth - e.clientWidth)
-  )
-  assert.ok(Math.max(...over) < 3, 'slots overflow at 390px: ' + over)
+  assert.equal(await p.evaluate(() => localStorage.getItem('caribbean-trader-v1')), '{broken-json')
+  await p.getByText('Active · Unreadable').waitFor()
+  await click('deleteslot 0')
+  await click('confirmdelete 0')
+  assert.equal(await p.evaluate(() => localStorage.getItem('caribbean-trader-v1')), null)
+
+  // Test blocked/quota-exceeded storage: live voyage stays visible with Download button & safe switch guard
+  const blockedCtx = await browser.newContext({
+    offline: true,
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: 'reduce',
+  })
+  const bp = await blockedCtx.newPage()
+  bp.setDefaultTimeout(4500)
+  const bpErrors = []
+  bp.on('pageerror', (e) => bpErrors.push(e.message))
+  await bp.addInitScript(() => {
+    const origSet = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k, v) {
+      if (window.__blockStorage) throw new Error('QuotaExceededError')
+      return origSet.call(this, k, v)
+    }
+  })
+  const bClick = (what) =>
+    bp
+      .locator(
+        'dialog[open] button[data-do="' +
+          what +
+          '"], body:not(:has(dialog[open])) #game button[data-do="' +
+          what +
+          '"]'
+      )
+      .last()
+      .click()
+  await bp.goto(pathToFileURL(path.resolve(name)).href)
+  await bp.evaluate(() => {
+    window.__blockStorage = true
+  })
+  await bClick('dismiss')
+  await bClick('settings')
+  await bClick('slots')
+  await bp.getByText('Active · Local save off').waitFor()
+  const blockedDlPromise = bp.waitForEvent('download')
+  await bClick('exportslot 0')
+  const blockedDl = await blockedDlPromise
+  assert.match(blockedDl.suggestedFilename(), /^Caribbean-Trader-Slot1-Day-1\.json$/)
+  await bClick('newslot 1')
+  await bp.getByText(/Could not save Slot 1 locally/).waitFor()
+  assert.deepEqual(bpErrors, [])
+  await blockedCtx.close()
+
+  // Test Web Share API path (success, AbortError, and fallback download on error)
+  const shareCtx = await browser.newContext({
+    offline: true,
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: 'reduce',
+  })
+  const sp = await shareCtx.newPage()
+  sp.setDefaultTimeout(4500)
+  const spErrors = []
+  sp.on('pageerror', (e) => spErrors.push(e.message))
+  await sp.addInitScript(() => {
+    window.__shareMode = 'ok'
+    window.__sharedFiles = []
+    Object.defineProperty(navigator, 'canShare', {
+      configurable: true,
+      value: (data) => Boolean(data && Array.isArray(data.files) && data.files.length === 1),
+    })
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data) => {
+        if (window.__shareMode === 'abort') {
+          const e = new Error('cancelled')
+          e.name = 'AbortError'
+          throw e
+        }
+        if (window.__shareMode === 'fail') throw new Error('NotAllowedError')
+        window.__sharedFiles.push({
+          keys: Object.keys(data),
+          name: data.files[0].name,
+        })
+      },
+    })
+  })
+  const sClick = (what) =>
+    sp
+      .locator(
+        'dialog[open] button[data-do="' +
+          what +
+          '"], body:not(:has(dialog[open])) #game button[data-do="' +
+          what +
+          '"]'
+      )
+      .last()
+      .click()
+  await sp.goto(pathToFileURL(path.resolve(name)).href)
+  await sClick('dismiss')
+  await sClick('settings')
+  await sClick('slots')
+  await sClick('shareslot 0')
+  await sp.getByText('Backup file shared.').waitFor()
+  const shared = await sp.evaluate(() => window.__sharedFiles)
+  assert.deepEqual(shared[0].keys, ['files'])
+  assert.match(shared[0].name, /^Caribbean-Trader-Slot1-Day-1\.json$/)
+
+  await sp.evaluate(() => {
+    window.__shareMode = 'abort'
+  })
+  await sClick('shareslot 0')
+
+  await sp.evaluate(() => {
+    window.__shareMode = 'fail'
+  })
+  const fallbackDl = sp.waitForEvent('download')
+  await sClick('shareslot 0')
+  await fallbackDl
+  assert.deepEqual(spErrors, [])
+  await shareCtx.close()
 
   assert.deepEqual(errors, [])
   await context.close()

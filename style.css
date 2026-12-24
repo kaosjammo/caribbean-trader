@@ -3205,17 +3205,17 @@ summary {
   color: #2b1704;
   border-color: #ffe2a1;
 }
-@media (max-width: 900px) {
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .scene .save-guide {
     left: var(--left);
     right: var(--right);
     translate: none;
     top: auto;
-    bottom: 3px;
+    bottom: 2px;
     width: auto;
     max-width: none;
     flex-wrap: nowrap;
-    padding: 3px 8px;
+    padding: 2px 8px;
     gap: 6px;
     font-size: 12px;
   }
@@ -3234,8 +3234,8 @@ summary {
     display: none;
   }
   .scene .save-guide button {
-    padding: 3px 8px;
-    min-height: 28px;
+    padding: 3px 9px;
+    min-height: 34px;
     font-size: 12px;
     white-space: nowrap;
   }
@@ -3243,14 +3243,14 @@ summary {
 @media (max-height: 450px) {
   .scene .save-guide {
     top: auto;
-    bottom: 6px;
+    bottom: 4px;
     left: var(--left);
     right: auto;
     translate: none;
     width: min(44%, 340px);
     max-width: none;
     flex-wrap: nowrap;
-    padding: 4px 8px;
+    padding: 3px 8px;
     gap: 6px;
     font-size: 12px;
   }
@@ -3263,7 +3263,7 @@ summary {
   }
   .scene .save-guide button {
     padding: 3px 8px;
-    min-height: 28px;
+    min-height: 32px;
     font-size: 12px;
   }
 }

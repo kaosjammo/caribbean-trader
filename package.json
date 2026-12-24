@@ -12,7 +12,8 @@
     "share": "npm run build && python3 scripts/share.py",
     "test:adventure": "node tests/adventure.js",
     "test:mobile": "node tests/mobile.js",
-    "test:island": "node tests/island.js"
+    "test:island": "node tests/island.js",
+    "test:saves": "node tests/saves.js"
   },
   "devDependencies": {
     "@fontsource-variable/cinzel": "^5.3.1",

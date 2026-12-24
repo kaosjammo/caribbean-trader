@@ -87,8 +87,18 @@ test('Three slots store independent voyages, copies, backups and removals', () =
 })
 
 test('Corrupt slot and unavailable storage degrade gracefully without throwing', () => {
-  const storage = memoryStorage({ 'caribbean-trader-v1-slot-2': '{not-valid-json' })
+  const storage = memoryStorage({
+    'caribbean-trader-v1': '{corrupt-active',
+    'caribbean-trader-v1-slot-2': '{not-valid-json',
+  })
   const saves = createSaves(storage, G)
+  const badActive = saves.load(0)
+  assert.equal(badActive.ok, false)
+  assert.equal(badActive.corrupt, true)
+  const activeSummary = saves.summary(0, G.start(1), { started: false, corrupt: true })
+  assert.equal(activeSummary.corrupt, true)
+  assert.equal(activeSummary.active, true)
+
   const bad = saves.load(1)
   assert.equal(bad.ok, false)
   assert.equal(bad.corrupt, true)
@@ -112,10 +122,34 @@ test('Corrupt slot and unavailable storage degrade gracefully without throwing',
   assert.equal(blocked.write(G.start(1)), false)
   assert.equal(blocked.copy(G.start(1), 1), false)
   assert.equal(blocked.remove(0), false)
+  assert.equal(blocked.setActive(1), false)
+  assert.equal(blocked.active(), 0)
+
+  // Started live voyage stays visible for download even when storage is blocked
+  const live = G.start(3)
+  live.gold = 3333
+  live.day = 6
+  const liveSummary = blocked.summary(0, live, { started: true, corrupt: false })
+  assert.equal(liveSummary.empty, false)
+  assert.equal(liveSummary.gold, 3333)
+  assert.equal(liveSummary.day, 6)
 
   const nullStore = createSaves(null, G)
   assert.equal(nullStore.load(0).unavailable, true)
   assert.equal(nullStore.write(G.start(1)), false)
+  assert.equal(nullStore.setActive(2), false)
+  assert.equal(nullStore.active(), 0)
+})
+
+test('write with clearBackup removes stale backup timestamp', () => {
+  const storage = memoryStorage()
+  const saves = createSaves(storage, G)
+  const a = G.start(1)
+  saves.write(a, 0)
+  saves.markBackedUp(0)
+  assert.ok(saves.backedUpAt(0) > 0)
+  saves.write(G.start(2), 0, { clearBackup: true })
+  assert.equal(saves.backedUpAt(0), 0)
 })
 
 test('formatTime produces concise relative and calendar labels', () => {

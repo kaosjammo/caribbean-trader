@@ -58,11 +58,10 @@ function createSaves(storage, G) {
   }
 
   function setActive(i) {
-    if (!valid(i)) return false
-    activeIndex = i
-    if (!storage) return false
+    if (!valid(i) || !storage) return false
     try {
       storage.setItem(ACTIVE_KEY, String(i))
+      activeIndex = i
       return true
     } catch {
       return false
@@ -86,17 +85,24 @@ function createSaves(storage, G) {
     }
   }
 
-  function write(state, i = activeIndex) {
+  function write(state, i = activeIndex, opts = {}) {
     if (!valid(i) || !storage) return false
     try {
       storage.setItem(key(i), JSON.stringify(state))
       if (i === activeIndex) storage.setItem(ACTIVE_KEY, String(activeIndex))
       meta.updated[i] = Date.now()
+      if (opts.clearBackup) delete meta.backedUp[i]
       writeMeta()
       return true
     } catch {
       return false
     }
+  }
+
+  function clearBackup(i = activeIndex) {
+    if (!valid(i)) return false
+    delete meta.backedUp[i]
+    return writeMeta()
   }
 
   function copy(state, dest) {
@@ -168,9 +174,36 @@ function createSaves(storage, G) {
     }
   }
 
-  function summary(i, liveState = null) {
+  function summary(i, liveState = null, opts = {}) {
     if (!valid(i)) return null
-    if (i === activeIndex && liveState) {
+    if (i === activeIndex) {
+      if (opts.corrupt) {
+        return {
+          slot: i,
+          active: true,
+          empty: false,
+          corrupt: true,
+          updated: Number(meta.updated[i]) || 0,
+          backedUp: Number(meta.backedUp[i]) || 0,
+        }
+      }
+      if (liveState && opts.started) {
+        return describe(liveState, i)
+      }
+      if (liveState && hasData(i)) {
+        const stored = load(i)
+        if (stored.corrupt) {
+          return {
+            slot: i,
+            active: true,
+            empty: false,
+            corrupt: true,
+            updated: Number(meta.updated[i]) || 0,
+            backedUp: Number(meta.backedUp[i]) || 0,
+          }
+        }
+        return describe(liveState, i)
+      }
       if (!hasData(i)) {
         return {
           slot: i,
@@ -181,7 +214,6 @@ function createSaves(storage, G) {
           backedUp: 0,
         }
       }
-      return describe(liveState, i)
     }
     const res = load(i)
     if (!res.ok) {
@@ -197,12 +229,12 @@ function createSaves(storage, G) {
     return describe(res.state, i)
   }
 
-  function list(liveState = null) {
-    return [0, 1, 2].map((i) => summary(i, liveState))
+  function list(liveState = null, opts = {}) {
+    return [0, 1, 2].map((i) => summary(i, liveState, opts))
   }
 
-  function savedCount(liveState = null) {
-    return list(liveState).filter((slot) => !slot.empty).length
+  function savedCount(liveState = null, opts = {}) {
+    return list(liveState, opts).filter((slot) => !slot.empty).length
   }
 
   function filename(state, i = activeIndex) {
@@ -251,6 +283,7 @@ function createSaves(storage, G) {
     write,
     copy,
     remove,
+    clearBackup,
     markBackedUp,
     backedUpAt,
     guided,
