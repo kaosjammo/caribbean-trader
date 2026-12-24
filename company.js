@@ -1,6 +1,21 @@
 // A specialist is paid once. Each duty can be suspended independently.
 // Automatic sales of personal cargo require a second, explicit instruction.
-function createCompany({ P, living, W, E, F, ports, goods, log, quote, trade, total, routeDays, bond }) {
+function createCompany({
+  empire,
+  P,
+  living,
+  W,
+  E,
+  F,
+  ports,
+  goods,
+  log,
+  quote,
+  trade,
+  total,
+  routeDays,
+  bond,
+}) {
   const staff = [
     [
       'stores',
@@ -171,7 +186,7 @@ function createCompany({ P, living, W, E, F, ports, goods, log, quote, trade, to
     }
   }
   function commitments(s, i) {
-    const jobs = []
+    const jobs = s.empire ? empire().markets.commitments(s, i) : []
     if (s.job?.i === i && s.job.end >= s.day) jobs.push(['Freight', s.job.qty, s.job.to, s.job.end])
     const race = s.world.job
     if (race?.kind === 'race' && race.i === i && race.end >= s.day)
@@ -191,7 +206,7 @@ function createCompany({ P, living, W, E, F, ports, goods, log, quote, trade, to
     if (w && w.end >= s.day && w.aid < 2 && ports[w.blocked][5] === i)
       jobs.push(['Relief', (2 - w.aid) * 6, w.blocked, w.end])
     s.seas?.rivals.forEach((r, j) => {
-      if (r.status !== 'pact') return
+      if (r.status !== 'pact' || s.empire?.firms.houses[j + 2].owned) return
       const L = living(),
         [good, to] = L.requests[j]
       if (good === i) jobs.push([L.names[j], L.lvl(s, 0) >= 2 ? 3 : 6, to])

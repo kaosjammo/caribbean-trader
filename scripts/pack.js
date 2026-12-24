@@ -68,6 +68,16 @@ function portable(matches) {
   document.querySelector('link[rel=icon]').href = get('compass')
   return { paint, load }
 }
+// GitHub Pages serves the source directly. Every release must invalidate
+// the previous scripts and styles, even if a browser cached them separately.
+const { version } = require('../version.json')
+if (version !== require('../package.json').version || version !== require('../updates.js').version)
+  throw Error('Synchronise the package, version.json and the first changelog entry.')
+function releaseFile(url) {
+  const file = url.split('?')[0]
+  if (url !== file + '?v=' + version) throw Error('Update the release tag on ' + url)
+  return file
+}
 const template = read('index.html')
   .replace(
     /src="(assets\/[\w-]+\.(?:mp3|mp4|webp))"/g,
@@ -75,10 +85,13 @@ const template = read('index.html')
   )
   .replace(' href="assets/compass.svg"', '')
   .replace(
-    /<link rel="stylesheet" href="([\w.-]+\.css)"\s*\/?>/g,
-    (_, file) => '<style>' + style(file) + '</style>'
+    /<link rel="stylesheet" href="([^"]+)"\s*\/?>/g,
+    (_, url) => '<style>' + style(releaseFile(url)) + '</style>'
   )
-  .replace(/<script src="([^"]+)"><\/script>/g, (_, file) => '<script>' + read(file) + '</script>')
+  .replace(
+    /<script src="([^"]+)"><\/script>/g,
+    (_, url) => '<script>' + read(releaseFile(url)) + '</script>'
+  )
 if (
   template.includes('src="assets/') ||
   template.includes('<script src=') ||

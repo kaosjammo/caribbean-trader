@@ -4,13 +4,40 @@ Take command of the *Sea Wren* in Port Royal in 1690. You have six sailors, 850 
 
 ![Caribbean Trader title screen](docs/title.jpg)
 
+[Play Caribbean Trader on GitHub Pages](https://kaosjammo.github.io/caribbean-trader/) · [Changelog](CHANGELOG.md)
+
+## Empire · 4.0
+
+New Story and Free play voyages open **Empire** after three crossings. Open **Fleet → Empire** to start earlier or add it to a Classic or existing voyage. This choice stays with the save. Use **Save slots & backups** first if you want an unchanged copy.
+
+* **Living markets** tracks shortages and supply orders. After a storm, timber can rebuild the plantations that supply a distillery. Deliver supplies to restore production or trade at the new prices while the damage lasts. Watch Santo Domingo for *The Price of Hunger*.
+* **Hidden passages** records soundings. Survey a coast or send an exploration fleet. Keep a passage private, accept tolls, run letters or sell the rights. Chart seven passages to discover what happened to the missing families.
+* **Officer stories** lets you back an officer, betray their confidence or try to make amends. Other officers may disagree. A loyal officer can rescue the convoy after a lost battle.
+* **Fleet orders** sends spare ships on patrol, privateering, exploration, merchant, smuggling, supply or emergency reserve duty. Detached ships leave the battle line and take their hold capacity with them. Recall cancels an unfinished circuit.
+* **Amara’s ledger** shows the lasting effects of each decision in Story mode. The long campaign offers 16 alternative missions. Check the ledger before confronting Voss to see who will sail with you.
+* **Island politics** lets a registered company fund elections, negotiate trade agreements, impose sanctions, back a revolt and broker peace. Form a league, settle your Stronghold and secure two ports to declare independence. A coalition can form against a powerful company.
+
+In an Empire battle, tap the formation flag to change tactics before giving an order. The defensive circle protects a pilot boat. Pursuit gives the boarders time to take dispatches. A broadside increases damage in both directions. Heated shot can keep burning after you switch targets, so take care around a potential prize.
+
+### Buying out your rivals
+
+Register a company, then choose **Empire → Rival companies**. Each house expands and trades on its own account. Its valuation includes its fleet, branches, cash and recent earnings. A house in receivership costs less. Financing a partnership can revive it and gives you a share of its profits.
+
+Open negotiations and agree two different terms. Check the directors’ priorities and weigh up the cost in standing, dividends or gold. The price follows the live accounts until you sign. Each previous acquisition adds a premium. A successful counteroffer cuts the price further, but a refusal closes talks for eight days. A subsidiary keeps its ships and pays you dividends without using your fleet berths.
+
+**Buy the Caribbean** counts 189 titles across seven ports. Each port has eight businesses, nine workshops, a charter, a Marlin branch and eight permanent deeds. Acquiring Marlin includes all its branches. A Crown grant protects your port from annexation. Own every title and all five houses to set the terms of passage for the entire Caribbean.
+
+### Updates and saves
+
+The hosted game checks for a new release when you reopen the page, return to the tab or interact with the game. It reloads once a newer release is available and the current voyage matches its save. Close the bulletin to resume. Open **Game menu → What’s new** to read it again. If the browser cannot save, download a backup before reloading. Tabs opened before 4.0 need one manual refresh to install these checks.
+
 ## Play offline
 
 Save the ZIP, extract the files and open **Caribbean Trader.html** in a browser that runs local HTML games. On a phone, use the Files app to extract the ZIP first. Some mobile file viewers only show a preview. If the controls do not respond, open the extracted file in a browser or use a computer. You can share the whole ZIP as a document. It contains the standalone game, a quick start guide, credits and licence notices. There is no installation, account or internet connection required.
 
-From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-3.6.zip`.
+From the source repository, open [index.html](index.html) and keep the files together. Run `npm run build` with Node.js 22 to create the portable file in `dist/`. Run `npm run share` with Python 3.9 or later available to build the game and package it as `dist/Caribbean-Trader-4.0.zip`.
 
-**Keep your save when upgrading.** Open the previous game and choose **Game menu → Export save**. Open the new game, choose **Import save** and select the JSON file. Versions 2.0 through 3.5 retain their mode and any unfinished battle. An unfinished 3.0 wager resumes with the original stake. Version 1.x saves continue in Classic. To play the new story, keep an exported backup and choose **New game**. There is one active save per browser storage location. Progress saves after each action, including each battle round. Use the same browser profile and file location each time. Avoid opening the same game in two tabs.
+**Keep your save when upgrading.** Offline copies never check the network. Download a save from **Game menu → Save slots & backups** before replacing the file. Open the new edition and import the backup into an empty slot. Each browser storage location has three slots, with progress saved after each action, including each battle round. Older saves in the original slot remain available. Use the same browser profile and file location each time, and avoid playing the same save in two tabs.
 
 ## Play on a phone
 
@@ -234,6 +261,8 @@ In **Tavern → Sea songs** or the game menu, choose from four new tavern arrang
 
 ## Development
 
+Each release must update the version in both package files, [version.json](version.json), the first entry in [updates.js](updates.js) and the script and stylesheet query strings in [index.html](index.html). The packer checks the release markers. Update [CHANGELOG.md](CHANGELOG.md) and test both the offline build and hosted upgrade path. GitHub Pages serves the repository root on `main`.
+
 The standalone build stores each painting, song, film clip and compass in a single inert data block. [scripts/pack.js](scripts/pack.js) derives the image selectors from the stylesheets. The first matching view creates a local blob URL that CSS and canvas can share. The game releases the base64 block at that point. Only the chosen track gets a source when playback starts. All bytes still travel inside the one HTML file.
 
 [living.js](living.js) runs the optional world simulation, captain progression, crew and treasure charts. [cabin.js](cabin.js) draws their screens. [craft.js](craft.js) handles production and trade concessions. [haven.js](haven.js) and [tables.js](tables.js) handle island and match rules. [guild.js](guild.js), [island.js](island.js), [cove.js](cove.js) and [salon.js](salon.js) draw their screens.
@@ -248,7 +277,7 @@ npm test
 npm run build
 npx playwright install chromium firefox webkit
 for browser in chromium firefox webkit; do
-  for suite in portable adventure passage guided browser motion island gestures mobile living polish atmosphere cinema audio; do
+  for suite in portable adventure passage guided browser motion island gestures mobile living polish atmosphere cinema audio saves empire tactics updates; do
     BROWSER="$browser" node "tests/$suite.js" "dist/Caribbean Trader.html" || exit 1
   done
 done

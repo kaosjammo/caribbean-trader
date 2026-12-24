@@ -154,6 +154,11 @@ const Cabin = (() => {
       'Rival captains',
       status() +
         list(x.rivals, (r, i) => {
+          if (G.X.firms.owns(s, i + 2))
+            return row(
+              L.names[i] + ' · Your subsidiary',
+              button('dofirms inspect ' + (i + 2), 'Accounts')
+            )
           const captive = r.status === 'captive',
             truce = r.status === 'pact' || r.status === 'friend',
             price = L.lvl(s, 2) ? 125 : 250,
@@ -196,7 +201,7 @@ const Cabin = (() => {
           '<strong>' + (w ? 'Siege of ' + port(p) : 'Truce until day ' + x.nextWar) + '</strong>'
         ) +
         (w
-          ? `<p>${W.guild[w.attack]} against ${L.banner(s, p)} · through day ${w.end}. ${x.governors[p] === 2 ? 'Your warden needs one delivery.' : 'Two deliveries save the island.'} ${w.aid}/2 delivered.</p>
+          ? `<p>${W.guild[w.attack]} against ${L.banner(s, p)} · through day ${w.end}. ${G.X.estates.owns(s, p, 7) ? 'Your Crown grant secures this port. Relief still earns a fee.' : x.governors[p] === 2 ? 'Your warden needs one delivery.' : 'Two deliveries save the island.'} ${w.aid}/2 delivered.</p>
  ${row('Relief · 6 ' + good(g), money(goods[g][1] * (L.lvl(s, 0) === 3 ? 20 : 15)))}
  ${actions(local ? button('relief', 'Deliver · ' + s.cargo[g] + ' aboard', 'gold', w.aid >= 2 || s.cargo[g] < 6) : button('dest ' + p, 'Supply ' + port(p)), local && L.lvl(s, 2) === 3 ? button('peace', 'Diplomat · broker peace', '', w.aid >= 2) : '', course('commission', 0, x.commission === w.attack ? 'Break defences' : 'Defend'))}`
           : '<p>During war, supply a besieged island or sign with a belligerent and fight before the deadline.</p>') +

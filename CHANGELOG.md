@@ -1,0 +1,18 @@
+# Caribbean Trader changelog
+
+## 4.0.0 · A Caribbean empire
+
+- Trade through seven regional supply crises and decide how to respond to the food shortage in Santo Domingo.
+- Follow five competing companies as they trade, expand and fight. Finance a struggling house, bargain for a better price or take over the whole company.
+- Acquire 189 titles and all five companies to choose between free passage and company tolls.
+- Put spare ships on seven kinds of independent duty, chart hidden passages and uncover two ship designs.
+- Hear four officers’ personal stories. Their loyalties can change who saves your convoy or defects to a rival.
+- Choose from five battle formations, use heated shot and take on four new combat objectives.
+- Negotiate treaties, settle an island, broker peace and declare independence.
+- See lasting effects from all seven campaign choices, try 16 alternative missions and choose how to face Voss.
+- Return to a hosted voyage to check for a new version automatically. Read the bulletin again from **Game menu → What’s new**. Offline copies keep working without a connection.
+
+## 3.6 · The Free Sea
+
+- Follow Amara through 24 episodes with a score that changes as you sail.
+- Use three save slots, copy voyages and download portable backups.

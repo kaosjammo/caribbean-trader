@@ -1,0 +1,36 @@
+#whats-new .frame {
+  width: min(560px, 94vw);
+}
+#whats-new .title b {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+#whats-new ul {
+  padding-left: 1.1em;
+}
+#whats-new li {
+  padding-left: 0.22em;
+  margin-block: 0.55em;
+}
+#whats-new li::marker {
+  color: var(--gold);
+}
+#whats-new .news-source {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+#whats-new .body:focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--muted);
+}
+#whats-new .controls button {
+  min-width: 8em;
+}
+@media (max-width: 760px), (max-height: 550px) {
+  #whats-new .frame {
+    width: 100%;
+  }
+  #whats-new .controls button {
+    width: 100%;
+  }
+}

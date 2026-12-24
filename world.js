@@ -203,7 +203,10 @@ function createWorld({
   const gear = (b, i) => b.gear?.includes(i) || false
   const capacity = (b) => hulls[b.type].space + (gear(b, 0) ? 12 : 0)
   const armour = (s) =>
-    Math.min(9, 3 * s.ships.filter((b) => !b.route && b.laidUp === undefined && gear(b, 1)).length)
+    Math.min(
+      9,
+      3 * s.ships.filter((b) => !b.route && !b.duty && b.laidUp === undefined && gear(b, 1)).length
+    )
   const crewBonus = (s) =>
     (s.club?.charmed >= s.day ? 3 : 0) +
     (s.world.service[3] >= 5 ? 2 : 0) +
@@ -237,7 +240,7 @@ function createWorld({
       if (s.stage === 5) s.heat = 0
       if (s.stage === 6) {
         s.hp = 100
-        for (const v of s.ships.slice(1)) if (!v.route && v.laidUp === undefined) v.hull = 100
+        for (const v of s.ships.slice(1)) if (!v.route && !v.duty && v.laidUp === undefined) v.hull = 100
       }
     }
     return true
@@ -248,6 +251,7 @@ function createWorld({
       s.battle ||
       !b ||
       b.route ||
+      b.duty ||
       b.laidUp !== undefined ||
       !fittings[i] ||
       gear(b, i) ||
@@ -338,7 +342,7 @@ function createWorld({
     const w = s.world,
       a = state(s.day, s)
     const i = ports[a.rival][4]
-    const taken = D.blocked(s, a.rival) ? 0 : Math.min(s.stock[a.rival][i], E.rules(s).rival)
+    const taken = s.empire || D.blocked(s, a.rival) ? 0 : Math.min(s.stock[a.rival][i], E.rules(s).rival)
     s.stock[a.rival][i] -= taken
     w.rivalGold += taken * 4
     if (s.day % 3 === 1 && w.branches.some((b) => b.assets.includes(3))) listen(s, false, true)
@@ -491,6 +495,7 @@ function createWorld({
   function job(s, kind) {
     const w = s.world,
       a = state(s.day, s)
+    if (kind === 'race' && s.empire?.firms.houses[0].owned) return false
     if (w.job || !['letter', 'silks', 'race'].includes(kind)) return false
     if (kind === 'letter' && w.round !== s.day && !owned(s, 3)) return false
     const to =
@@ -544,11 +549,12 @@ function createWorld({
   function land(s, t, title) {
     const w = s.world
     for (const i of s.staff) w.service[i] = Math.min(5, w.service[i] + 1)
-    for (const b of s.ships) if (!b.route && b.laidUp === undefined) b.miles = (b.miles || 0) + 1
+    for (const b of s.ships)
+      if (!b.route && !b.duty && b.laidUp === undefined) b.miles = (b.miles || 0) + 1
     loyalty(
       s,
       (title === 'Victory' ? 5 : title === 'Towed to shore' ? -15 : 0) +
-        (s.ships.some((b) => !b.route && b.laidUp === undefined && gear(b, 3)) ? 2 : 0)
+        (s.ships.some((b) => !b.route && !b.duty && b.laidUp === undefined && gear(b, 3)) ? 2 : 0)
     )
     if (title === 'Victory') {
       w.won++
@@ -653,7 +659,7 @@ function createWorld({
     w.lastEvent = i
     w.event = null
     log(s, result)
-    s.report.detail += ' ' + result
+    s.report.detail = (s.report.detail + ' ' + result).slice(0, 500)
     return true
   }
   return {

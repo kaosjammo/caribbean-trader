@@ -14,6 +14,9 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     ['Moonlit silks', 'Reef walker', 'Pearl compass', 'Find a cache · −1 day at sea'],
     ['Ember doublet', 'Peacemaker', 'Silver tongue', 'Befriend a rival · +2 morale per voyage'],
   ]
+  // The three captains command the last three houses. An acquisition
+  // retires their private feuds, including an interception already plotted.
+  const acquired = (s, i) => !!s.empire?.firms.houses[i + 2]?.owned
   const names = ['Red Nell', 'Jack Brine', 'Mara Vane']
   const motives = [
     'A relentless privateer. She wants to command the largest fleet.',
@@ -144,7 +147,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     const x = s.seas
     if (!x) return
     for (const [i, r] of x.rivals.entries()) {
-      if (['crew', 'captive'].includes(r.status)) continue
+      if (acquired(s, i) || ['crew', 'captive'].includes(r.status)) continue
       r.gold += [34, 48, 30][i]
       if (r.rank < 3 && r.gold >= 1000 + 600 * r.rank) {
         r.gold -= 700 + 400 * r.rank
@@ -163,7 +166,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     s.world.officeGold += income
     if (x.war && s.day > x.war.end) {
       const { blocked: p, attack, aid } = x.war
-      if (aid + (x.governors[p] === 2 ? 1 : 0) < 2) {
+      if (!s.empire?.estates.deeds[p][7] && aid + (x.governors[p] === 2 ? 1 : 0) < 2) {
         x.owners[p] = attack
         x.governors[p] = -1
         log(s, W.guild[attack] + ' captured ' + ports[p][0] + '.')
@@ -195,7 +198,9 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
   function intercept(s, r) {
     const x = s.seas
     if (!x) return false
-    const i = x.rivals.findIndex((a) => a.to === r.to && a.status === 'free' && a.hate >= 2)
+    const i = x.rivals.findIndex(
+      (a, i) => !acquired(s, i) && a.to === r.to && a.status === 'free' && a.hate >= 2
+    )
     if (i < 0 || (s.day + r.trips + i) % 3) return false
     x.rivals[i].gold += Math.floor((r.unit * r.qty) / 2)
     log(s, names[i] + ' seized a shipment near ' + ports[r.to][0] + '.')
@@ -204,7 +209,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
   function treaty(s, i, choice) {
     const x = s.seas,
       r = x?.rivals[i]
-    if (noAction(s) || !r) return false
+    if (noAction(s) || !r || acquired(s, i)) return false
     const [good, dest] = requests[i]
     const change = (status, hate, msg) => {
       r.status = status
@@ -301,7 +306,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
   function route(s, kind, i) {
     const x = s.seas,
       w = x?.war
-    if (kind === 'rival' && x.rivals[i]?.status === 'free') return x.rivals[i].to
+    if (kind === 'rival' && !acquired(s, i) && x.rivals[i]?.status === 'free') return x.rivals[i].to
     if (
       kind === 'commission' &&
       w &&
@@ -334,6 +339,7 @@ function createLiving({ W, F, H, D, ports, goods, officers, convoy, remove, log,
     }
     const i = x.rivals.findIndex(
       (r, i) =>
+        !acquired(s, i) &&
         r.status === 'free' &&
         r.hate >= 2 &&
         (r.to === to ||

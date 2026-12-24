@@ -197,11 +197,18 @@ const Adventure = (() => {
             ]
     return `<h3>${name}</h3><p>${text}</p><p>${votes} of seven decisions favoured the pilots. Your fleet can keep sailing.</p>`
   }
+  const empireNotice = () =>
+    s.empirePending
+      ? s.world.mode === 'story'
+        ? '<p>Empire opens after three crossings. Your choices will shape the trade routes and the fight for the passage.</p>'
+        : '<p>Empire opens after three crossings. Visit Fleet to meet the five rival houses.</p>'
+      : ''
   function tale() {
     if (s.stage === 7)
       return frame(
         'The Free Sea',
         illustration(3) +
+          (s.empire ? G.X.legacy.ending(s) : '') +
           ending() +
           (s.passage ? historyBook(P.episodes.length) : '') +
           actions(['close', 'Keep sailing', 'gold'])
@@ -214,7 +221,7 @@ const Adventure = (() => {
     return frame(
       'The Free Sea',
       `${Cinema.chapter(s.stage, illustration(s.stage))}<div class="story-head"><small>Story mode · Chapter ${s.stage + 1} of 7</small><h3>${title}</h3></div>
-    <p>${text}</p>${s.stage === 0 && choice === undefined ? row(s.passage ? 'Full campaign · 24 extra episodes with Amara' : 'Short story · Seven chapters', button('length', s.passage ? 'Play short story' : 'Play full campaign')) : ''}${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>')}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>')}</div>` : `<div class="inset">${choice ? rb : ra}</div>${actions(P.active(s) ? ['brief', 'Open voyage journal', 'gold'] : s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
+    <p>${text}</p>${empireNotice()}${s.stage === 0 && choice === undefined ? row(s.passage ? 'Full campaign · 24 extra episodes with Amara' : 'Short story · Seven chapters', button('length', s.passage ? 'Play short story' : 'Play full campaign')) : ''}${choice === undefined ? `<div class="decisions">${button('decide 0', a + '<small>+8 morale · ' + aid[s.stage] + '</small>' + G.X.legacy.effect(s, s.stage, 0))}${button('decide 1', b + '<small>' + terms[s.stage] + ' · −3 morale</small>' + G.X.legacy.effect(s, s.stage, 1))}</div>` : `<div class="inset">${choice ? rb : ra}${G.X.legacy.effect(s, s.stage, choice)}</div>${G.X.legacy.muster(s)}${actions(P.active(s) ? ['brief', 'Open voyage journal', 'gold'] : s.world.mentor && lesson() && !campaignReady() ? ['advice', 'Ask Amara', 'gold'] : ['quests', 'View objective', 'gold'])}`}
     ${history ? '<details><summary>Your decisions</summary>' + history + '</details>' : ''}`,
       'storyframe'
     )
@@ -527,24 +534,36 @@ const Adventure = (() => {
       [title, scene, tip, result] = P.episode(p)
     const { kind, orders, qty } = P.current(p)
     const [label, act, link] = P.goals[kind]
-    const { value, total, done } = P.progress(s)
+    const { value, total, done, sealed } = P.progress(s)
+    const alt = G.X.legacy.alternative(s)
+    const job =
+      alt && !done
+        ? '<div class="inset"><h3>Another way · ' +
+          alt.name +
+          '</h3><p>' +
+          alt.detail +
+          '</p><small>Earn Amara’s seal in place of this task. Six seals rally the ports on your last run.</small>' +
+          button('sealbrief ' + p.step, alt.label, '', !alt.ready) +
+          '</div>'
+        : ''
     const marks = p.marks.map((i) => (kind === 'goods' ? goods[i][0] : port(i)))
-    const stops = orders
-      ? items(orders, ([to, i]) => {
-          const remaining = qty - p.loads[to],
-            n = Math.min(remaining, s.cargo[i])
-          return row(
-            '<b>' + port(to) + '</b><br>' + p.loads[to] + ' / ' + qty + ' ' + good(i),
-            !remaining
-              ? '✓'
-              : to !== s.port
-                ? button('dest ' + to, 'Sail')
-                : n
-                  ? button('consign', 'Deliver ' + n + ' · ' + money(n * goods[i][1] * 2), 'gold')
-                  : button('cargo ' + i, 'Buy')
-          )
-        })
-      : ''
+    const stops =
+      orders && !sealed
+        ? items(orders, ([to, i]) => {
+            const remaining = qty - p.loads[to],
+              n = Math.min(remaining, s.cargo[i])
+            return row(
+              '<b>' + port(to) + '</b><br>' + p.loads[to] + ' / ' + qty + ' ' + good(i),
+              !remaining
+                ? '✓'
+                : to !== s.port
+                  ? button('dest ' + to, 'Sail')
+                  : n
+                    ? button('consign', 'Deliver ' + n + ' · ' + money(n * goods[i][1] * 2), 'gold')
+                    : button('cargo ' + i, 'Buy')
+            )
+          })
+        : ''
     const help =
       (phase === 0
         ? tip +
@@ -573,11 +592,7 @@ const Adventure = (() => {
         '</h3></div></div>' +
         (phase === 0 ? '<p>' + scene + '</p>' : '') +
         '<div class="inset"><strong>' +
-        label +
-        ' · ' +
-        value +
-        ' / ' +
-        total +
+        (sealed ? alt.name + ' · Amara’s seal' : label + ' · ' + value + ' / ' + total) +
         '</strong>' +
         (marks.length ? '<p>' + marks.join(' · ') + '</p>' : '') +
         (p.margin
@@ -587,9 +602,14 @@ const Adventure = (() => {
           : '') +
         stops +
         '</div>' +
+        job +
         (done
           ? '<p>' +
-            (phase === 2 ? result : debrief(kind, value)) +
+            (phase === 2
+              ? result
+              : sealed
+                ? 'Amara closes her ledger. “We can leave the rest to them.”'
+                : debrief(kind, value)) +
             '</p>' +
             actions([
               'nextbrief',
@@ -620,9 +640,9 @@ const Adventure = (() => {
     if (campaignReady() || jobReady())
       return ['Ready to collect', 'Your reward awaits', 'quests', 'Collect']
     if (P.active(s)) {
-      const { value, total, done } = P.progress(s)
+      const { value, total, done, sealed } = P.progress(s)
       return [
-        P.episode(s.passage)[0] + ' · ' + value + '/' + total,
+        P.episode(s.passage)[0] + (sealed ? ' · Sealed' : ' · ' + value + '/' + total),
         done ? 'Report to Amara' : P.goals[P.current(s.passage).kind][0],
         'brief',
         'Journal',
@@ -751,7 +771,7 @@ const Adventure = (() => {
        ${actions(j.to === s.port ? ['market', 'Get cargo'] : ['dest ' + j.to, 'Plot course', 'gold'], ['dropjob', 'Abandon job'])}`
           : `${letter ? row('Ferry the chartmaker to ' + port(letter.p) + ' in eight days. Earn 175 gold and a chart fragment.', button('job letter', 'Accept')) : '<p>Buy a round at the tavern to meet a stranger.</p>'}
        ${row('Smuggle a sealed case of silk to ' + port((s.port + 3) % 7) + ' in eight days. Earn ' + money(w.career === 4 ? 660 : 480) + ', gain 3 wanted levels and lose 2 standing.', button('job silks', 'Smuggle'))}
-       ${row('Race to ' + port((s.port + 2) % 7) + ' with 3 ' + good(ports[s.port][4]) + ' by day ' + (s.day + G.plan(s, (s.port + 2) % 7).days) + ' for 340 gold.', button('job race', 'Race'))}`) +
+       ${G.X.firms.owns(s, 0) ? '' : row('Race to ' + port((s.port + 2) % 7) + ' with 3 ' + good(ports[s.port][4]) + ' by day ' + (s.day + G.plan(s, (s.port + 2) % 7).days) + ' for 340 gold.', button('job race', 'Race'))}`) +
         `<details><summary>Black market · ${goods[deal.i][0]}</summary><p>A broker pays 40% over the local bid, up to five units per sale. Gain 3 wanted levels and lose 2 standing each time.</p>${button('fence', deal.qty ? 'Sell ' + deal.qty + ' for ' + money(deal.pay) : 'None aboard', '', !deal.qty)}</details>`,
       '',
       'tavern'
@@ -839,7 +859,7 @@ const Adventure = (() => {
     ${row('Trading captains', money(s.stats.profit))}
     ${row('Purser sales', money(s.company.sales))}
     ${row('Bank interest', money(s.company.interest))}
-    <p>The Marlin Line has made ${money(w.rivalGold)}. ${G.D.blocked(s, a.rival) ? 'You control the market for' : 'Marlin is buying up'} ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>
+    ${s.empire ? row(G.X.firms.owns(s, 0) ? 'Marlin Line · Acquired' : 'Rival companies', button('xfirms', 'Trade houses')) : `<p>The Marlin Line has made ${money(w.rivalGold)}. ${G.D.blocked(s, a.rival) ? 'You control the market for' : 'Marlin is buying up'} ${good(ports[a.rival][4])} in ${port(a.rival)}.</p>`}
     <h3>Flags and favours</h3>
     ${s.seas ? button('colours', 'War & governors') : ''}
     <p>${s.seas ? (a.war ? W.guild[s.seas.war.attack] + ' blockades ' + port(a.blocked) + ' through day ' + a.end + '. Embargo on ' + good(a.ban) + '.' : 'A truce holds across the islands.') : a.war ? 'The Crown and Spanish Council are at war. A blockade at ' + port(a.blocked) + ' adds 30% risk and bans ' + good(a.ban) + ' through day ' + a.end + '.' : 'The Crown and Spanish Council are at peace. The Free Ports remain neutral.'}</p>
@@ -852,7 +872,8 @@ const Adventure = (() => {
   function careers() {
     return frame(
       'Choose a career',
-      `<p>Change course freely in port. One bonus applies at a time.</p>
+      empireNotice() +
+        `<p>Change course freely in port. One bonus applies at a time.</p>
       ${items(W.careers, ([name, text], i) => row('<b>' + name + '</b><br>' + text, button('career ' + i, i === s.world.career ? 'Current' : 'Choose', '', i === s.world.career)))}`,
       '',
       'company'
@@ -877,7 +898,7 @@ const Adventure = (() => {
         ) +
         '<div class="actions">' +
         button('workshops', 'Workshops') +
-        button('rivalry', 'Marlin Line') +
+        button('rivalry', 'Harbour charters') +
         (W.owned(s, 5) ? button('companynight', 'The Velvet Room') : '') +
         '</div><h3>Across the islands</h3>' +
         items(s.world.branches, (b, p) =>
@@ -918,8 +939,8 @@ const Adventure = (() => {
       status() +
         `<div class="person">${Sea.sprite(b.type)}<div><h3>${pennant(b)} ${b.name}</h3>${W.capacity(b)} cargo · ${b.miles || 0} crossings · ${b.miles >= 10 ? 'Veteran · +3 convoy strength' : 'Veteran at 10 crossings'}</div></div>
       ${Sea.forge(b)}<div class="identity"><label>Ship name<input id="ship-name" maxlength="24" value="${b.name.replaceAll('"', '&quot;')}"></label><label>Sails and flag<select id="colour">${items(W.paints, (name, i) => `<option value="${i}" ${(b.colour || 0) === i ? 'selected' : ''}>${name}</option>`)}</select></label>${button('rename ' + b.id, 'Apply')}</div>
-      ${b.route ? '<p>Recall this ship to refit it.</p>' : ''}
-      ${items(W.fittings, ([name, cost, desc], i) => row('<b>' + name + '</b><br>' + desc, W.gear(b, i) ? 'Fitted' : button('fit ' + i, money(cost), '', !!b.route || s.gold < cost)))}
+      ${b.route || b.duty ? '<p>Recall this ship to refit it.</p>' : ''}
+      ${items(W.fittings, ([name, cost, desc], i) => row('<b>' + name + '</b><br>' + desc, W.gear(b, i) ? 'Fitted' : button('fit ' + i, money(cost), '', !!b.route || !!b.duty || s.gold < cost)))}
       ${repair()}`,
       '',
       'fleet'
@@ -996,6 +1017,9 @@ const Adventure = (() => {
         break
       case 'consign':
         if (P.deliver(s)) msg = s.log[0].msg
+        break
+      case 'sealbrief':
+        if (G.X.legacy.seal(s, i)) msg = s.log[0].msg
         break
       case 'nextbrief':
         if (P.finish(s)) next = P.active(s) ? 'brief' : 'quests'

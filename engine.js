@@ -178,7 +178,7 @@ const Trader = (() => {
   }
   const sum = (list) => list.reduce((a, b) => a + b, 0)
   const hold = (s) => sum(s.cargo)
-  const convoy = (s) => s.ships.filter((b) => !b.route && b.laidUp === undefined)
+  const convoy = (s) => s.ships.filter((b) => !b.route && !b.duty && b.laidUp === undefined)
   const total = (s, key) =>
     sum(convoy(s).map((b) => (key === 'space' ? W.capacity(b) : hulls[b.type][key])))
   const has = (s, i) => s.staff.includes(i)
@@ -234,6 +234,7 @@ const Trader = (() => {
       demand *
       surge *
       W.factors(s, p, i) *
+      X.factor(s, p, i) *
       (1 + 0.12 * Math.sin(cycle * 2.7 + p * 4 + i * 7))
     const premium = auto ? 0 : s.world.career === 0 ? 0.02 : 0
     const rep = s.world.standing[p]
@@ -265,6 +266,7 @@ const Trader = (() => {
     }
     s.gold += buy ? -price : price
     s.stock[s.port][i] += buy ? -n : n
+    if (s.empire) X.markets.traded(s, i, n, buy)
     log(
       s,
       (buy ? 'Bought ' : 'Sold ') +
@@ -300,17 +302,19 @@ const Trader = (() => {
       F.cannons.slice(0, (v.cannons || 0) + 1).reduce((n, c) => n + c[1], 0)
     const rate = v.prize && E.mode(s) !== 'relaxed' ? 30 : 60
     const price = Math.floor((hulls[v.type].price * rate + upgrades * 60) / 100)
-    const reason = v.route
-      ? 'Recall the trading captain first.'
-      : stored
-        ? v.laidUp !== s.port
-          ? 'Visit ' + ports[v.laidUp][0] + ' to manage this ship.'
-          : ''
-        : convoy(s).length <= 1
-          ? 'Keep at least one ship sailing.'
-          : free(s) < W.capacity(v)
-            ? 'Unload ' + (W.capacity(v) - free(s)) + ' cargo first.'
+    const reason = v.duty
+      ? 'Recall this ship from fleet orders first.'
+      : v.route
+        ? 'Recall the trading captain first.'
+        : stored
+          ? v.laidUp !== s.port
+            ? 'Visit ' + ports[v.laidUp][0] + ' to manage this ship.'
             : ''
+          : convoy(s).length <= 1
+            ? 'Keep at least one ship sailing.'
+            : free(s) < W.capacity(v)
+              ? 'Unload ' + (W.capacity(v) - free(s)) + ' cargo first.'
+              : ''
     return { v, stored, price, rate, reason }
   }
   function manage(s, id, order) {
@@ -395,6 +399,7 @@ const Trader = (() => {
       b.laidUp !== undefined ||
       b === s.ships[0] ||
       b.route ||
+      b.duty ||
       !ports[to] ||
       s.port === to ||
       s.gold < bond(b) + 180 ||
@@ -433,10 +438,12 @@ const Trader = (() => {
       D.daily(s)
       L.daily(s)
       if (s.day % 5 === 0) s.heat = Math.max(0, s.heat - 1)
-      for (const row of s.stock)
-        row.forEach((q, i) => {
-          if (i < 6) row[i] = Math.min(q + 12, 240)
-        })
+      if (s.empire) X.daily(s)
+      else
+        for (const row of s.stock)
+          row.forEach((q, i) => {
+            if (i < 6) row[i] = Math.min(q + 12, 240)
+          })
       // Take one snapshot before any dispatcher can move another ship.
       const demand = new Map()
       for (const b of s.ships) {
@@ -448,7 +455,9 @@ const Trader = (() => {
         if (!r || --r.days > 0) continue
         b.miles = (b.miles || 0) + 1
         const mishap =
-          random(s) < ports[r.to][6] / (r.style === 0 ? 500 : 250) ||
+          random(s) <
+            (ports[r.to][6] / (r.style === 0 ? 500 : 250)) *
+              (s.empire ? 1 - X.fleets.protection(s, r.from, r.to) : 1) ||
           W.embargo(s, r.to, r.good, b) ||
           L.intercept(s, r)
         const gross = (quote(s, r.good, r.to, true).sell - r.unit) * r.qty * (demand.get(b) / 100)
@@ -461,7 +470,8 @@ const Trader = (() => {
                   ((r.style === 2 ? 0.75 : 0.65) +
                     (L.lvl(s, 0) >= 2 ? 0.05 : 0) +
                     (W.gear(b, 5) ? 0.08 : 0) +
-                    (s.world.service[2] >= 5 ? 0.05 : 0))
+                    (s.world.service[2] >= 5 ? 0.05 : 0) +
+                    (s.empire ? X.legacy.route(s) : 0))
               ) - 5
             )
         s.gold += payout
@@ -509,7 +519,13 @@ const Trader = (() => {
     const i = ports[s.port][4]
     const to = (s.port + 1 + (Math.floor((s.day - 1) / 4) % 6)) % 7
     const qty = 5 + (Math.floor(s.day / 4) % 6)
-    return { i, to, qty, end: s.day + 8, reward: goods[i][1] * qty + 160 }
+    return {
+      i,
+      to,
+      qty,
+      end: s.day + 8,
+      reward: goods[i][1] * qty + 160 + (s.empire ? X.legacy.contract(s) : 0),
+    }
   }
   function claim(s) {
     const j = s.job
@@ -552,7 +568,8 @@ const Trader = (() => {
     const swift = W.gear(s.ships[0], 2) ? 1 : 0
     const days = Math.max(
       1,
-      leg(s.port, to) +
+      leg(s.port, to) -
+        X.saving(s, s.port, to) +
         (hulls[s.ships[0].type].days || 0) -
         swift -
         (s.seas?.wear[2] === 2 ? 1 : 0) +
@@ -568,6 +585,7 @@ const Trader = (() => {
     const boss =
       s.world.mode !== 'free' &&
       !P.active(s) &&
+      (!s.empire || s.world.mode !== 'story' || s.world.decisions.length > s.stage) &&
       !s.bossWin &&
       ((s.stage === 2 && to === 3) ||
         (s.stage === 6 && to === 6 && s.ships.filter((v) => v.laidUp === undefined).length >= 5))
@@ -605,6 +623,7 @@ const Trader = (() => {
               (blockade ? 30 : 0) +
               (W.influence(s, L.flag(s, to)) <= -4 ? 12 : 0) -
               L.risk(s, to) -
+              X.risk(s, to) -
               (mode === 'safe' ? 35 : 0)
           )
         )
@@ -621,6 +640,7 @@ const Trader = (() => {
     )
     return {
       to,
+      ...(s.empire ? { origin: s.port } : {}),
       w,
       days,
       food,
@@ -664,6 +684,8 @@ const Trader = (() => {
     C.arrive(s)
     L.land(s, trip, title)
     P.land(s, trip, title)
+    if (s.empire) X.land(s, trip, title)
+    else if (s.empirePending && s.stats.voyages >= 3) X.start(s)
   }
   function sail(s, to, mode) {
     if (s.seas?.unrest) return false
@@ -728,7 +750,7 @@ const Trader = (() => {
                   : 'Merchant escort'
                 : patrol
                   ? 'Crown patrol'
-                  : t.level >= 2
+                  : t.level >= 2 && !X.firms.owns(s, 0)
                     ? 'Marlin hunters'
                     : 'Black Reef pirates'
     const max = t.pursuit
@@ -756,6 +778,7 @@ const Trader = (() => {
       record: 'The crews look to you for orders.',
     }
     F.begin(s)
+    if (s.empire) X.legacy.begin(s)
     log(s, 'Encountered ' + name + ' off ' + ports[to][0] + '.')
     return true
   }
@@ -763,14 +786,18 @@ const Trader = (() => {
   function escapeChance(s) {
     return Math.min(
       95,
-      55 + (has(s, 3) ? 20 : 0) + s.battle.round * 5 + (F.live(s.battle).some((v) => v.chain) ? 20 : 0)
+      55 +
+        F.escapeBonus(s) +
+        (has(s, 3) ? 20 : 0) +
+        s.battle.round * 5 +
+        (F.live(s.battle).some((v) => v.chain) ? 20 : 0)
     )
   }
   function turn(s, order) {
     const b = s.battle
     if (!F.allowed(s, order)) return false
     if (order === 'flee' && random(s) * 100 < escapeChance(s)) {
-      arrive(s, b.trip, 'Broke away', 'You slipped clear with your cargo.')
+      arrive(s, b.trip, 'Broke away', F.escapeReport(s))
       return true
     }
     if (order !== 'yield') {
@@ -817,11 +844,32 @@ const Trader = (() => {
             ' gold and ' +
             salvage +
             ' salvage. ' +
-            (b.trip.conversion || 'Spend salvage on cannon upgrades at the shipyard.')
+            (b.trip.conversion || 'Spend salvage on cannon upgrades at the shipyard.') +
+            F.debrief(s)
+        )
+        return true
+      }
+      if (F.relief(s)) {
+        arrive(
+          s,
+          b.trip,
+          'Pilot rescued',
+          'You held the line for six rounds. The pilot led you past the reef and paid 360 gold.'
         )
         return true
       }
       if (F.line(s).length) return true
+      // A boarding party without a surviving convoy must abandon its prize.
+      // An outstanding stolen deed stays with the opponent for another attempt.
+      if (s.prize) {
+        delete s.prize
+        delete b.trip.taken
+        log(s, 'The boarding party abandoned the prize to save the crew.')
+      }
+      if (s.empire && X.crew.rescue(s)) {
+        arrive(s, b.trip, 'Broke away', s.log[0].msg)
+        return true
+      }
     }
     const loss = E.loss(s, order === 'yield')
     s.gold -= loss
@@ -856,6 +904,7 @@ const Trader = (() => {
     function trip(t) {
       return (
         place(t.to) &&
+        (t.origin === undefined || place(t.origin)) &&
         int(t.w, 0, 4) &&
         (t.propertyIncome === undefined || int(t.propertyIncome)) &&
         ['wages', 'provisions', 'cargo', 'bonus', 'stormRisk'].every(
@@ -932,8 +981,11 @@ const Trader = (() => {
           int(s.prize.type, 0, hulls.length - 1) &&
           str(s.prize.name) &&
           s.prize.name.length <= 24 &&
-          ((b && !b.trip.kraken) || (s.report?.title === 'Victory' && !s.report.trip.kraken))
+          ((b && !b.trip.kraken) ||
+            ((s.report?.title === 'Victory' || (s.empire && s.report?.title === 'Pilot rescued')) &&
+              !s.report.trip.kraken))
       )
+    X.validate(s, check, int, list, place, str)
     E.validate(s, check, int, list)
     W.validate(s, check, int, list, place, str)
     P.validate(s, check, int, list, place)
@@ -985,11 +1037,12 @@ const Trader = (() => {
     advance,
   })
   const naval = typeof module !== 'undefined' ? require('./naval') : createNaval
-  const F = naval({ living: () => L, W, ports, hulls, convoy, has, log, random })
+  const F = naval({ getGame: () => G, living: () => L, W, ports, hulls, convoy, has, log, random })
   const company = typeof module !== 'undefined' ? require('./company') : createCompany
   const passageRules = typeof module !== 'undefined' ? require('./passage') : createPassage
   const P = passageRules({ ports, goods: catalogue, remove, log })
   const C = company({
+    empire: () => X,
     P,
     living: () => L,
     W,
@@ -1010,7 +1063,8 @@ const Trader = (() => {
   const T = tables({ H, D, W, C, ports, officers, hulls, yard, recall, log, random })
   const living = typeof module !== 'undefined' ? require('./living') : createLiving
   const L = living({ W, F, H, D, ports, goods, officers, convoy, remove, log, yard })
-  return {
+  const G = {
+    remove,
     P,
     L,
     H,
@@ -1064,5 +1118,9 @@ const Trader = (() => {
     escapeChance,
     leg,
   }
+  const empire = typeof module !== 'undefined' ? require('./empire') : createEmpire
+  const X = empire(G)
+  G.X = X
+  return G
 })()
 if (typeof module !== 'undefined') module.exports = Trader

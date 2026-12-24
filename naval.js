@@ -1,6 +1,6 @@
 // Fleet rules are independent of the renderer. Positions are derived from the
 // sailing order, so changes to the formation also survive a save and reload.
-function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
+function createNaval({ getGame, living, W, ports, hulls, convoy, has, log, random }) {
   const hunts = [
     ['Jack Brine', 'Intercept the salt thieves before the next convoy leaves.', 1, 74, 0, 490],
     [
@@ -79,7 +79,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
     for (const v of convoy(s)) if (hp(s, v) < 100) set(s, v, hp(s, v) + amount)
   }
   function lead(s, id, escort = false) {
-    const i = s.ships.findIndex((v) => v.id === id && !v.route && v.laidUp === undefined)
+    const i = s.ships.findIndex((v) => v.id === id && !v.route && !v.duty && v.laidUp === undefined)
     if (s.battle || i <= 0 || !hp(s, s.ships[i])) return false
     const v = s.ships[i]
     if (!escort) {
@@ -93,7 +93,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
   }
   function upgrade(s, id) {
     const v = s.ships.find((b) => b.id === id)
-    if (!v || s.battle || v.route || v.laidUp !== undefined) return false
+    if (!v || s.battle || v.route || v.duty || v.laidUp !== undefined) return false
     const tier = (v.cannons || 0) + 1
     const next = cannons[tier]
     if (!next || next[1] > s.gold || next[2] > s.admiralty.salvage) return false
@@ -121,8 +121,88 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       support(s) +
       (has(s, 3) ? 6 : 0) +
       W.crewBonus(s) +
-      living().power(s)
+      living().power(s) +
+      (s.empire
+        ? getGame().X.crew.power(s) +
+          getGame().X.legacy.power(s) +
+          (s.battle?.trip.boss && s.stage === 6 ? getGame().X.legacy.finale(s) : 0)
+        : 0)
     )
+  }
+  // Formations are orders, never properties of a ship. They can be changed
+  // before committing a turn. The forecast and the exchange use the same order.
+  const formations = {
+    line: ['Line ahead', 'Concentrate fire. Volley through half a guard’s protection.'],
+    circle: ['Defensive circle', 'Take 35% less damage. Shield the pilot. Lose 30% firepower.'],
+    pursuit: ['Pursuit', 'Cut off couriers. Add 15 points to boarding. Lose 15% firepower.'],
+    broadside: ['Broadside', 'Deal 35% more damage but take 50% more in return.'],
+    scatter: ['Scatter', 'Add 30 points to Escape. Lose half your firepower.'],
+  }
+  const validForm = (name) => typeof name === 'string' && Object.hasOwn(formations, name)
+  function formation(s, name) {
+    if (!s.empire || !s.battle || s.prize || !validForm(name)) return false
+    s.battle.form = name
+    return true
+  }
+  const escapeBonus = (s) => (s.battle?.form === 'scatter' ? 30 : 0)
+  // Never let a side objective replace a scripted ending, a deed or a monster.
+  function objective(b) {
+    if (!b?.form || b.trip.boss || b.trip.pursuit || b.trip.mission || b.trip.kraken) return ''
+    if (b.raid) return 'dispatch'
+    if (b.trip.hunt) return 'vanguard'
+    if (b.patrol || b.trip.level >= 2) return 'escape'
+    return 'pilot'
+  }
+  function escapeReport(s) {
+    if (objective(s.battle) !== 'escape') return 'You slipped clear with your cargo.'
+    s.heat = Math.max(0, s.heat - 2)
+    s.gold += 230
+    return 'You drew the hunters away from a relief convoy. Its captain paid 230 gold and cleared up to 2 Wanted.'
+  }
+  const pilotFee = 360
+  function relief(s) {
+    const b = s.battle
+    if (objective(b) !== 'pilot' || !b.pilot || b.round <= 6 || !line(s).length) return false
+    s.gold += pilotFee
+    return true
+  }
+  function result(b) {
+    switch (objective(b)) {
+      case 'dispatch':
+        return b.dispatch === 'taken' ? [520, 'Dispatches captured'] : [0, 'Dispatches lost']
+      case 'vanguard':
+        return b.late ? [0, 'Reinforcements reached the flagship'] : [280, 'Flagship stopped in time']
+      case 'pilot':
+        return b.pilot ? [pilotFee, 'Pilot rescued'] : [0, 'The pilot boat was lost']
+      case 'escape':
+        return [0, 'You fought instead of drawing the hunters away']
+      default:
+        return null
+    }
+  }
+  function debrief(s) {
+    const reward = result(s.battle)
+    return reward ? ' ' + reward[1] + (reward[0] ? ' · +' + reward[0] + ' gold.' : '.') : ''
+  }
+  function ordersAfterExchange(b, loss, order) {
+    switch (objective(b)) {
+      case 'dispatch':
+        if (
+          b.dispatch === 'aboard' &&
+          (!b.foes[0].hp || (b.round >= 5 && b.form !== 'pursuit' && !b.foes[0].chain))
+        )
+          b.dispatch = 'lost'
+        break
+      case 'pilot':
+        if (b.pilot && loss && b.round <= 6) {
+          const hit = b.form === 'circle' ? 1 : order === 'brace' ? 5 : 10
+          b.pilot = Math.max(0, b.pilot - hit)
+        }
+        break
+      case 'vanguard':
+        if (b.round === 4 && b.foes[0].hp) b.late = true
+        break
+    }
   }
   const foe = (name, type, hp, role = 'Leader') => ({ name, type, hp, max: hp, role })
   function begin(s) {
@@ -209,6 +289,11 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
     b.max = b.hp = b.foes.reduce((sum, f) => sum + f.hp, 0)
     b.kits = 1 + Math.min(2, active(s).filter((v) => W.gear(v, 4)).length)
     b.mark = 0
+    if (s.empire) {
+      b.form = 'line'
+      if (objective(b) === 'dispatch') b.dispatch = 'aboard'
+      if (objective(b) === 'pilot') b.pilot = 42
+    }
     b.record = b.trip.kraken
       ? b.trip.mission
         ? 'Brace against heavy orders or lose 8 morale.'
@@ -220,8 +305,9 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
   const live = (b) => b.foes.filter((f) => f.hp > 0)
   const intent = (b) => (b.round - 1) % 3
   const shots = ['round', 'chain', 'grape']
+  const payloads = (s) => (s.empire ? [...shots, 'heated'] : shots)
   function ammo(s, shot) {
-    if (!s.battle || s.prize || s.battle.trip.kraken || !shots.includes(shot)) return false
+    if (!s.battle || s.prize || s.battle.trip.kraken || !payloads(s).includes(shot)) return false
     s.battle.shot = shot
     return true
   }
@@ -229,6 +315,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
     const b = s.battle
     const damage = forecast(s).damage + roll
     if (b.shot === 'grape') return Math.min(b.foes[b.mark].hp - 1, Math.ceil(damage * 0.45))
+    if (b.shot === 'heated') return Math.ceil(damage * 0.6)
     if (b.shot === 'chain') return Math.ceil(damage * 0.65)
     return damage
   }
@@ -243,7 +330,12 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       20,
       Math.min(
         95,
-        52 + Math.floor(crew / 3) + Math.floor(s.world.morale * 0.4) - left + (v.grape ? 28 : 0)
+        52 +
+          Math.floor(crew / 3) +
+          Math.floor(s.world.morale * 0.4) -
+          left +
+          (v.grape ? 28 : 0) +
+          (b.form === 'pursuit' ? 15 : 0)
       )
     )
   }
@@ -269,15 +361,21 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       (threat === 1 && enemies.some((v) => v.role === 'Cutter' && !v.chain) ? 9 : 0)
     if (threat === 1 && attacker.chain) incoming = Math.ceil(incoming * 0.4)
     if (attacker.grape) incoming = Math.ceil(incoming * 0.5)
+    if (b.late && b.foes[0].hp) incoming += 12
+    if (b.form === 'circle') incoming = Math.ceil(incoming * 0.65)
+    if (b.form === 'broadside') incoming = Math.ceil(incoming * 1.5)
     const guard =
       b.mark !== 0
         ? 0
         : enemies.some((v) => v.role === 'Coil')
           ? 24
           : enemies.some((v) => v.role === 'Guard')
-            ? 8
+            ? b.form === 'line'
+              ? 4
+              : 8
             : 0
-    const damage = Math.max(1, power(s) + b.focus - guard)
+    const multiplier = { circle: 0.7, pursuit: 0.85, broadside: 1.35, scatter: 0.5 }[b.form] ?? 1
+    const damage = Math.max(1, Math.floor((power(s) + b.focus) * multiplier) - guard)
     const armour = (W.gear(target, 1) ? 3 : 0) + (hulls[target.type].armour ?? target.type * 2)
     return { attacker, target, incoming, armour, threat, damage, guard, rage }
   }
@@ -315,6 +413,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
         ]
         const title = titles[primary.type]
         const name = s.ships.some((v) => v.name === title) ? title + ' ' + (s.next + 1) : title
+        if (b.dispatch === 'aboard' && b.mark === 0) b.dispatch = 'taken'
         if (b.trip.mission?.kind === 'rival' && b.mark === 0) b.trip.taken = true
         s.prize =
           b.trip.pursuit && b.mark === 0 && s.club?.lost
@@ -358,6 +457,20 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       for (const v of line(s)) set(s, v, hp(s, v) + 32)
       action = 'Patched the line.'
     } else action = 'Escape blocked.'
+    // A heated ball ignites the target. On its next two orders the crew
+    // fights the fire instead of receiving help from a tender.
+    let burn = 0
+    for (const v of live(b)) {
+      if (!v.fire) continue
+      const hit = Math.min(v.hp, 8)
+      v.hp -= hit
+      b.hp -= hit
+      burn += hit
+    }
+    if (order === 'press' && b.shot === 'heated' && primary.hp) primary.fire = 3
+    if (!b.hp) return
+    if (!b.foes[b.mark].hp) b.mark = b.foes.findIndex((v) => v.hp)
+    if (burn) action += ' Fire −' + burn + '.'
     const loss = attacker.hp
       ? Math.max(
           1,
@@ -365,12 +478,15 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
         )
       : 0
     set(s, target, hp(s, target) - loss)
+    ordersAfterExchange(b, loss, order)
     const roar =
       b.trip.mission?.kind === 'serpent' && prediction.threat === 1 && order !== 'brace' && loss > 0
     if (roar) W.loyalty(s, -8)
     const lead = b.foes[0]
     const restored =
-      lead.hp && live(b).some((v) => v.role === 'Tender') ? Math.min(8, lead.max - lead.hp) : 0
+      lead.hp && !lead.fire && live(b).some((v) => v.role === 'Tender' && !v.fire)
+        ? Math.min(8, lead.max - lead.hp)
+        : 0
     b.hp += restored
     lead.hp += restored
     b.record =
@@ -382,7 +498,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       (restored ? ' Tender +' + restored + '.' : '') +
       (roar ? ' Roar · −8 morale.' : '')
     for (const v of b.foes) {
-      for (const key of ['chain', 'grape']) {
+      for (const key of ['chain', 'grape', 'fire']) {
         if (v[key] === 1) delete v[key]
         else if (v[key]) v[key]--
       }
@@ -396,6 +512,8 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       s.admiralty.krakens++
       for (const v of line(s)) v.krakenBane = true
     }
+    const reward = result(b)
+    if (reward) s.gold += reward[0]
     const count = b.trip.kraken ? 12 : b.foes.length + (b.trip.boss ? 2 : 0) + (b.trip.hunt ? 1 : 0)
     s.admiralty.salvage += count
     if (b.trip.hunt) {
@@ -413,6 +531,19 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
     if (!b || s.prize) return null
     const [best] = line(s).sort((a, b) => hp(s, b) - hp(s, a))
     if (hp(s, best) < 32) return null
+    // Leave the captain a chance to board before Auto destroys the papers.
+    if (b.dispatch === 'aboard') {
+      b.form = 'pursuit'
+      b.mark = 0
+      b.cover = best.id
+      b.shot = 'grape'
+      if (boarding(s)) return null
+      return intent(b) === 1 ? 'brace' : 'press'
+    }
+    if (objective(b) === 'escape') {
+      b.form = 'scatter'
+      return 'flee'
+    }
     // A prize decision always belongs to the player. Auto aims for victory.
     if (!b.trip.kraken) b.shot = 'round'
     b.cover = best.id
@@ -439,13 +570,14 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
       check(v.cannons === undefined || int(v.cannons, 0, 3))
       check(
         v.hull === undefined ||
-          (v !== s.ships[0] && int(v.hull, s.battle && !v.route && v.laidUp === undefined ? 0 : 1, 100))
+          (v !== s.ships[0] &&
+            int(v.hull, s.battle && !v.route && !v.duty && v.laidUp === undefined ? 0 : 1, 100))
       )
     }
     const b = s.battle
     if (!b) return
     check(line(s).length > 0)
-    check(b.shot === undefined || (!b.trip.kraken && shots.includes(b.shot)))
+    check(b.shot === undefined || (!b.trip.kraken && payloads(s).includes(b.shot)))
     check(b.trip.conversion === undefined || str(b.trip.conversion))
     check(b.cover === undefined || line(s).some((v) => v.id === b.cover))
     check(b.trip.hunt === undefined || typeof b.trip.hunt === 'boolean')
@@ -466,6 +598,19 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
         int(b.mark, 0, b.foes.length - 1) &&
         int(b.kits, 0, 3)
     )
+    check(s.empire ? validForm(b.form) : b.form === undefined)
+    check(
+      objective(b) === 'dispatch'
+        ? ['aboard', 'taken', 'lost'].includes(b.dispatch) &&
+            (b.dispatch === 'aboard' ? !!b.foes[0].hp : b.dispatch !== 'taken' || !b.foes[0].hp)
+        : b.dispatch === undefined
+    )
+    check(
+      objective(b) === 'pilot'
+        ? int(b.pilot, 0, 42) && (!b.pilot || b.round <= 6)
+        : b.pilot === undefined
+    )
+    check(b.late === undefined || (objective(b) === 'vanguard' && b.late === true && b.round > 4))
     if (b.trip.kraken)
       check(
         b.foes.length === 3 && b.foes[0].hp > 0 && b.foes[1].role === 'Coil' && b.foes[2].role === 'Lash'
@@ -476,6 +621,7 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
           (i === 0) === (f.role === 'Leader') &&
           str(f.name) &&
           int(f.type, 0, hulls.length - 1) &&
+          (f.fire === undefined || (s.empire && !b.trip.kraken && int(f.fire, 1, 2))) &&
           [f.chain, f.grape].every((n) => n === undefined || (!b.trip.kraken && int(n, 1, 2))) &&
           int(f.max, 1) &&
           int(f.hp, 0, f.max) &&
@@ -491,6 +637,14 @@ function createNaval({ living, W, ports, hulls, convoy, has, log, random }) {
   }
   return {
     init,
+    formation,
+    formations,
+    objective,
+    escapeBonus,
+    escapeReport,
+    relief,
+    debrief,
+    payloads,
     ammo,
     shots,
     boarding,
