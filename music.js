@@ -31,6 +31,12 @@ const music = (() => {
   let current,
     enabled = false,
     started = false,
+    blocked = false,
+    autoRetry = false,
+    autoTried = false,
+    speakerRetry = false,
+    speakerTried = false,
+    prompted = false,
     fade,
     target = 0,
     duckTimer,
@@ -58,8 +64,18 @@ const music = (() => {
     clearTimeout(pending?.timer)
     pending = null
   }
+  function resetRetry() {
+    autoRetry = false
+    autoTried = false
+    speakerRetry = false
+    speakerTried = false
+    prompted = false
+  }
   function play(track) {
     cancelStart()
+    blocked = false
+    autoRetry = false
+    speakerRetry = false
     const request = { position: track.currentTime }
     pending = request
     function attempt(retry) {
@@ -69,8 +85,32 @@ const music = (() => {
           cancelStart()
           return
         }
+        // Let an active remote HTTP download finish instead of aborting it and
+        // retrying outside a user gesture. Local blob/file stalls still retry.
+        if (
+          !window.Portable &&
+          /^https?:/i.test(track.currentSrc || track.src) &&
+          track.networkState === HTMLMediaElement.NETWORK_LOADING &&
+          track.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
+        ) {
+          request.timer = setTimeout(() => {
+            if (pending !== request) return
+            if (track.currentTime !== request.position || track.ended || document.hidden) {
+              cancelStart()
+              return
+            }
+            if (!track.paused && track.networkState === HTMLMediaElement.NETWORK_LOADING) {
+              request.timer = null
+              return
+            }
+            cancelStart()
+            blocked = true
+          }, 6000)
+          return
+        }
         if (!retry) {
           cancelStart()
+          blocked = true
           note('Music could not start. Check your browser’s audio settings.')
           return
         }
@@ -78,13 +118,27 @@ const music = (() => {
         request.position = 0
         attempt(false)
       }, 1800)
-      track.play().catch((error) => {
-        if (pending !== request || error.name === 'AbortError') return
-        if (error.name === 'NotAllowedError') {
+      track
+        .play()
+        .then(() => {
+          if (pending !== request) return
+          blocked = false
+          resetRetry()
+          if (!request.timer) pending = null
+        })
+        .catch((error) => {
+          if (pending !== request || error.name === 'AbortError') return
           cancelStart()
-          note('Tap the speaker to enable audio.')
-        }
-      })
+          blocked = true
+          if (error.name === 'NotAllowedError') {
+            if (!autoTried) autoRetry = true
+            if (!speakerTried) speakerRetry = true
+            if (!prompted) {
+              prompted = true
+              note('Tap the speaker to enable audio.')
+            }
+          }
+        })
     }
     attempt(true)
   }
@@ -93,9 +147,14 @@ const music = (() => {
     const change = current !== next
     current = next
     caption()
-    if (change) cancelStart()
+    if (change) {
+      cancelStart()
+      resetRetry()
+    }
     if (!started || !enabled || !volume || document.hidden) {
       cancelStart()
+      blocked = false
+      resetRetry()
       cancelAnimationFrame(fade)
       for (const track of tracks) {
         track.pause()
@@ -104,10 +163,10 @@ const music = (() => {
       return
     }
     const level = (volume / 100) * duck
-    if (!force && !change && !current.paused && level === target) return
+    if (!force && !change && !blocked && !current.paused && level === target) return
     cancelAnimationFrame(fade)
     target = level
-    if (current.paused || current.ended) {
+    if (current.paused || current.ended || blocked) {
       const track = current
       window.Portable?.load(track)
       track.volume = 0
@@ -158,6 +217,29 @@ const music = (() => {
     if (e.persisted) resume()
   })
   return {
+    get started() {
+      return started
+    },
+    get blocked() {
+      return blocked
+    },
+    get needsWake() {
+      return !started || autoRetry
+    },
+    consumeWake() {
+      if (autoRetry) {
+        autoRetry = false
+        autoTried = true
+      }
+    },
+    consumeSpeakerRetry() {
+      if (!speakerRetry) return false
+      speakerRetry = false
+      speakerTried = true
+      autoRetry = false
+      autoTried = true
+      return true
+    },
     get preview() {
       return preview
     },
@@ -195,13 +277,13 @@ const music = (() => {
       audioFX.toggle()
     },
     duck() {
-      if (!started || !volume || !enabled) return
+      if (!started || !volume || !enabled || blocked) return
       duck = 0.68
       update()
       clearTimeout(duckTimer)
       duckTimer = setTimeout(() => {
         duck = 1
-        update()
+        if (!blocked) update()
       }, 580)
     },
     sync(s, view, unmuted, forecast, plan) {

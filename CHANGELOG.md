@@ -1,5 +1,10 @@
 # Caribbean Trader changelog
 
+## 4.1.1 · Music from the first tap
+
+- Start music on the first tap, click or keypress anywhere in the game — including after dismissing What’s new — instead of waiting for a game menu action.
+- Stop aborting slow remote track downloads during initial playback and let the speaker button retry when playback was blocked by the browser.
+
 ## 4.1.0 · Faces of the Caribbean
 
 - Meet the cast in 80 new paintings across the campaign, the tavern, the seven ports and the fleet.
