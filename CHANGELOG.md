@@ -1,5 +1,10 @@
 # Caribbean Trader changelog
 
+## 4.1.2 · Wax-sealed orders
+
+- Story choices and sea incidents now use brass-riveted vellum plates with faction wax seals and colour-coded ink consequences.
+- Move the campaign-length switch to an inline link above chapter orders so decisions stay the focal point.
+
 ## 4.1.1 · Music from the first tap
 
 - Start music on the first tap, click or keypress anywhere in the game — including after dismissing What’s new — instead of waiting for a game menu action.
