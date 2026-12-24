@@ -121,7 +121,9 @@ function syncAudio(view) {
   music.sync(s, view, sound, G.forecast(s, s.port), view === 'chart' ? G.plan(s, target, mode) : null)
 }
 function wakeAudio() {
-  if (sound && (!music.started || music.blocked)) syncAudio(screen)
+  if (!sound || !music.needsWake) return
+  music.consumeWake()
+  syncAudio(screen)
 }
 function mixer(id, label, value) {
   return `<div class="audio-controls"><label for="${id}">${label}</label><input id="${id}" type="range" min="0" max="100" value="${value}"><output for="${id}">${value}%</output></div>`
@@ -1081,7 +1083,7 @@ function action(command, automatic = false) {
   }
   // Muting while a volley is playing must leave its animation and orders intact.
   if (command === 'audio' && (Sea.playing || delegating || s.prize)) {
-    if (!(sound && music.blocked)) sound = !sound
+    if (!(sound && music.consumeSpeakerRetry())) sound = !sound
     syncAudio(screen)
     const el = panel.querySelector('[data-do=audio]')
     if (el) el.outerHTML = speaker()
@@ -1181,7 +1183,7 @@ function action(command, automatic = false) {
         if (screen === 'credits') music.listen(i)
         break
       case 'audio':
-        if (!(sound && music.blocked)) sound = !sound
+        if (!(sound && music.consumeSpeakerRetry())) sound = !sound
         break
       case 'effects':
         music.toggleEffects()
@@ -1649,7 +1651,7 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
-  if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return
+  if (['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape'].includes(e.key)) return
   if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-do]')) return
   wakeAudio()
 })

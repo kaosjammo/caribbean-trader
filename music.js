@@ -32,6 +32,11 @@ const music = (() => {
     enabled = false,
     started = false,
     blocked = false,
+    autoRetry = false,
+    autoTried = false,
+    speakerRetry = false,
+    speakerTried = false,
+    prompted = false,
     fade,
     target = 0,
     duckTimer,
@@ -59,9 +64,18 @@ const music = (() => {
     clearTimeout(pending?.timer)
     pending = null
   }
+  function resetRetry() {
+    autoRetry = false
+    autoTried = false
+    speakerRetry = false
+    speakerTried = false
+    prompted = false
+  }
   function play(track) {
     cancelStart()
     blocked = false
+    autoRetry = false
+    speakerRetry = false
     const request = { position: track.currentTime }
     pending = request
     function attempt(retry) {
@@ -85,8 +99,12 @@ const music = (() => {
               cancelStart()
               return
             }
+            if (!track.paused && track.networkState === HTMLMediaElement.NETWORK_LOADING) {
+              request.timer = null
+              return
+            }
             cancelStart()
-            if (track.paused) blocked = true
+            blocked = true
           }, 6000)
           return
         }
@@ -103,16 +121,22 @@ const music = (() => {
       track
         .play()
         .then(() => {
-          if (pending === request) blocked = false
+          if (pending !== request) return
+          blocked = false
+          resetRetry()
+          if (!request.timer) pending = null
         })
         .catch((error) => {
           if (pending !== request || error.name === 'AbortError') return
+          cancelStart()
+          blocked = true
           if (error.name === 'NotAllowedError') {
-            cancelStart()
-            blocked = true
-            note('Tap the speaker to enable audio.')
-          } else {
-            blocked = true
+            if (!autoTried) autoRetry = true
+            if (!speakerTried) speakerRetry = true
+            if (!prompted) {
+              prompted = true
+              note('Tap the speaker to enable audio.')
+            }
           }
         })
     }
@@ -123,10 +147,14 @@ const music = (() => {
     const change = current !== next
     current = next
     caption()
-    if (change) cancelStart()
+    if (change) {
+      cancelStart()
+      resetRetry()
+    }
     if (!started || !enabled || !volume || document.hidden) {
       cancelStart()
       blocked = false
+      resetRetry()
       cancelAnimationFrame(fade)
       for (const track of tracks) {
         track.pause()
@@ -195,6 +223,23 @@ const music = (() => {
     get blocked() {
       return blocked
     },
+    get needsWake() {
+      return !started || autoRetry
+    },
+    consumeWake() {
+      if (autoRetry) {
+        autoRetry = false
+        autoTried = true
+      }
+    },
+    consumeSpeakerRetry() {
+      if (!speakerRetry) return false
+      speakerRetry = false
+      speakerTried = true
+      autoRetry = false
+      autoTried = true
+      return true
+    },
     get preview() {
       return preview
     },
@@ -232,13 +277,13 @@ const music = (() => {
       audioFX.toggle()
     },
     duck() {
-      if (!started || !volume || !enabled) return
+      if (!started || !volume || !enabled || blocked) return
       duck = 0.68
       update()
       clearTimeout(duckTimer)
       duckTimer = setTimeout(() => {
         duck = 1
-        update()
+        if (!blocked) update()
       }, 580)
     },
     sync(s, view, unmuted, forecast, plan) {

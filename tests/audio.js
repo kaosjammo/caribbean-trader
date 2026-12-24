@@ -184,7 +184,28 @@ run(async (browser) => {
   await p.reload()
   await silent()
   await p.touchscreen.tap(180, 220)
+  assert.equal(await p.evaluate(() => screen), '')
   await playing('harbour')
+  // Escape must not trigger audio without user activation; regular keys wake it.
+  await p.reload()
+  await silent()
+  await p.keyboard.press('Escape')
+  assert.equal(await p.evaluate(() => music.started), false)
+  await silent()
+  await p.keyboard.press('ArrowRight')
+  await playing('harbour')
+  // Tapping the speaker as the very first action mutes cleanly without playing.
+  await resize(1024, 768)
+  await p.reload()
+  await silent()
+  await tap('audio')
+  await silent()
+  assert.equal(await p.evaluate(() => sound), false)
+  await tap('audio')
+  await playing('harbour')
+  await resize(360, 740)
+  // Transient NotAllowedError recovers on speaker tap; persistent rejection
+  // retries once on speaker tap, lets a second tap mute, and stops wake loops.
   await p.reload()
   await p.evaluate(() => {
     const t = document.getElementById('harbour-track')
@@ -203,6 +224,32 @@ run(async (browser) => {
   await tap('audio')
   await playing('harbour')
   await tap('close')
+  await p.reload()
+  await p.evaluate(() => {
+    window.blockedPlays = 0
+    const t = document.getElementById('harbour-track')
+    t.play = () => {
+      window.blockedPlays++
+      const err = new Error('Blocked')
+      err.name = 'NotAllowedError'
+      return Promise.reject(err)
+    }
+  })
+  await tap('market')
+  await p.waitForFunction(() => music.blocked)
+  await tap('audio')
+  await p.waitForFunction(() => window.blockedPlays === 2 && sound === true)
+  await tap('audio')
+  assert.equal(await p.evaluate(() => sound), false)
+  await tap('audio')
+  await p.waitForFunction(() => window.blockedPlays === 3 && sound === true)
+  await tap('close')
+  await p.waitForFunction(() => window.blockedPlays === 4)
+  await p.touchscreen.tap(180, 220)
+  await p.waitForFunction(() => window.blockedPlays === 5)
+  await p.touchscreen.tap(180, 220)
+  assert.equal(await p.evaluate(() => screen), '')
+  assert.equal(await p.evaluate(() => window.blockedPlays), 5)
   const s = G.start(8)
   s.dismissedLesson = true
   for (const [i, id] of [
@@ -226,6 +273,9 @@ run(async (browser) => {
   const island = structuredClone(s)
   assert.ok(G.H.found(island, 'Crown Cay') && G.H.visit(island))
   await load(island)
+  await silent()
+  await p.locator('canvas').tap()
+  await playing('hideaway')
   await tap('room')
   await playing('hideaway')
   s.port = 0

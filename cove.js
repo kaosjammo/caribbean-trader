@@ -428,7 +428,7 @@ const Cove = (() => {
     }
     canvas.onpointerdown = (e) => {
       if (!scale || points.size >= 2 || e.button !== 0) return
-      if (typeof wakeAudio === 'function') wakeAudio()
+      if (e.pointerType === 'mouse' && typeof wakeAudio === 'function') wakeAudio()
       canvas.setPointerCapture(e.pointerId)
       const [x, y] = pos(e)
       points.set(e.pointerId, [x, y])
@@ -491,6 +491,7 @@ const Cove = (() => {
         redraw()
         return
       }
+      if (typeof wakeAudio === 'function') wakeAudio()
       if (multi || (drag && !start.hit)) return
       if (!drag) {
         selected = s.home.items.indexOf(start.hit)
