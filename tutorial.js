@@ -132,6 +132,7 @@ const tutorial = (() => {
         ${button('story', art(6) + '<span>Story mode<small>Amara’s full campaign</small></span>' + icon('chevron-right'), 'begin')}
         ${button('free', art(13) + '<span>Free play<small>Build your own fleet</small></span>' + icon('chevron-right'), 'begin')}
         <div class="options">${button('tutorial', icon('book-open', 17) + 'Start tutorial')}${button('dismiss', 'Classic')}</div>
+        <button data-do="slots" class="save-bar">${icon('download', 15)}<span><b>Save slots &amp; backups</b> · Slot ${Saves.active() + 1} of ${Saves.count}${slotCountLabel()}</span><small>${saveBarSub()}</small></button>
         </div>
       </div>
     </section>`
