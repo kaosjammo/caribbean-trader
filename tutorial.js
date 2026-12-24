@@ -160,10 +160,10 @@ const tutorial = (() => {
     mode = active[1] === 'sail' ? 'safe' : 'trade'
     return active[0]
   }
-  function end() {
+  function end(completed = false) {
     if (practiceSave) s = practiceSave
     else {
-      if (s.lesson === steps.length - 1) {
+      if (completed && s.lesson === steps.length - 1 && s.stage === 1 && s.world.mode === 'classic') {
         s.world.mode = 'story'
         if (!s.world.decisions.length) s.world.decisions = [0]
         if (!s.passage) G.P.start(s)

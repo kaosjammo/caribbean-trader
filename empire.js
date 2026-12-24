@@ -123,7 +123,7 @@ function empireViews(X) {
         banner +
           '<p>Five companies are bidding for the islands. Trade through shortages, send out squadrons and negotiate for control of every harbour.</p>' +
           (s.empirePending
-            ? '<p>Your ledger opens automatically after your eighth crossing. You can open it early here.</p>'
+            ? '<p>Your ledger opens automatically after your ninth crossing. You can open it early here.</p>'
             : '<p>Opening the ledger permanently adds living markets, rivals and tactical battles to this voyage. Your fleet, money and story stay with you.</p>') +
           '<div class="actions">' +
           button('beginempire', 'Open the ledger', 'gold') +

@@ -686,7 +686,7 @@ const Trader = (() => {
     L.land(s, trip, title)
     P.land(s, trip, title)
     if (s.empire) X.land(s, trip, title)
-    else if (s.empirePending && s.stats.voyages >= 8) X.start(s)
+    else if (s.empirePending && s.stats.voyages >= 9) X.start(s)
   }
   function sail(s, to, mode) {
     if (s.seas?.unrest) return false

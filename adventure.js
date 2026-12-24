@@ -137,7 +137,11 @@ const Adventure = (() => {
     if (!w.mentor || tutorial.step() || w.training >= 10) return ''
     if (s.passage && s.stage > 0 && s.stats.voyages >= 6) return ''
     const firstTrade = s.stage === 0 && s.port === 0
-    const festival = firstTrade && s.day + G.plan(s, 1, 'safe').days <= 6
+    const safeHavana = firstTrade ? G.plan(s, 1, 'safe') : null
+    const ev = G.news(s)
+    const festival = firstTrade && ev.p === 1 && ev.item === 2 && s.day + safeHavana.days <= ev.end
+    const havanaBid = G.quote(s, 2, 1).sell
+    const rumPaid = s.cargo[2] ? Math.round(s.cost[2] / s.cargo[2]) : 0
     const lines = {
       tavern: firstTrade
         ? festival
@@ -153,19 +157,25 @@ const Adventure = (() => {
       market: firstTrade
         ? s.cargo[2] >= 4
           ? 'Rum’s stowed in the hold. Tap Plan voyage and set our course for Havana.'
-          : 'Four casks buy the Havana pilot’s chart. Fill all twenty-four spaces and the festival pays for our whole voyage.'
+          : festival
+            ? 'Four casks buy the Havana pilot’s chart. Fill all twenty-four spaces and the festival pays for our whole voyage.'
+            : 'Four casks buy the Havana pilot’s chart. Fill what you want to trade alongside them.'
         : s.port === 1 && s.stage === 0
           ? s.cargo[2] < 4
             ? 'We’re short of four rum for the pilot. Pick up the rest here so we can claim the chart.'
             : 'Save four casks for the pilot! Tap the delivery banner above before selling the rest.'
           : s.port === 1 && s.stage === 1 && s.cargo[2] && item === 2
-            ? 'Seventy-one a cask — we paid twenty-nine! Tap Max sell, then Sell and count the coin.'
+            ? havanaBid > rumPaid
+              ? `Havana pays ${havanaBid} a cask — we paid ${rumPaid}! Tap Max sell, then Sell and count the coin.`
+              : `Havana offers ${havanaBid} a cask. Sell now or hold for a stronger buyer.`
             : 'Buy a harbour’s cheap export and sail where buyers are hungry. Check the arrival estimate before you load.',
       chart:
         s.hp < 60
           ? 'She’s taking on water, Captain. Patch the hull in Supplies before we cast off.'
           : firstTrade
-            ? 'Direct is quicker, but Black Reef watches the lane. Take Cautious to Havana — five days, zero pirates, and we still catch the festival.'
+            ? festival
+              ? `Direct is quicker, but Black Reef watches the lane. Take Cautious to Havana — ${plural(safeHavana.days, 'day')}, zero pirates, and we still catch the festival.`
+              : `Direct is quicker, but Black Reef watches the lane. Take Cautious to Havana — ${plural(safeHavana.days, 'day')} and zero pirates.`
             : 'Compare arrival day, provisions and risk. Cautious adds two days at sea to steer clear of pirates.',
       crew: !G.has(s, 0)
         ? 'Put me at the chart table and I’ll shave a day off every crossing. Nassau’s waiting.'
@@ -178,9 +188,13 @@ const Adventure = (() => {
         'Leave cargo on Automatic and your captain picks the best margin each leg. Your bond returns when you recall them.',
       yard: 'Patch battle scars here, or tap Refit flagship to bolt on cargo racks, thicker oak or faster canvas.',
       arrival: campaignReady()
-        ? 'Claim the pilot’s reward first — before you sell the rest of your cargo!'
-        : s.stats.voyages === 1 && s.port === 1 && s.cargo[2]
-          ? 'Now visit the Market and empty the hold while Havana’s festival prices hold.'
+        ? s.stage === 0
+          ? 'Claim the pilot’s reward first — before you sell the rest of your cargo!'
+          : 'Your reward is ready — collect it before heading out again.'
+        : s.stats.voyages === 1 && s.port === 1 && s.stage === 1 && s.cargo[2]
+          ? ev.p === 1 && ev.item === 2 && s.day <= ev.end
+            ? 'Now visit the Market and empty the hold while Havana’s festival prices hold.'
+            : 'Visit the Market to sell your remaining cargo before setting out for Nassau.'
           : 'Step ashore and check the objective card for your next lead.',
     }
     return lines[screen]
@@ -436,21 +450,30 @@ const Adventure = (() => {
         'Buy rum',
       ]
     }
-    if (w.training === 2 && s.stage === 0 && s.port !== 1)
+    if (w.training >= 1 && s.stage === 0 && s.port !== 1)
       return [
-        l[0],
-        'The pilot is waiting in Havana. Bring at least four rum back to claim the chart.',
+        lessons[1][0],
+        'The pilot is waiting in Havana. Bring at least four rum to claim the chart.',
         'dest 1',
-        'Return to Havana',
+        s.port === 0 ? 'Plot course' : 'Return to Havana',
+      ]
+    if (w.training >= 2 && s.stage === 0 && s.port === 1 && s.cargo[2] >= 4)
+      return [
+        lessons[2][0],
+        'The Havana pilot is waiting — claim your reward in Quests before selling the rest.',
+        'quests',
+        'Claim reward',
       ]
     if (w.training === 2 && s.stage >= 1) {
-      if (s.port === 1 && s.cargo[2])
+      if (s.port === 1 && s.cargo[2]) {
+        const bid = G.quote(s, 2, 1).sell
         return [
-          'Sell the festival haul',
-          'Twenty casks left while Havana pays 71 gold each! Open Market and empty the hold.',
+          'Sell your remaining rum',
+          `${plural(s.cargo[2], 'cask')} left while Havana pays ${bid} gold each. Open Market and empty the hold.`,
           'cargo 2',
           'Sell your rum',
         ]
+      }
       if (!G.has(s, 0))
         return [
           'Hire your navigator',

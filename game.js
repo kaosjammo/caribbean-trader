@@ -235,14 +235,18 @@ function frame(title, body, cls = '', back = '', foot = '') {
   ${parent && !tutorial.step() && cls !== 'passage' ? tool(parent, 'Back', 'arrow-left') : badge == null ? '' : art(badge)}<h2 id="panel-title">${title}</h2>
   ${cls === 'passage' || s.prize ? '' : speaker()}${s.battle || s.prize || s.club?.game || cls === 'incident' || cls === 'passage' ? '' : tool('close', 'Close', 'x')}</div><div class="body">${s.home?.away || s.club?.game || cls === 'passage' ? '' : Adventure.coaching()}${body}</div>${foot ? `<div class="controls">${foot}</div>` : ''}</div>`
 }
+const eventLabels = ['fair', 'wharf order', 'festival', 'coffee boom', 'dyers’ order', 'royal wedding']
+function eventTag(ev) {
+  return port(ev.p) + ' ' + (eventLabels[ev.item] || 'surge')
+}
 function marketPreview(max, banned) {
   if (banned || !max) return ''
   const ev = G.news(s)
-  if (s.stage === 0 && s.port === 0 && item === 2) {
+  if (s.world.mode !== 'free' && s.stage === 0 && s.port === 0 && item === 2) {
     const t = G.plan(s, 1, 'safe')
     const est = E.estimate(s, 1, 2, t, G.limit)
     const bid = est.bid || G.quote(s, 2, 1).sell
-    const onTime = s.day + t.days <= ev.end
+    const onTime = ev.p === 1 && ev.item === 2 && s.day + t.days <= ev.end
     const extra = Math.max(0, qty - 4)
     if (qty >= 4) {
       return `<strong>Havana ${onTime ? 'festival' : 'run'} · ~${bid}g on arrival</strong><span>Keep 4 for the pilot’s chart${extra ? ' · sell ' + extra + ' for ~' + money(extra * bid) : ' · tap Max buy (' + max + ') to sell ' + Math.max(0, max - 4) + ' extra'}</span>`
@@ -255,7 +259,7 @@ function marketPreview(max, banned) {
       const est = E.estimate(s, ev.p, item, t, G.limit)
       const q = E.lot(s, item, qty, true)
       if (est.bid && est.bid > q.average) {
-        return `<strong>${port(ev.p)} festival · ~${est.bid}g on arrival</strong><span>${qty} ${good(item)} could bring ~${money(Math.round(qty * est.bid))} (until day ${ev.end})</span>`
+        return `<strong>${eventTag(ev)} · ~${est.bid}g on arrival</strong><span>${qty} ${good(item)} could bring ~${money(Math.round(qty * est.bid))} (until day ${ev.end})</span>`
       }
     }
   }
@@ -288,7 +292,7 @@ function market() {
     proceeds.rate || E.wages(s) ? `${proceeds.rate}% customs · ${money(E.wages(s))}/day wages<br>` : ''
   const bidLine =
     evHere && evEst?.bid
-      ? `${port(ev.p)} festival · ${G.quote(s, item, ev.p).sell}g today, ~${evEst.bid}g on arrival (until day ${ev.end}).`
+      ? `${eventTag(ev)} · ${G.quote(s, item, ev.p).sell}g today, ~${evEst.bid}g on arrival (until day ${ev.end}).`
       : `Best single bid today · ${port(top[0])} pays ${top[1]}.`
   const stepper = (act, label, id, disabled) =>
     `<button data-do="${act}" aria-label="${label}" ${disabled ? 'disabled' : ''}>${icon(id)}</button>`
@@ -307,7 +311,7 @@ function market() {
           return `<button data-do="item ${i}" class="commodity ${i === item ? 'active' : ''}" aria-pressed="${i === item}">
           ${Guild.image(i)}
           <b>${name}</b>${s.cargo[i] ? `<em>${s.cargo[i]}<span class="sr"> aboard</span></em>` : ''}
-          ${boosted ? `<span class="festival-tag">${port(ev.p)} festival</span>` : ''}
+          ${boosted ? `<span class="festival-tag">${eventTag(ev)}</span>` : ''}
           <small>${banned ? 'Embargo' : `Buy ${q.buy} · Sell ${q.sell}`}</small></button>`
         })
         .join('')}
@@ -659,7 +663,7 @@ function nextHorizon() {
   if (s.seas?.unrest || s.empire?.since === s.day || (!s.seas && s.stats.voyages === 5)) return ''
   if (!s.home && G.H.available(s) && s.stats.voyages === 8)
     return 'A break in the reef — you’ve found the uncharted eighth island! Open Stronghold in Fleet to claim it.'
-  if (!s.empire && s.empirePending && s.stats.voyages === 7)
+  if (!s.empire && s.empirePending && s.stats.voyages === 8)
     return 'Next horizon · One more crossing until the five rival trading houses open the Empire ledger.'
   if (!s.seas && s.stats.voyages === 4)
     return 'Next horizon · One more crossing to sign your Captain’s Papers and unlock skills, rivals and treasure charts.'
@@ -681,27 +685,34 @@ function nextHorizon() {
     )
   return ''
 }
-function graceNotice() {
+function graceNotice(t) {
   if (s.ships.length !== 1 || s.ships[0].type !== 0 || !E.rules(s).duty) return ''
-  if (s.day === 9 || s.day === 10)
+  if (s.day >= 8 && s.day <= 10)
     return `<p class="grace-notice"><b>Harbour notice</b> · Your rookie grace period ends after day 10. Crew wages and ${E.rules(s).duty}% local customs begin on day 11 — keep coin in reserve, or build a trading house later to waive dues.</p>`
-  if (s.day === 11)
-    return '<p class="grace-notice"><b>Harbour notice</b> · Day 11: crew wages and local customs now apply. Build a trading house or earn +8 local standing to waive customs.</p>'
+  if (s.day > 10 && s.day - (t?.days || 1) <= 10)
+    return `<p class="grace-notice"><b>Harbour notice</b> · Day ${s.day}: crew wages and local customs now apply. Build a trading house or earn +8 local standing to waive customs.</p>`
   return ''
 }
 function arrival() {
   const { title, detail, trip: t } = s.report
-  const firstLandfall = s.stats.voyages === 1 && s.port === 1 && s.stage === 0 && s.cargo[2] >= 4
+  const ev = G.news(s)
+  const firstLandfall =
+    s.world.mode !== 'free' && s.stats.voyages === 1 && s.port === 1 && s.stage === 0 && s.cargo[2] >= 4
+  const havanaFestival = ev.p === 1 && ev.item === 2 && s.day <= ev.end
+  const extraRum = s.cargo[2] - 4
+  const landfallBanner = firstLandfall
+    ? `<div class="profit-banner"><div><strong>${havanaFestival ? 'Made Havana in time!' : 'Docked in Havana!'}</strong><span>Claim the pilot’s 280 gold reward first (4 casks)${extraRum > 0 ? (havanaFestival ? ', then sell the remaining ' + extraRum + ' at Market while festival bids hold.' : ', then check Market for the remaining ' + extraRum + '.') : ' to unlock the next clue.'}</span></div></div>`
+    : ''
   const horizon = nextHorizon()
   return frame(
     title,
     `<div class="landfall ${ports[s.port][7]}"><span class="port-seal" aria-hidden="true">${icon(title === 'Victory' ? 'trophy' : 'anchor', 26)}</span><h3>${port(s.port)} · Day ${s.day}</h3></div>
     <p>${detail}</p>
-    ${firstLandfall ? `<div class="profit-banner"><div><strong>Made Havana in time!</strong><span>Claim the pilot’s 280 gold reward first (4 casks), then sell the rest at Market while festival bids hold.</span></div></div>` : ''}
+    ${landfallBanner}
     ${s.seas?.unrest ? button('bonds', 'Settle mutiny', 'gold') : t.mission ? button({ siege: 'colours', commission: 'colours', rival: 'nemeses' }[t.mission.kind] || 'treasure', 'Review ' + G.L.enemy(t.mission)) : !s.seas && s.stats.voyages === 5 ? `<div class="inset horizon-unlock"><h3>Sign your Captain’s Papers</h3><p>Word of your flag is spreading. Name your captain to unlock skills, rival captains, island wars and treasure charts.</p>${Cabin.entry()}</div>` : s.seas?.war?.blocked === s.port ? button('colours', 'Siege · deliver relief') : ''}
     ${s.empire ? (s.empire.since === s.day ? `<div class="inset horizon-unlock"><h3>Five houses put your name on the board</h3><p>The great trading companies have noticed your fleet. Living markets, rival takeovers and fleet orders are now open.</p>${button('empire', 'Explore Empire', 'gold')}</div>` : row(G.X.markets.headline(s), button('xmarkets', 'Living markets'))) : ''}
     ${t.earnings ? `<div class="profit-banner"><div><strong>Trading captain payout · +${money(t.earnings)}</strong><span>Your hired captain earned coin while you were at sea.</span></div></div>` : ''}
-    ${graceNotice()}
+    ${graceNotice(t)}
     ${horizon ? `<p class="horizon-teaser">${horizon}</p>` : ''}
     ${Ledger.holdLink()}
     ${row(weather[t.w][0] + ' · ' + plural(t.days, 'day'), t.food + ' provisions used')}
@@ -937,7 +948,7 @@ function settings() {
     <div class="mixer-switch">${button('effects', 'Effects ' + (music.effects ? 'on' : 'off'))}<small>Includes taps and ambience</small></div>
     ${sound ? '' : '<small>All audio is muted. Use the speaker above to turn it back on.</small>'}
     ${Adventure.songs()}
-    ${Cabin.entry()}
+    ${Adventure.unlocked('cabin') ? Cabin.entry() : ''}
     <h3>Captain’s guide</h3>
     <div class="actions">${s.world.mode === 'free' ? '' : button('coach', s.passage && s.stage > 0 ? (s.world.mentor ? 'Hide hints' : 'Show hints') : s.world.mentor ? 'Pause lessons' : 'Enable Amara’s lessons')}${button('advice', s.passage && s.stage > 0 ? 'Voyage journal' : 'Syllabus')}</div>
     ${button('tutorial', icon('book-open') + (tutorial.fresh() && s.world.mode === 'classic' ? ' Start tutorial' : ' Practise your first voyage'), 'gold')}
@@ -1129,7 +1140,7 @@ function bulletin() {
 
 // Resolve and persist the voyage before showing its short, skippable passage.
 let crossing
-function passage(from, next) {
+function passage(from, next, message = '') {
   const trip = (s.battle || s.report).trip
   const a = ports[from],
     b = ports[trip.to]
@@ -1168,7 +1179,7 @@ function passage(from, next) {
     motion.removeEventListener('change', skip)
     crossing = null
     syncAudio(next)
-    draw(next)
+    draw(next, message)
   }
   panel.querySelector('[data-do=skip]').focus({ preventScroll: true })
 }
@@ -1326,8 +1337,10 @@ function action(command, automatic = false) {
         next = tutorial.begin()
         break
       case 'endlesson':
+        next = tutorial.end(false)
+        break
       case 'finish':
-        next = tutorial.end()
+        next = tutorial.end(true)
         break
       case 'fleetgroup':
         fleetGroup = arg
@@ -1726,7 +1739,7 @@ function action(command, automatic = false) {
   if (next === 'workshops' && G.D.warehouse(s, s.home?.away ? 7 : s.port)) G.D.unlock(s)
   if (!s.prize && next !== 'arrival' && next !== 'incident') s.report = null
   if (act === 'story' || act === 'free') s.empirePending = true
-  if (s.empirePending && s.stats.voyages >= 8) G.X.start(s)
+  if (s.empirePending && s.stats.voyages >= 9) G.X.start(s)
   Adventure.learn()
   const castingOff =
     act === 'sail' && next !== 'chart' && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1751,7 +1764,7 @@ function action(command, automatic = false) {
     return
   }
   if (castingOff) {
-    passage(from, next)
+    passage(from, next, msg)
     return
   }
   if (prev)

@@ -1530,21 +1530,21 @@
   background-size: auto 404%;
 }
 @media (min-width: 681px) and (max-height: 820px) {
-  .storyframe .story-reel > .story-art {
+  .storyframe:not(.picture-house) .story-reel > .story-art {
     aspect-ratio: 2.65;
     max-height: 235px;
-    background-size: 200% 404%;
+    background-size: 201% auto;
   }
-  .storyframe .story-head {
+  .storyframe:not(.picture-house) .story-head {
     margin-top: 8px;
   }
-  .storyframe .body p {
+  .storyframe:not(.picture-house) .body p {
     margin: 7px 0;
   }
-  .storyframe .decisions {
+  .storyframe:not(.picture-house) .decisions {
     margin: 8px 0 2px;
   }
-  .storyframe .decisions button {
+  .storyframe:not(.picture-house) .decisions button {
     padding: 9px 12px;
     font-size: 16px;
   }

@@ -3374,9 +3374,18 @@ summary {
   animation: nudge-glow 2.2s ease-in-out infinite;
 }
 .body .nudge:enabled,
-.controls .nudge:enabled {
+.frame .controls .nudge:enabled {
   outline: 2px solid #a0481e;
   outline-offset: 2px;
+}
+.nudge:enabled:focus-visible {
+  outline: 3px solid #fff6cf;
+  outline-offset: 3px;
+}
+.body .nudge:enabled:focus-visible,
+.frame .controls .nudge:enabled:focus-visible {
+  outline: 3px solid #7f2908;
+  outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {
   .nudge:enabled {

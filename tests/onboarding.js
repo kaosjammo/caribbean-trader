@@ -38,14 +38,31 @@ async function testOnboarding(browser, name) {
   await p.goto(pathToFileURL(path.resolve(name)).href)
   await p.evaluate(() => document.fonts.ready)
 
-  // 1. Free Play drops straight onto Port Royal (no forced Careers -> Company detour)
+  // 1. Free Play drops straight onto Port Royal (no forced Careers -> Company detour, no Story pilot leak in Market)
   await click('free')
   assert.equal(await p.locator('dialog[open]').count(), 0)
   assert.equal(await p.locator('h1').textContent(), 'Port Royal')
   assert.equal((await read()).world.mode, 'free')
   assert.equal((await read()).empirePending, true)
+  await click('market')
+  assert.doesNotMatch(await p.locator('.order').textContent(), /pilot/)
+  await click('close')
+  // Day 7+ event in Market uses accurate event label (not false "Havana festival")
+  const day7 = G.start(12)
+  day7.world.mode = 'story'
+  day7.world.mentor = true
+  day7.dismissedLesson = true
+  day7.world.decisions = [0]
+  day7.day = 8
+  await load(day7)
+  await click('market')
+  assert.doesNotMatch(await p.locator('.trade-preview').textContent(), /Havana festival/)
+  const day7Event = G.news(day7)
+  assert.match(await p.locator('.festival-tag').textContent(), new RegExp(G.ports[day7Event.p][0]))
+  assert.doesNotMatch(await p.locator('.festival-tag').textContent(), /festival/)
+  await click('close')
 
-  // 2. Completing Guided Walkthrough graduates into Story Mode (no Classic dead-end)
+  // 2. Completing Guided Walkthrough graduates into Story Mode & round-trips G.restore() cleanly
   await p.evaluate(() => localStorage.clear())
   await p.reload()
   await click('tutorial')
@@ -75,6 +92,24 @@ async function testOnboarding(browser, name) {
   assert.deepEqual(grad.world.decisions, [0])
   assert.ok(grad.passage)
   assert.equal(grad.empirePending, true)
+  assert.deepEqual(G.restore(JSON.stringify(grad)), grad)
+  await p.reload()
+  assert.equal((await read()).world.mode, 'story')
+
+  // Stale lesson: 16 on an imported later-stage Classic save strips lesson without corrupting validation
+  const stale = G.start(55)
+  stale.dismissedLesson = true
+  stale.stage = 2
+  stale.lesson = 16
+  await load(stale)
+  assert.equal(await p.evaluate(() => s.lesson), undefined)
+  assert.equal(await p.evaluate(() => s.world.mode), 'classic')
+  await click('market')
+  await click('close')
+  const cleaned = await read()
+  assert.equal(cleaned.lesson, undefined)
+  assert.equal(cleaned.world.mode, 'classic')
+  assert.deepEqual(G.restore(JSON.stringify(cleaned)), cleaned)
 
   // 3. Story Mode Chapter 1: above-the-fold decisions, no empireNotice, human-readable stakes
   await p.evaluate(() => localStorage.clear())
@@ -107,6 +142,15 @@ async function testOnboarding(browser, name) {
   assert.equal(await p.locator('.pin.nudge').getAttribute('data-do'), 'market')
   // Soft spotlight never disables other buttons
   assert.equal(await p.locator('.pin[data-do="tavern"]').isDisabled(), false)
+  // Settings hides Captain's cabin on Day 1 Story Mode & Watch introduction isn't squashed
+  await click('settings')
+  assert.equal(await p.locator('[data-do="cabin"]').count(), 0)
+  await click('prologue')
+  const introHeight = await p
+    .locator('.picture-house .story-art')
+    .evaluate((el) => el.getBoundingClientRect().height)
+  assert.ok(introHeight > 300, 'Watch introduction cinema should not be squashed: ' + introHeight)
+  await click('close')
 
   // 4. Market on Voyage 1: festival badge, arrival profit preview, live update + nudge shift, no Compare ports yet
   await click('market')
@@ -189,7 +233,7 @@ async function testOnboarding(browser, name) {
     assert.equal(await p.locator('.battle-keys .nudge').getAttribute('data-do'), 'turn surge')
   }
 
-  // 9. Staggered milestones: Day-10 grace notice, Voyage 5 Captain's Papers (no Empire!), Voyage 8 Empire + Stronghold
+  // 9. Staggered milestones: Multi-day Day-10 grace notice, Voyage 5 Captain's Papers, Voyage 8 Stronghold, Voyage 9 Empire
   const v5 = G.start(99)
   v5.world.mode = 'story'
   v5.world.mentor = true
@@ -197,24 +241,23 @@ async function testOnboarding(browser, name) {
   v5.world.decisions = [0, 0]
   v5.stage = 1
   v5.empirePending = true
-  v5.stats.voyages = 3
-  v5.day = 5
-  v5.food = 30
-  assert.ok(G.sail(v5, 1, 'safe'))
-  if (v5.world.event !== null) G.W.resolve(v5, false)
-  v5.day = 9
   v5.stats.voyages = 4
+  v5.day = 8
+  v5.food = 30
   await load(v5)
-  assert.match(await p.locator('.grace-notice').textContent(), /day 10/)
-  assert.match(await p.locator('.horizon-teaser').textContent(), /Captain’s Papers/)
-
-  v5.stats.voyages = 5
-  v5.day = 11
-  await load(v5)
-  assert.equal(v5.empire, undefined)
+  await click('chart')
+  await click('mode safe')
+  await click('sail')
+  if ((await read()).world.event !== null)
+    await p.locator('button[data-do^="resolve"]:enabled').last().click()
+  const after5 = await read()
+  assert.equal(after5.stats.voyages, 5)
+  assert.equal(after5.empire, undefined)
+  assert.ok(after5.day >= 12, 'Multi-day crossing crossed Day 10 boundary, landed Day ' + after5.day)
   assert.match(await p.locator('.horizon-unlock').textContent(), /Sign your Captain’s Papers/)
-  assert.match(await p.locator('.grace-notice').textContent(), /Day 11/)
+  assert.match(await p.locator('.grace-notice').textContent(), new RegExp('Day ' + after5.day))
 
+  // Voyage 8: Stronghold discovery teaser (not blocked by Empire!)
   const v8 = G.start(101)
   v8.world.mode = 'story'
   v8.world.mentor = true
@@ -231,12 +274,63 @@ async function testOnboarding(browser, name) {
   if ((await read()).world.event !== null)
     await p.locator('button[data-do^="resolve"]:enabled').last().click()
   const after8 = await read()
-  assert.ok(after8.empire, 'Empire opens automatically at crossing 8')
-  assert.match(await p.locator('.horizon-unlock').textContent(), /Five houses/)
+  assert.equal(after8.stats.voyages, 8)
+  assert.equal(
+    after8.empire,
+    undefined,
+    'Empire waits for crossing 9 so Stronghold shines at crossing 8'
+  )
+  assert.match(await p.locator('.horizon-teaser').textContent(), /uncharted eighth island/)
   await click('close')
   await click('fleet')
   assert.equal(await p.locator('[data-do="passage"]').count(), 1)
+  await click('close')
+
+  // Voyage 9: Empire opens automatically with its own arrival unlock card
+  await click('chart')
+  await click('dest 0')
+  await click('mode safe')
+  await click('sail')
+  if ((await read()).world.event !== null)
+    await p.locator('button[data-do^="resolve"]:enabled').last().click()
+  const after9 = await read()
+  assert.ok(after9.empire, 'Empire opens automatically at crossing 9')
+  assert.match(await p.locator('.horizon-unlock').textContent(), /Five houses/)
+  await click('close')
+  await click('fleet')
   assert.equal(await p.locator('[data-do="empire"]').count(), 1)
+
+  // 10. Default motion (non-reduced-motion) still delivers first-voyage auto-save toast after passage animation
+  const motionCtx = await browser.newContext({
+    offline: true,
+    viewport: { width: 1280, height: 740 },
+    reducedMotion: 'no-preference',
+  })
+  const mp = await motionCtx.newPage()
+  mp.setDefaultTimeout(5000)
+  await mp.goto(pathToFileURL(path.resolve(name)).href)
+  const mClick = (cmd) =>
+    mp
+      .locator(
+        'dialog[open] button[data-do="' +
+          cmd +
+          '"], body:not(:has(dialog[open])) #game button[data-do="' +
+          cmd +
+          '"]'
+      )
+      .last()
+      .click()
+  await mClick('story')
+  await mClick('decide 0')
+  await mClick('cargo 2')
+  await mClick('buy')
+  await mClick('chart')
+  await mClick('mode safe')
+  await mClick('sail')
+  await mClick('skip')
+  await mp.locator('#toast:not([hidden])').waitFor()
+  assert.match(await mp.locator('#toast').textContent(), /Voyage auto-saved to Slot 1/)
+  await motionCtx.close()
 
   // 10. Mobile layout sanity (390x844) on Chapter 1 and Market with new preview/festival tag
   await p.setViewportSize({ width: 390, height: 844 })
